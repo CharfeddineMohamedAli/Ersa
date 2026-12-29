@@ -23,6 +23,7 @@ export function formula(s, letters = ['x']) {
     cosh: Math.cosh,
     tanh: Math.tanh,
     floor: Math.floor,
+    round: Math.round,
     sign: Math.sign,
   };
   /* "xy" means x times y, unless it is the name of something */

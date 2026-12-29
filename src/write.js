@@ -1,3 +1,4 @@
+import { readTable } from './data.js';
 import { EXAMPLES } from './examples.js';
 import { GUIDE } from './guide.js';
 
@@ -37,8 +38,23 @@ export async function writeScript({
   length = 'medium',
   audience = 'beginners',
   narration = true,
+  data = {},
   onFix,
 }) {
+  /* the AI only gets the names of the columns. The rows stay with the person */
+  const files = Object.entries(data)
+    .map(([name, text]) => {
+      try {
+        const { columns, rows } = readTable(text);
+        return `"${name}": ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}, with the columns ${columns.join(', ')}`;
+      } catch {
+        return null;
+      }
+    })
+    .filter(Boolean);
+  const extra = files.length
+    ? `\n\nThe person added these data files. Use them if they fit, like: data d "${Object.keys(data)[0]}"\n${files.join('\n')}`
+    : '';
   const task = change
     ? `Change this script as asked, and keep the rest as it is.\n\nChange: ${change}\n\nScript:\n${script}`
     : `Write a script that explains: ${topic}\nLength: ${LENGTHS[length]}.\nAudience: ${AUDIENCES[audience]}.\n${narration ? 'Add say lines that tell the story in spoken sentences.' : 'Do not use say.'}\nUse the language the topic is written in for all text and narration. Be accurate. Show the idea with shapes, arrows or graphs that move, not only text.`;
@@ -47,7 +63,7 @@ export async function writeScript({
     const { problems, duration } = test(text);
     return { script: text, problems, plays: duration > 0 };
   };
-  const first = await read(`${RULES}\n\n${task}`);
+  const first = await read(`${RULES}\n\n${task}${extra}`);
   const count = first.problems.length || (first.plays ? 0 : 1);
   if (!count) return { ...first, firstProblems: 0 };
   onFix?.(count);

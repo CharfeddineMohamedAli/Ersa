@@ -4,7 +4,7 @@ export interface Problem {
   message: string;
 }
 export interface Player {
-  /** Resolves once the images and models are loaded. */
+  /** Resolves once the images, models and data are loaded. */
   readonly ready: Promise<void>;
   readonly time: number;
   readonly duration: number;
@@ -25,6 +25,8 @@ export interface PlayerOptions {
   images?: Record<string, string | CanvasImageSource>;
   /** 3D files used in the script, each with a URL or the file's bytes. */
   models?: Record<string, string | ArrayBuffer | Uint8Array>;
+  /** Data files used in the script, each with a URL or the text of the file. */
+  data?: Record<string, string>;
   onUpdate?(state: { time: number; duration: number; playing: boolean }): void;
 }
 export function createPlayer(canvas: HTMLCanvasElement, options?: PlayerOptions): Player;
@@ -35,6 +37,8 @@ export function check(
     captions?: boolean;
     images?: Record<string, { width: number; height: number }>;
     models?: Record<string, Model>;
+    /** The text of the data files, by name. */
+    data?: Record<string, string>;
   },
 ): { problems: Problem[]; duration: number };
 /** The text to give an AI so that it can write scripts. */
@@ -48,6 +52,14 @@ export interface Model {
   normals: Float32Array;
   colors: Uint8Array | null;
 }
+/** Data that has been read: the names of its columns, as written and as used in a script, and its rows. */
+export interface Table {
+  heads: string[];
+  columns: string[];
+  rows: (string | number)[][];
+}
+/** Reads the text of a CSV file. */
+export function readTable(text: string): Table;
 /** Reads a GLB, STL or OBJ file. */
 export function readModel(name: string, data: ArrayBuffer | Uint8Array): Model;
 export const FORMATS: Record<Format, { w: number; h: number; px: number; [key: string]: number }>;
@@ -66,6 +78,8 @@ export function createEngine(
     captions?: boolean;
     images?: Record<string, CanvasImageSource>;
     models?: Record<string, Model>;
+    /** The text of the data files, by name. */
+    data?: Record<string, string>;
     Path2D?: unknown;
     createCanvas?: unknown;
   },
@@ -76,6 +90,7 @@ export function createEngine(
   setCaptions(on: boolean): void;
   setImages(images: Record<string, CanvasImageSource> | null): void;
   setModels(models: Record<string, Model> | null): void;
+  setData(files: Record<string, string> | null): void;
 };
 
 export const LENGTHS: Record<'short' | 'medium' | 'long', string>;
@@ -90,5 +105,7 @@ export function writeScript(options: {
   length?: 'short' | 'medium' | 'long';
   audience?: 'kids' | 'beginners' | 'advanced';
   narration?: boolean;
+  /** Data files the script can use. The AI gets their names and columns, not their rows. */
+  data?: Record<string, string>;
   onFix?(problems: number): void;
 }): Promise<{ script: string; problems: Problem[]; plays: boolean; firstProblems: number }>;

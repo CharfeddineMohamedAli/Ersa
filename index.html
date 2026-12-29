@@ -438,6 +438,7 @@
           <label class="file">Add audio file<input type="file" id="afile" accept="audio/*" /></label
           ><label class="file">Add images<input type="file" id="ifile" accept="image/*" multiple /></label
           ><label class="file">Add 3D models<input type="file" id="mfile" multiple /></label
+          ><label class="file">Add data files<input type="file" id="dfile" multiple /></label
           ><button id="noaudio" hidden>Remove audio</button>
         </div>
         <p id="snote" aria-live="polite"></p>
@@ -501,7 +502,7 @@
       </p>
     </section>
     <script type="module">
-      import { createEngine, EXAMPLES as EX, FORMATS, GUIDE, readModel, writeScript } from './src/index.js';
+      import { createEngine, EXAMPLES as EX, FORMATS, GUIDE, readModel, readTable, writeScript } from './src/index.js';
 
       const $ = i => document.getElementById(i);
       const cv = $('cv'),
@@ -696,6 +697,30 @@
             .join(' ')
             .trim(),
         );
+      };
+      const tables = {};
+      engine.setData(tables);
+      $('dfile').onchange = async e => {
+        const files = [...e.target.files],
+          bad = [];
+        e.target.value = '';
+        let use = '';
+        for (const f of files) {
+          try {
+            if (/\.(xlsx?|ods|numbers)$/i.test(f.name))
+              throw new Error(`"${f.name}" is a spreadsheet. Save it as CSV first, then add that file.`);
+            if (f.size > 5e6) throw new Error(`"${f.name}" is too large. The limit is 5 MB.`);
+            const text = await f.text(),
+              name = f.name.replace(/"/g, ''),
+              { columns, rows } = readTable(text);
+            tables[name] = text;
+            use = `${name} is ready, with ${rows.length} rows. Its columns are ${columns.join(', ')}. Use it like this: data d "${name}", then: graph g from d ${columns.slice(0, 2).join(' ')}`;
+          } catch (x) {
+            bad.push(x.message);
+          }
+        }
+        build();
+        hear([use, ...bad].join(' ').trim());
       };
       $('noaudio').onclick = () => {
         halt();
@@ -941,6 +966,7 @@
           const made = await writeScript({
             ask: prompt => askAI(prompt, signal),
             test,
+            data: tables,
             ...(edit ? { change: words, script: $('src').value } : { topic: words }),
             length: $('len').value,
             audience: $('level').value,

@@ -1,6 +1,7 @@
 export { createEngine } from './engine.js';
 export { createPlayer } from './player.js';
 export { check } from './check.js';
+export { readTable } from './data.js';
 export { readModel } from './models.js';
 export { formula } from './formula.js';
 export { EXAMPLES } from './examples.js';

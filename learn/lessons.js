@@ -346,6 +346,34 @@ end`,
     next: 'Change 14 to 10, or -20% to 20%.',
   },
   {
+    id: 'data',
+    title: 'Use data, and let it decide',
+    text: [
+      'Data is a small table. The first row has the names of the columns. In the editor you can also add a CSV file and write: data d "name.csv".',
+      'Repeat runs once for each row, and the lines after "if" play only when it is true.',
+    ],
+    script: `data d
+  city, warmth
+  Oslo, 6
+  Rome, 16
+  Cairo, 22
+  Lima, 19
+end
+
+repeat d as i
+  text t{i} "{d.city}" at {i * 20}% 35%, size 0.7
+  circle c{i} at {i * 20}% 60%, size {d.warmth / 30}
+  with show t{i}
+  with draw c{i}
+  if d.warmth > 18
+    with color c{i} red
+  else
+    with color c{i} blue
+  end
+end`,
+    next: 'Add a city of your own, or change 18 to 10.',
+  },
+  {
     id: 'own',
     title: 'Make your own object',
     text: [

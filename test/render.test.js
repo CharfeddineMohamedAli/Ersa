@@ -31,7 +31,7 @@ test('uses images in the folder and refuses the ones outside it', { skip }, asyn
   const picture = canvas.createCanvas(40, 20).toBuffer('image/png');
   writeFileSync(join(folder, 'in.png'), picture);
   assert.equal((await loadFiles('image p "in.png"', folder)).images['in.png'].width, 40);
-  assert.deepEqual(await loadFiles('image p "missing.png"', folder), { images: {}, models: {} });
+  assert.deepEqual(await loadFiles('image p "missing.png"', folder), { images: {}, models: {}, data: {} });
   await assert.rejects(loadFiles('image p "../../../../../../../etc/hostname"', folder), /outside/);
 });
 

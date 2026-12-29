@@ -2,6 +2,7 @@ import { typesetter } from './equation.js';
 import { formula } from './formula.js';
 import { ICON_COLORS, ICONS } from './icons.js';
 import { EASES, unroll } from './motion.js';
+import { through } from './data.js';
 import { codeSize, cornersFrom, evenly, extras, middleOf, numbersFrom, partsFrom, setCode, setField } from './extras.js';
 import { assembled, BUILT_IN_MODELS, builtInModel, extent, paintModel, solidModel } from './models.js';
 import { drawSolid, SOLIDS } from './solids.js';
@@ -44,6 +45,12 @@ export function createEngine(canvas, options = {}) {
   function setImages(images) {
     pictures = images && new Map(Object.entries(images).map(([name, picture]) => [name.toLowerCase(), picture]));
   }
+  let data = null;
+  /* the text of data files, by name */
+  function setData(files) {
+    data = files;
+  }
+  if (options.data) setData(options.data);
   let models = null;
   function setModels(files) {
     models = files && new Map(Object.entries(files).map(([name, model]) => [name.toLowerCase(), model]));
@@ -97,6 +104,25 @@ export function createEngine(canvas, options = {}) {
     o.y1 = Math.max(0, Math.min(ys.at(-1), high + room));
     if (o.y1 - o.y0 < 0.01) o.y1 = o.y0 + 1;
   }
+  /* a graph of data: a line through its points, or only the points */
+  function setPoints(o, points, labels, dotted) {
+    if (points.length < 2) throw new Error('A graph needs at least two rows with numbers.');
+    const xs = points.map(q => q[0]),
+      [x0, x1] = [xs.reduce((a, b) => Math.min(a, b)), xs.reduce((a, b) => Math.max(a, b))];
+    if (x0 === x1) throw new Error('These rows all have the same x, so there is no line to draw.');
+    o.fn = through(points);
+    o.spots = dotted ? points : null;
+    o.labels = labels;
+    if (o.type === 'curve') return;
+    const ys = points.map(q => q[1]),
+      [low, high] = [ys.reduce((a, b) => Math.min(a, b)), ys.reduce((a, b) => Math.max(a, b))],
+      room = (high - low) * 0.08 || Math.abs(high) * 0.1 || 1;
+    Object.assign(o, { x0, x1, numbers: true });
+    if (o.fixed) return;
+    /* starts at zero, unless that would press the line flat */
+    o.y0 = low >= 0 && low < high * 0.6 ? 0 : low - room;
+    o.y1 = high <= 0 && high > low * 0.6 ? 0 : high + room;
+  }
   function setTable(o, text) {
     const rows = text.split(';').map(q => q.split(',').map(w => pretty(w.trim())));
     if (rows.at(-1).length === 1 && !rows.at(-1)[0]) rows.pop();
@@ -143,6 +169,10 @@ export function createEngine(canvas, options = {}) {
   function setBars(o, text) {
     const L = text.split(',').map(q => q.trim().match(/^(.*\S)\s+(-?\d+(?:\.\d+)?)(%?)$/));
     if (L.some(m => !m)) throw new Error('Write each bar as a name and a number, like: "Mon 3, Tue 5"');
+    fillBars(o, L);
+  }
+  /* each bar is [anything, name, number, unit] */
+  function fillBars(o, L) {
     if (L.length < 2 || L.length > 8) throw new Error('Use 2 to 8 bars.');
     if (L.some(m => +m[2] < 0)) throw new Error("Bars can't show numbers below zero.");
     if (o.vals && o.vals.length !== L.length) throw new Error(`Keep the same number of bars (${o.vals.length}).`);
@@ -1037,7 +1067,8 @@ export function createEngine(canvas, options = {}) {
         probs.push({ line, msg });
       }
     };
-    const defs = new Map();
+    const defs = new Map(),
+      sheets = new Map();
     const say = o =>
       o.kind
         ? `${o.kind} ${o.id}`
@@ -1099,6 +1130,79 @@ export function createEngine(canvas, options = {}) {
           }
           die('Position not understood. Try "at top", "above c" or "at 25% 60%".');
         };
+        /* "d month sales rows 1 to 8": which columns and rows of some data. T[i] is the name of the data */
+        const fromData = (kind, need) => {
+          const name = T[i++],
+            sheet = sheets.get(name),
+            cols = [],
+            has = `It has ${sheet.columns.join(', ')}.`;
+          while (typeof T[i] === 'string' && sheet.columns.includes(T[i]) && cols.length < (need ?? 6))
+            cols.push(sheet.columns.indexOf(T[i++]));
+          if (need && cols.length < need) {
+            const w = typeof T[i] === 'string' && !['rows', 'top'].includes(T[i]) ? T[i] : null;
+            die(
+              w
+                ? `The data ${name} has no column "${w}".${near(w, sheet.columns) || ` ${has}`}`
+                : `Say which ${need} columns to use, like: ${kind} x from ${name} ${sheet.columns.slice(0, 2).join(' ')}. ${has}`,
+            );
+          }
+          if (!cols.length) cols.push(...sheet.columns.slice(0, 6).keys());
+          let rows = sheet.rows;
+          if (T[i] === 'rows' || T[i] === 'row') {
+            const [a, b] = [+T[i + 1], T[i + 2] === 'to' ? +T[i + 3] : +T[i + 1]];
+            i += T[i + 2] === 'to' ? 4 : 2;
+            if (!(a >= 1 && b >= a && b <= rows.length)) die(`${name} has rows 1 to ${rows.length}.`);
+            rows = rows.slice(a - 1, b);
+          }
+          if (T[i] === 'top') {
+            const n = +T[i + 1],
+              by = cols.at(-1);
+            i += 2;
+            if (!(n >= 1)) die('Say how many, like: top 5');
+            rows = rows
+              .filter(q => typeof q[by] === 'number')
+              .sort((a, b) => b[by] - a[by])
+              .slice(0, n);
+          }
+          return { name, sheet, cols, rows };
+        };
+        const show = v => (typeof v === 'number' ? String(+v.toFixed(2)) : v);
+        const useData = o => {
+          const kind = o.type;
+          if (kind === 'table') {
+            const { name, sheet, cols, rows } = fromData(kind);
+            if (rows.length > 8)
+              die(
+                `A table has room for 8 rows, and this has ${rows.length}. Write it like: table ${o.id} from ${name} rows 1 to 8, or: top 5`,
+              );
+            o.rows = [cols.map(k => sheet.heads[k]), ...rows.map(q => cols.map(k => show(q[k])))];
+          } else if (kind === 'bars') {
+            const { name, sheet, cols, rows } = fromData(kind, 2);
+            if (rows.length > 8)
+              die(
+                `Bars have room for 8 rows, and this has ${rows.length}. Write it like: bars ${o.id} from ${name} ${cols.map(k => sheet.columns[k]).join(' ')} top 8`,
+              );
+            if (rows.some(q => typeof q[cols[1]] !== 'number'))
+              die(`The column "${sheet.columns[cols[1]]}" needs a number in every row.`);
+            const was = o.vals;
+            fillBars(
+              o,
+              rows.map(q => [null, show(q[cols[0]]), show(q[cols[1]]), '']),
+            );
+            return was;
+          } else {
+            const { sheet, cols, rows } = fromData(kind, 2),
+              [x, y] = cols,
+              /* names such as months go side by side */
+              named = rows.some(q => typeof q[x] !== 'number'),
+              points = rows.map((q, k) => [named ? k + 1 : q[x], q[y]]).filter(q => typeof q[1] === 'number');
+            if (!points.length) die(`The column "${sheet.columns[y]}" has no numbers.`);
+            const dotted = T[i] === 'points' || T[i] === 'dots';
+            if (dotted) i++;
+            setPoints(o, points, named ? rows.map(q => show(q[x])) : null, dotted);
+          }
+        };
+        const isData = k => T[k] === 'from' && sheets.has(T[k + 1]);
         const checkPart = (o, c) => {
           if (c.type !== 'text')
             die(`Only text and equations have parts. For the whole thing, write: ${o.type} ${o.id} ${o.side} ${c.id}`);
@@ -1181,12 +1285,7 @@ export function createEngine(canvas, options = {}) {
         }
         /* the parts of an object that the script defined, with its inputs filled in */
         const built = name => {
-          const {
-              inputs,
-              body,
-              known: [names, values],
-              line: from,
-            } = defs.get(name),
+          const { inputs, body, known, line: from } = defs.get(name),
             given = inputs.map(q => {
               const w = T[i++];
               if (w === undefined)
@@ -1195,10 +1294,11 @@ export function createEngine(canvas, options = {}) {
             }),
             numbers = inputs.map((q, k) => [q, Number(given[k])]).filter(([, n]) => !Number.isNaN(n)),
             text = body.map(q => inputs.reduce((t, w, k) => t.replaceAll(new RegExp(`\\{${w}\\}`, 'gi'), () => given[k]), q));
-          const lines = unroll(text, (at, m) => add(from + at, m), [
-            [...names, ...numbers.map(q => q[0])],
-            [...values, ...numbers.map(q => q[1])],
-          ]);
+          const lines = unroll(text, (at, m) => add(from + at, m), {
+            ...known,
+            names: [...known.names, ...numbers.map(q => q[0])],
+            values: [...known.values, ...numbers.map(q => q[1])],
+          });
           try {
             return partsFrom(lines, { colors: COL, flat: SHAPES, solids: SOLIDS, icons: Object.keys(ICONS) });
           } catch (e) {
@@ -1410,12 +1510,17 @@ export function createEngine(canvas, options = {}) {
             return x;
           };
           if (v === 'curve') {
-            const w = T[i++];
-            if (!w?.q) die('A curve needs a formula in quotes, like: curve k "x + 1" on g');
-            const c = host({ of: ['graph'], like: 'curve k "x + 1" on g' }, 'on');
+            const data = isData(i);
+            if (data) {
+              i++;
+              useData(o);
+            }
+            const w = data ? null : T[i++];
+            if (!data && !w?.q) die('A curve needs a formula in quotes, like: curve k "x + 1" on g');
+            const c = host({ of: ['graph'], like: data ? 'curve k from d year cost on g' : 'curve k "x + 1" on g' }, 'on');
             Object.assign(o, { x0: c.x0, x1: c.x1, fixed: true });
             try {
-              sample(o, w.q);
+              if (!data) sample(o, w.q);
             } catch {
               die(`Can't read the formula "${w.q}".`);
             }
@@ -1488,7 +1593,8 @@ export function createEngine(canvas, options = {}) {
             v === 'icon' ? setIcon(o, w.q) : setPicture(o, w.q.trim());
             if (v === 'icon' && ICON_COLORS[o.name]) o.color = ICON_COLORS[o.name];
           }
-          let mark;
+          let mark,
+            fromFile = 0;
           while (i < T.length) {
             const w = T[i];
             if (typeof w === 'string' && COL[w]) {
@@ -1549,6 +1655,10 @@ export function createEngine(canvas, options = {}) {
               i++;
               if (v === 'text') o.text = eq ? w.q : pretty(w.q);
               else formulaText = w.q;
+            } else if (isData(i) && ['table', 'bars', 'graph'].includes(v)) {
+              i++;
+              fromFile = i;
+              useData(o);
             } else if (w === 'color') {
               i++;
               const c = word('a color');
@@ -1579,9 +1689,9 @@ export function createEngine(canvas, options = {}) {
           if (v === 'text' && !o.text) die(eq ? 'An equation needs a formula in quotes.' : 'Text needs words in quotes.');
           if (eq) equation(o.text, 84);
           if (v === 'graph') {
-            if (!formulaText) die('A graph needs a formula in quotes, like "x^2".');
+            if (!formulaText && !fromFile) die('A graph needs a formula in quotes, like "x^2".');
             try {
-              sample(o, formulaText);
+              if (!fromFile) sample(o, formulaText);
             } catch {
               die(`Can't read the formula "${formulaText}".`);
             }
@@ -1895,7 +2005,17 @@ export function createEngine(canvas, options = {}) {
             );
             if (xy.some(Number.isNaN)) die(`Write it like: turn v into ${o.vz === undefined ? '3 1' : '3 1 2'}`);
             [o.vx, o.vy, o.vz] = xy;
+          } else if (
+            ['bars', 'table', 'graph', 'curve'].includes(o.type) &&
+            (sheets.has(w) || (w === 'from' && sheets.has(T[i])))
+          ) {
+            if (w !== 'from') i--;
+            const { x0, x1 } = o;
+            useData(o);
+            if (o.type === 'graph') Object.assign(o, { x0: Math.min(x0, o.x0), x1: Math.max(x1, o.x1) });
+            if (o.type === 'table') setSize(o);
           } else if (w?.q !== undefined) {
+            if (o.type === 'graph' || o.type === 'curve') Object.assign(o, { spots: null, labels: null });
             if (o.type === 'text') {
               if (!w.q.trim()) die('Put the new words in quotes.');
               if (o.math) equation(w.q, 84);
@@ -2196,7 +2316,8 @@ export function createEngine(canvas, options = {}) {
         add(L, e.message);
       }
     };
-    for (const { line, at, fresh, ...extra } of unroll(src.replace(/[“”„]/g, '"').split('\n'), add)) run(line, at, fresh, extra);
+    for (const { line, at, fresh, ...extra } of unroll(src.replace(/[“”„]/g, '"').split('\n'), add, { sheets, files: data }))
+      run(line, at, fresh, extra);
     const shown = new Set(steps.flatMap(s => [...s.b.values()].filter(o => o.alpha).map(o => o.id)));
     for (const o of st.values()) if (!shown.has(o.id)) add(o.line, `${say(o)} is made but never shown.`);
     if (cues.length) t = Math.max(t, cues.at(-1).end + 0.3);
@@ -2733,5 +2854,5 @@ export function createEngine(canvas, options = {}) {
     return s;
   }
 
-  return { compile, render, setFormat, setCaptions, setImages, setModels };
+  return { compile, render, setFormat, setCaptions, setImages, setModels, setData };
 }

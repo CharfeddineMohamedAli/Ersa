@@ -1,4 +1,5 @@
 /* How movements feel, and how a script repeats lines. */
+import { asksData, holds, isQuestion, readTable, withData } from './data.js';
 import { formula } from './formula.js';
 import { VERBS } from './words.js';
 
@@ -21,99 +22,196 @@ export const EASES = {
 };
 
 const MOST = 1000;
-const OPEN = /^(with\s+)?repeat\b/i;
+const OPEN = /^(?:with\s+)?repeat\b/i,
+  IF = /^if\b/i,
+  ELSE = /^else\b/i,
+  END = /^end$/i,
+  CODE = /^(?:code\s[^"]*|(?:with\s+)?turn\s+\S+\s+into\s+code\b[^"]*)$/i,
+  DATA = /^data\s+([a-z]\w*)\s*(?:"([^"]*)")?$/i,
+  /* these make something ready without playing anything */
+  SILENT = ['define', 'let', 'data', 'group'];
 const tidy = v => String(+v.toFixed(4));
 
 /**
- * Writes out the lines between "repeat 5 as i" and "end". Inside them, {i} and sums such as {i * 10} become numbers.
- * Gives a list of { line, at }, where "at" is the line number in the script. A line with "fresh" doesn't join the step above it. Problems go to report(at, message).
+ * Writes out the script line by line: what is in "repeat" as often as it says, and what is in "if" only when it is true.
+ * {i}, {i * 10} and {d.sales} become numbers or words.
+ * Gives a list of { line, at }, where "at" is the line number in the script. A line with "fresh" doesn't join the step above it.
+ * Problems go to report(at, message). "files" holds the text of data files, by name.
  */
-export function unroll(lines, report, start = [[], []]) {
+export function unroll(
+  lines,
+  report,
+  { names: known = [], values: given = [], rows: open = {}, sheets = new Map(), files } = {},
+) {
   const out = [];
-  const fill = (line, names, values) =>
+  const text = v => (typeof v === 'number' ? tidy(v) : v.replaceAll('"', "'"));
+  const fill = (line, at, { names, values, rows }) =>
     line.replace(/([\^_]?)\{([^{}]*)\}/g, (all, before, sum) => {
-      if (!names.some(n => new RegExp(`(^|[^a-z])${n}([^a-z]|$)`, 'i').test(sum))) return all;
+      const data = sheets.size && asksData(sum, sheets);
+      if (!data && !names.some(n => new RegExp(`(^|[^a-z])${n}([^a-z]|$)`, 'i').test(sum))) return all;
+      let v;
       try {
-        const v = tidy(formula(sum, names)(...values));
-        /* LaTeX needs the braces after ^ and _ */
-        return before ? `${before}{${v}}` : v;
-      } catch {
+        v = data ? withData(sum, { sheets, rows }) : sum;
+        if (typeof v === 'string' && !(data && isQuestion(sum))) v = formula(v, names)(...values);
+      } catch (e) {
+        if (data) report(at, e?.message ?? `Can't work out {${sum}}.`);
         return all;
       }
+      /* LaTeX needs the braces after ^ and _ */
+      return before ? `${before}{${text(v)}}` : text(v);
     });
-  /* the line of the "end" that belongs to line i */
+  /* the "end" of code or data, whose own lines are never read as part of the script */
+  const rawEnd = i => {
+    const deep = lines[i].search(/\S/);
+    for (let k = i + 1; k < lines.length; k++) if (END.test(lines[k].trim()) && lines[k].search(/\S/) <= deep) return k;
+    return -1;
+  };
+  const isRaw = line => CODE.test(line) || (DATA.test(line) && !line.includes('"'));
+  /* the "end" that belongs to line i, and the "else" lines on the way */
   const closing = i => {
+    const turns = [];
     let depth = 1;
     for (let k = i + 1; k < lines.length; k++) {
       const line = lines[k].trim();
-      if (OPEN.test(line) || (/^code\s/i.test(line) && !line.includes('"'))) depth++;
-      if (/^end$/i.test(line) && --depth === 0) return k;
+      if (isRaw(line)) {
+        const end = rawEnd(k);
+        if (end < 0) return null;
+        k = end;
+      } else if (OPEN.test(line) || IF.test(line) || /^define\s/i.test(line)) depth++;
+      else if (ELSE.test(line) && depth === 1) turns.push(k);
+      else if (END.test(line) && --depth === 0) return { end: k, turns };
     }
-    return -1;
+    return null;
   };
-  const walk = (from, to, names, values) => {
+  const many = at => {
+    if (out.length <= MOST) return false;
+    if (!many.told) report(at, `The repeats make more than ${MOST} lines. Use fewer.`);
+    return (many.told = true);
+  };
+  const walk = (from, to, world) => {
+    const { names, values, rows } = world;
     for (let i = from; i < to; i++) {
       const line = lines[i].trim(),
-        repeat = /^(?:with\s+)?repeat\s+(.+?)(?:\s+as\s+([a-z]))?$/i.exec(line);
-      if (/^code\s/i.test(line) || /^(with\s+)?turn\s+\S+\s+into\s+code\b/i.test(line)) {
-        if (line.includes('"')) {
-          out.push({ line: names.length ? fill(line, names, values) : line, at: i + 1 });
-          continue;
-        }
-        /* the lines of code are kept as they are, up to an "end" that isn't further in than the first line */
-        const deep = lines[i].search(/\S/);
-        let end = i + 1;
-        while (end < lines.length && !(/^end$/i.test(lines[end].trim()) && lines[end].search(/\S/) <= deep)) end++;
-        if (end >= lines.length) return report(i + 1, 'This code has no "end" under it.');
-        out.push({ line, at: i + 1, body: lines.slice(i + 1, end).join('\n') });
+        at = i + 1;
+      if (many(at)) return;
+      if (isRaw(line)) {
+        const end = rawEnd(i),
+          data = DATA.exec(line);
+        if (end < 0) return report(at, `This ${data ? 'data' : 'code'} has no "end" under it.`);
+        const body = lines.slice(i + 1, end).join('\n');
+        if (data) addSheet(data[1], body, at);
+        else out.push({ line, at, body });
         i = end;
+      } else if (/^data\s/i.test(line)) {
+        const m = DATA.exec(line),
+          found = m && files && Object.keys(files).find(q => q.toLowerCase() === m[2].trim().toLowerCase());
+        if (!m) report(at, 'Write it like: data d "sales.csv". Or write data d, with the rows on the lines below and then end.');
+        else if (!found) report(at, `There is no data file called "${m[2]}". Add the file first.`);
+        else addSheet(m[1], files[found], at);
       } else if (/^define\s/i.test(line)) {
-        const end = closing(i);
-        if (end < 0) return report(i + 1, 'This define has no "end".');
-        out.push({ line, at: i + 1, body: lines.slice(i + 1, end), known: [[...names], [...values]] });
-        i = end;
+        const block = closing(i);
+        if (!block) return report(at, 'This define has no "end".');
+        out.push({
+          line,
+          at,
+          body: lines.slice(i + 1, block.end),
+          known: { names: [...names], values: [...values], rows: { ...rows }, sheets },
+        });
+        i = block.end;
       } else if (/^let\s/i.test(line)) {
         const m = /^let\s+([a-z]+)\s*=\s*(.+)$/i.exec(line),
           name = m?.[1].toLowerCase();
         let v = NaN;
         try {
-          v = formula(fill(m[2], names, values), names)(...values);
+          v = withData(fill(m[2], at, world), { sheets, rows });
+          if (typeof v === 'string') v = formula(v, names)(...values);
         } catch {}
-        if (!m || !Number.isFinite(v)) report(i + 1, 'Write it like: let r = 3. Then use {r} or {r * 2} in the lines below.');
-        else if (name === 'e' || name === 'pi') report(i + 1, `"${name}" already has a value. Pick another name.`);
+        if (!m || !Number.isFinite(v)) report(at, 'Write it like: let r = 3. Then use {r} or {r * 2} in the lines below.');
+        else if (name === 'e' || name === 'pi') report(at, `"${name}" already has a value. Pick another name.`);
         else {
           const k = names.lastIndexOf(name);
           if (k < 0) (names.push(name), values.push(v));
           else values[k] = v;
         }
+      } else if (IF.test(line)) {
+        const block = closing(i);
+        if (!block) return report(at, 'This if has no "end".');
+        const starts = [i, ...block.turns];
+        for (let k = 0; k < starts.length; k++) {
+          const head = lines[starts[k]].trim(),
+            ask = /^(?:else\s+)?if\b(.*)$/i.exec(head)?.[1].trim();
+          let yes = ask === undefined;
+          try {
+            if (!yes) yes = holds(fill(ask, starts[k] + 1, world), names, values, { sheets, rows });
+          } catch (e) {
+            report(starts[k] + 1, e.message);
+          }
+          if (!yes) continue;
+          walk(starts[k] + 1, starts[k + 1] ?? block.end, world);
+          break;
+        }
+        i = block.end;
       } else if (OPEN.test(line)) {
         const before = out.length,
-          end = closing(i);
-        if (end < 0) return report(i + 1, 'This repeat has no "end".');
-        const count = Number(fill(repeat?.[1] ?? '', names, values));
-        if (!repeat || !Number.isInteger(count) || count < 1 || count > 200)
-          report(i + 1, 'Write it like: repeat 5 as i. It can go up to 200 times.');
-        else
-          for (let k = 1; k <= count; k++) {
-            if (out.length > MOST) return;
-            walk(
-              i + 1,
-              end,
-              repeat[2] ? [...names, repeat[2].toLowerCase()] : [...names],
-              repeat[2] ? [...values, k] : [...values],
-            );
+          block = closing(i);
+        if (!block) return report(at, 'This repeat has no "end".');
+        const m = /^(?:with\s+)?repeat\s+(.+?)(?:\s+as\s+([a-z]))?$/i.exec(line),
+          over = /^([a-z]\w*)(?:\s+rows?\s+(.+?)(?:\s+to\s+(.+))?)?$/i.exec(m?.[1] ?? ''),
+          name = over?.[1].toLowerCase(),
+          sheet = sheets.get(name);
+        const count = q => {
+          try {
+            const v = withData(fill(q, at, world), { sheets, rows });
+            return typeof v === 'number' ? v : formula(v, names)(...values);
+          } catch {
+            return NaN;
           }
+        };
+        const first = sheet && over[2] ? count(over[2]) : 1,
+          last = sheet ? (over[3] ? count(over[3]) : over[2] ? first : sheet.rows.length) : count(m?.[1] ?? '');
+        if (
+          sheet &&
+          !(Number.isInteger(first) && Number.isInteger(last) && first >= 1 && last >= first && last <= sheet.rows.length)
+        )
+          report(
+            at,
+            `${name} has rows 1 to ${sheet.rows.length}. Write it like: repeat ${name} rows 1 to ${Math.min(10, sheet.rows.length)}`,
+          );
+        else if (sheet && last - first >= 200)
+          report(
+            at,
+            `${name} has ${sheet.rows.length} rows, and a repeat can go up to 200 times. Write it like: repeat ${name} rows 1 to 20`,
+          );
+        else if (!m || !Number.isInteger(last) || last < 1 || last > 200)
+          report(at, 'Write it like: repeat 5 as i. It can go up to 200 times.');
+        else
+          for (let k = first; k <= last && !many.told; k++)
+            walk(i + 1, block.end, {
+              names: m[2] ? [...names, m[2].toLowerCase()] : [...names],
+              values: m[2] ? [...values, k - first + 1] : [...values],
+              rows: sheet ? { ...rows, [name]: k - 1 } : rows,
+            });
         /* a repeat plays after what is above it, unless it starts with "with" */
-        const lead = out.slice(before).find(q => VERBS.includes(q.line.split(' ')[0].toLowerCase()) || /^with\b/i.test(q.line));
+        const lead = out.slice(before).find(q => {
+          const w = q.line.split(' ')[0].toLowerCase();
+          return w === 'with' || (VERBS.includes(w) && !SILENT.includes(w));
+        });
         if (lead && !/^with\b/i.test(line)) lead.fresh = true;
-        i = end;
-      } else if (/^end$/i.test(line)) report(i + 1, 'There is nothing to close with this "end".');
-      else if (out.length > MOST) {
-        report(i + 1, `The repeats make more than ${MOST} lines. Use fewer.`);
-        return;
-      } else out.push({ line: names.length ? fill(line, names, values) : line, at: i + 1 });
+        i = block.end;
+      } else if (END.test(line)) report(at, 'There is nothing to close with this "end".');
+      else if (ELSE.test(line)) report(at, 'This else has no "if" above it.');
+      else out.push({ line: names.length || sheets.size ? fill(line, at, world) : line, at });
     }
   };
-  walk(0, lines.length, ...start);
+  const addSheet = (name, body, at) => {
+    name = name.toLowerCase();
+    if (sheets.has(name)) return report(at, `The name "${name}" is already used.`);
+    try {
+      sheets.set(name, readTable(body));
+    } catch (e) {
+      report(at, e.message);
+    }
+  };
+  walk(0, lines.length, { names: [...known], values: [...given], rows: open });
   return out;
 }

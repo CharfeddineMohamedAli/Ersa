@@ -23,7 +23,7 @@ function paperCanvas() {
 }
 
 /** Finds the problems in a script without drawing it. */
-export function check(script, { format = 'wide', captions = true, images, models } = {}) {
-  const film = createEngine(paperCanvas(), { format, captions, images, models }).compile(script);
+export function check(script, { format = 'wide', captions = true, images, models, data } = {}) {
+  const film = createEngine(paperCanvas(), { format, captions, images, models, data }).compile(script);
   return { problems: film.probs.map(p => ({ line: p.line, message: p.msg })), duration: film.total };
 }

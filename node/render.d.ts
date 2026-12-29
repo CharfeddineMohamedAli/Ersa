@@ -16,5 +16,9 @@ export function renderFrame(options: RenderOptions & { time?: number }): Promise
 export function loadFiles(
   script: string,
   folder: string,
-): Promise<{ images: Record<string, { width: number; height: number }>; models: Record<string, Model> }>;
-export function fileNames(script: string, kind: 'image' | 'model'): string[];
+): Promise<{
+  images: Record<string, { width: number; height: number }>;
+  models: Record<string, Model>;
+  data: Record<string, string>;
+}>;
+export function fileNames(script: string, kind: 'image' | 'model' | 'data'): string[];

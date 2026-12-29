@@ -16,7 +16,7 @@ async function loadCanvas() {
   }
 }
 
-/** The files that a script uses, for one kind of line: "image" or "model". */
+/** The files that a script uses, for one kind of line: "image", "model" or "data". */
 export function fileNames(script, kind) {
   const names = [];
   const things = new Set();
@@ -45,7 +45,7 @@ async function readFiles(names, folder, read) {
   return files;
 }
 
-/** Loads the images and 3D models that a script uses, from its folder. */
+/** Loads the images, 3D models and data that a script uses, from its folder. */
 export async function loadFiles(script, folder) {
   const images = await readFiles(fileNames(script, 'image'), folder, async (name, data) => {
     const { loadImage } = await loadCanvas();
@@ -60,7 +60,8 @@ export async function loadFiles(script, folder) {
     folder,
     readModel,
   );
-  return { images, models };
+  const data = await readFiles(fileNames(script, 'data'), folder, (_, bytes) => new TextDecoder().decode(bytes));
+  return { images, models, data };
 }
 
 async function open({ script, format = 'wide', quality = 'standard', captions = true, folder = '.', fonts }) {

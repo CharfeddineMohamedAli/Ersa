@@ -4,7 +4,7 @@ import { readModel } from './models.js';
 /** Plays a script on a canvas. See the README for the options and methods. */
 export function createPlayer(
   canvas,
-  { script = '', format = 'wide', captions = true, autoplay = false, images = {}, models = {}, onUpdate } = {},
+  { script = '', format = 'wide', captions = true, autoplay = false, images = {}, models = {}, data = {}, onUpdate } = {},
 ) {
   const engine = createEngine(canvas, { format, captions });
   let film,
@@ -28,7 +28,8 @@ export function createPlayer(
 
   /* images can be URLs or pictures that are already loaded */
   const pictures = {},
-    meshes = {};
+    meshes = {},
+    tables = {};
   const ready = Promise.all(
     Object.entries(images).map(async ([name, source]) => {
       if (typeof source !== 'string') return void (pictures[name] = source);
@@ -57,7 +58,20 @@ export function createPlayer(
         }),
       ),
     )
+    /* data can be URLs or the text itself, which has more than one line */
+    .then(() =>
+      Promise.all(
+        Object.entries(data).map(async ([name, source]) => {
+          try {
+            tables[name] = source.includes('\n') ? source : await fetch(source).then(r => (r.ok ? r.text() : Promise.reject()));
+          } catch {
+            console.warn(`Ersa couldn't load the data "${name}".`);
+          }
+        }),
+      ),
+    )
     .then(() => {
+      engine.setData(tables);
       engine.setImages(pictures);
       engine.setModels(meshes);
       film = engine.compile(script);
@@ -65,7 +79,7 @@ export function createPlayer(
     });
 
   const player = {
-    /** Resolves once the images and models are loaded. */
+    /** Resolves once the images, models and data are loaded. */
     ready,
     get time() {
       return time;

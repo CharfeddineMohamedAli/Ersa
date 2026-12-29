@@ -70,6 +70,36 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
     }
     g.stroke();
   }
+  /* a line, or separate points when it shows data that way */
+  const trace = (o, host, part, al, p) => {
+    const { a, b } = o,
+      { X, Y } = frame(host, p);
+    const dots = (spots, k) => {
+      if (k <= 0) return;
+      const size = Math.max(3.5, Math.min(11, 90 / Math.sqrt(spots.length)));
+      g.fillStyle = g.strokeStyle;
+      g.globalAlpha = al * k * (spots.length > 60 ? 0.65 : 1);
+      for (let i = 0; i < spots.length * part; i++) {
+        g.beginPath();
+        g.arc(X(spots[i][0]), Y(spots[i][1]), size, 0, 7);
+        g.fill();
+      }
+    };
+    inside(host, 12, () => {
+      if (a.spots || b.spots) {
+        const one = (q, k) =>
+          q.spots ? dots(q.spots, k) : ((g.globalAlpha = al * k), k > 0 && line(host, q.fn, b.x0, b.x1, 1, p));
+        if (a.spots === b.spots) return dots(b.spots, 1);
+        if (a.spots?.length === b.spots?.length)
+          return dots(
+            a.spots.map((q, i) => q.map((v, k) => lerp(v, b.spots[i][k], p))),
+            1,
+          );
+        one(a, 1 - p);
+        one(b, p);
+      } else line(host, blend(a.fn, b.fn, p), host.b.x0, host.b.x1, part, p);
+    });
+  };
   const blend = (a, b, p) => (a === b ? a : x => lerp(a(x), b(x), p));
 
   return {
@@ -102,8 +132,10 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
         const size = Math.max(24, o.h * 0.062);
         g.fillStyle = '#c4c4c4';
         const across = ticks(b.x0, b.x1, 7);
+        const named = b.labels;
+        if (named) across.at = named.map((_, k) => k + 1).filter(k => (k - 1) % Math.ceil(named.length / 8) === 0);
         for (const x of across.at) {
-          if (Math.abs(x) < 1e-9 && b.x0 < 0) continue;
+          if (!named && Math.abs(x) < 1e-9 && b.x0 < 0) continue;
           stroke(
             [
               [X(x), zeroY - 7],
@@ -111,7 +143,7 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
             ],
             1,
           );
-          fitText(num(x, across.digits), X(x), zeroY + size * 0.95, size, o.w / 8);
+          fitText(named ? named[x - 1] : num(x, across.digits), X(x), zeroY + size * 0.95, size, o.w / 8);
         }
         const side = (q, k) => {
           if (k <= 0) return;
@@ -136,12 +168,12 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
       g.globalAlpha = al;
       g.strokeStyle = col;
       g.lineWidth = 7;
-      inside(o, 5, () => line(o, blend(a.fn, b.fn, p), b.x0, b.x1, part, p));
+      trace(o, o, part, al, p);
     },
     curve(o, host, part, al, col, p) {
       host = inner(host, host.b.numbers);
       g.globalAlpha = al;
-      inside(host, 5, () => line(host, blend(o.a.fn, o.b.fn, p), host.b.x0, host.b.x1, part, p));
+      trace(o, host, part, al, p);
     },
     /* fa and fb are the curves this belongs to, before and after */
     point(o, host, fa, fb, part, al, p) {

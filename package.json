@@ -1,6 +1,6 @@
 {
   "name": "ersa-motion",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Make explainer videos in your browser, in plain words. No coding, and nothing to install.",
   "license": "MIT",
   "type": "module",

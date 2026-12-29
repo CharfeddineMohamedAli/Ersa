@@ -61,6 +61,17 @@ highlight c 2
 
 `turn c into code` changes it, and the lines that stay the same travel to their new places.
 
+## Use your own data
+
+```text
+data d "sales.csv"
+graph g from d month sales
+draw g
+turn g into d month costs
+```
+
+It makes graphs, bars and tables from a CSV file. `repeat d` goes through the rows, and `if d.sales > 40` chooses what happens. The file stays on your computer. If an AI writes the script, it gets the names of the columns, not the rows.
+
 ## Make your own objects
 
 ```text
@@ -136,7 +147,7 @@ node bin/ersa.js video my-video.scene -o my-video.mp4 --format tall --quality hi
 node bin/ersa.js frame my-video.scene -o look.png --at 4.5
 ```
 
-Add `--audio voice.mp3` for sound. Images and 3D models are read from the script's own folder, and files outside it are refused. Run it with `--help` to see every option.
+Add `--audio voice.mp3` for sound. Images, 3D models and data files are read from the script's own folder, and files outside it are refused. Run it with `--help` to see every option.
 
 The same functions work from code:
 
@@ -160,7 +171,7 @@ const player = createPlayer(document.querySelector('canvas'), {
 player.problems; // [{ line, message }]
 ```
 
-For files, pass `images: { 'photo.png': '/photos/photo.png' }` or `models: { 'car.glb': '/models/car.glb' }`, using the names in the script. 3D models can be GLB, STL or OBJ files.
+For files, pass `images: { 'photo.png': '/photos/photo.png' }` `models: { 'car.glb': '/models/car.glb' }` or `data: { 'sales.csv': '/data/sales.csv' }`, using the names in the script. 3D models can be GLB, STL or OBJ files.
 
 The player has `play()`, `pause()`, `seek(seconds)`, `load(script)` and `setFormat(name)`. See [examples/player.html](examples/player.html).
 
@@ -195,7 +206,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 ## Compared with Manim
 
-[Manim](https://www.manim.community) is older and has a much larger community. It is a Python library, so it can do anything that Python can. Ersa is for explainers that a person or an AI can write in a minute, in a browser, without code and without having to place anything by hand. If your video needs its own calculations, data files or animations that nobody has built yet, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
+[Manim](https://www.manim.community) is older and has a much larger community. It is a Python library, so it can do anything that Python can. Ersa is for explainers that a person or an AI can write in a minute, in a browser, without code and without having to place anything by hand. If your video needs a kind of animation that nobody has built yet, use Manim. If it only needs its own calculations, a program can [write an Ersa script](docs/programs.md) for you. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
 Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md), no. On the first try, 31 of 40 scripts were clean with Ersa, and 36 of 40 with Manim. Ersa had no layout problems, but more lines that weren't understood. We publish every result, good or bad.
 
@@ -214,6 +225,7 @@ Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md),
 | `src/world.js` | The 3D space |
 | `learn/` | The lessons on the "Learn Ersa" page |
 | `src/extras.js` | Braces, fields, geometry, code and objects that a script defines |
+| `src/data.js` | Data files, and the questions in `if` |
 | `src/motion.js` | How movements feel, and repeated lines |
 | `src/guide.js` | The language on one page |
 | `src/player.js` | Plays a script on a canvas |

@@ -244,6 +244,48 @@ turn c into code
 end
 highlight c all
 wait 1`,
+  Data: `# Invented numbers. Put your own here, or add a CSV file
+data d
+  month, visitors, sales
+  Jan, 120, 30
+  Feb, 180, 45
+  Mar, 150, 40
+  Apr, 240, 72
+  May, 310, 96
+  Jun, 280, 88
+end
+text q "A small shop (example data)" at top
+graph g from d month visitors, size 1.2
+show q
+draw g
+wait 1
+turn q into "Best month: {d.visitors.max} visitors"
+wait 1
+fade g
+
+turn q into "The three best months for sales"
+bars b from d month sales top 3
+draw b
+wait 1`,
+  'Prime numbers': `# "if" chooses what happens to each number
+text q "Which numbers are prime?" at top
+show q
+repeat 30 as i
+  let c = i - 10 * floor((i - 1) / 10)
+  let r = floor((i - 1) / 10)
+  text n{i} "{i}" at {5 + c * 8}% {35 + r * 18}%, size 0.7
+  with show n{i} after {i * 0.04}
+end
+wait 1
+repeat 30 as i
+  if i is prime
+    with color n{i} yellow after {i * 0.06}
+  else
+    with dim n{i} to 25% after {i * 0.06}
+  end
+end
+turn q into "The yellow ones are prime"
+wait 2`,
   'My own objects': `# Make an object once, then use it as often as you like
 define house wall roof
   square body at 50% 65%, size 60%, {wall} filled

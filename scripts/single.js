@@ -12,6 +12,7 @@ const order = [
   'models',
   'solids',
   'words',
+  'data',
   'motion',
   'guide',
   'examples',

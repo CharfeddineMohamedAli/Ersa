@@ -42,6 +42,20 @@ model m "car.glb"   (GLB, STL or OBJ, only a file that the person says they have
 code c python       (put the code on the lines below it, then a line that says end; up to 24 lines)
 dots d 12           dots d 3 by 4   (rows by columns, up to 100 dots)
 
+USE DATA
+data d "sales.csv"  (only a file that the person says they have)
+data d              (or put the rows on the lines below; the first one has the names of the columns)
+  month, sales
+  Jan, 30
+  Feb, 45
+end
+bars b from d month sales           (add rows 1 to 8, or top 5 for the largest)
+graph g from d month sales          (a line through the data; add points for separate points)
+curve k from d month costs on g     (another column on the same graph)
+table t from d month sales
+turn b into d month costs           (works on bars, graphs, curves and tables)
+{d.sales.max}       {d.sales.min} {d.sales.sum} {d.sales.average} {d.count}, inside any line, also in quotes; {round(d.sales.average)}
+
 ADD TO THE SAME LINE, IN ANY ORDER
 color blue          blue red green yellow orange purple pink white gray
                     (or just the word: circle c red; without one, Ersa picks a color)
@@ -102,6 +116,13 @@ repeat 5 as i       (repeats the lines down to a line that says end; write with 
   circle c{i} at {i * 15}% 50%, size 0.3
   with draw c{i}
 end                 ({i} counts 1, 2, 3 and can be part of a sum)
+
+REPEAT AND CHOOSE
+repeat d as i       (once for each row of some data; {d.month} and {d.sales} are the values of that row; or repeat d rows 1 to 10 as i)
+if i is even        (then the lines down to end play only when it's true; is odd, is prime, is a multiple of 3, i > 3, d.month is Jan, and, or)
+else if d.sales > 40
+else
+end
 
 YOUR OWN OBJECTS (when no shape or icon fits)
 define house wall   (a name, then any inputs)
