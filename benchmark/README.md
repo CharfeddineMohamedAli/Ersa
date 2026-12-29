@@ -4,10 +4,11 @@ A small test of the claim Ersa was built on. The topics and the scoring were fix
 
 ## The answer so far
 
-**No.** Over both rounds, Claude Haiku 5.5 wrote 31 of 40 clean scripts for Ersa and 36 of 40 for Manim, with one try each.
+**No.** Over three rounds, Claude Haiku 5.5 wrote 48 of 60 clean scripts for Ersa and 56 of 60 for Manim, with one try each.
 
-- **Manim's scripts run more often:** 38 of 40, against 31 of 40. The model has seen countless Manim examples. It learns Ersa from one page.
-- **Ersa had no layout problems** in 40 scripts. Manim had two.
+- **Manim's scripts run more often:** 58 of 60, against 48 of 60. The model has seen countless Manim examples. It learns Ersa from one page.
+- **Ersa had no layout problems** in 60 scripts. Manim had two.
+- **Ersa's scripts are shorter:** 491 lines against 1,148 in round 3.
 - **When a line is wrong,** Ersa skips it and plays the rest, while Manim stops with an error. Both count as a failure here.
 
 ## Round 3, 29 December 2026
@@ -17,7 +18,46 @@ A small test of the claim Ersa was built on. The topics and the scoring were fix
 - Blocks of code count as text in both tools, for overlaps and for leaving the picture.
 - Scripts that aren't clean get a second try. The model sees what the scoring found, once, and sends the whole script again. This is a separate score.
 
-Results will follow here.
+|                          | Ersa         | Manim        |
+| ------------------------ | ------------ | ------------ |
+| Runs                     | 17 of 20     | 20 of 20     |
+| Text off screen          | 0            | 0            |
+| Text overlaps            | 0            | 0            |
+| **Clean, first try**     | **17 of 20** | **20 of 20** |
+| Clean, with a second try | 20 of 20     | not needed   |
+
+Ersa's three failures were: showing a text one line before making it, a circle in black (Ersa had no black), and a point on a plane (Ersa only allowed points on graphs, paths and spaces). With the messages from the checker, the model fixed all three in one go.
+
+A version of Ersa after 0.10.0 accepts all of these. As before, scoring these scripts again would not be a fair result.
+
+<details><summary>Every topic, first try</summary>
+
+| Topic                                               | Ersa         | Manim |
+| --------------------------------------------------- | ------------ | ----- |
+| Why any number to the power of zero is one          | does not run | clean |
+| What the slope of a line means                      | clean        | clean |
+| How to find the roots of x^2 - 5x + 6               | clean        | clean |
+| How the sum of the first n numbers gets its formula | clean        | clean |
+| What a dot product tells you about two vectors      | clean        | clean |
+| What pi is                                          | clean        | clean |
+| How percentages work                                | clean        | clean |
+| What a for loop does in Python                      | clean        | clean |
+| How recursion works, using a factorial              | clean        | clean |
+| How a hash table finds things quickly               | clean        | clean |
+| Why ships float                                     | clean        | clean |
+| What happens in a solar eclipse                     | does not run | clean |
+| How a magnet's field looks around it                | clean        | clean |
+| How a lens focuses light                            | does not run | clean |
+| Why ice floats on water                             | clean        | clean |
+| How DNA stores information                          | clean        | clean |
+| How a neuron sends a signal                         | clean        | clean |
+| How interest on a loan works                        | clean        | clean |
+| What correlation does and doesn't tell you          | clean        | clean |
+| How a plant grows from a seed                       | clean        | clean |
+
+</details>
+
+Details are in [results-ersa.json](round-3/results-ersa.json), [results-manim.json](round-3/results-manim.json) and [results-ersa-second.json](round-3/results-ersa-second.json).
 
 ## Round 2, 28 December 2026
 
