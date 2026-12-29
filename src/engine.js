@@ -1,6 +1,6 @@
 import { typesetter } from './equation.js';
 import { formula } from './formula.js';
-import { ICONS } from './icons.js';
+import { ICON_COLORS, ICONS } from './icons.js';
 import { BUILT_IN_MODELS, builtInModel, paintModel } from './models.js';
 import { drawSolid, SOLIDS } from './solids.js';
 import { inner, ON_GRAPH, plotter, times } from './plots.js';
@@ -844,6 +844,10 @@ export function createEngine(canvas, options = {}) {
       cues = [];
     /* what the camera follows: null for everything, or { ids, z } */
     let cam = null;
+    /* things without a color get the next one, so that a plain script isn't all white */
+    let made = 0;
+    const COLORED = [...SHAPES, ...SOLIDS, 'icon', 'graph', 'bars', 'dots', 'curve', 'table'],
+      PALETTE = ['blue', 'orange', 'green', 'pink', 'yellow', 'purple', 'red'];
     CAPS = captions && /^\s*say\s/im.test(src);
     let st = new Map(),
       t = 0;
@@ -935,7 +939,7 @@ export function createEngine(canvas, options = {}) {
               type: v,
               line: L,
               size: 1,
-              color: v === 'arrow' ? 'gray' : 'white',
+              color: v === 'arrow' ? 'gray' : COLORED.includes(v) ? PALETTE[made++ % PALETTE.length] : 'white',
               alpha: 0,
               draw: 1,
               rel: null,
@@ -963,7 +967,7 @@ export function createEngine(canvas, options = {}) {
             }
             if (v === 'plane') {
               o.m = [1, 0, 0, 1];
-              if (!T.includes('color')) o.color = 'blue';
+              if (!T.some(q => q === 'color' || COL[q])) o.color = 'blue';
             }
             if (counts) setNumber(o, T[i++]);
             /* the things that belong to a graph or a plane */
@@ -993,7 +997,7 @@ export function createEngine(canvas, options = {}) {
               if (!w?.q) die('A surface needs a formula in quotes, like: surface f "x^2 - y^2" on w');
               host({ of: ['space'], like: 'surface f "x^2 - y^2" on w' }, 'on');
               setSurface(o, w.q);
-              if (!T.includes('color')) o.color = 'blue';
+              if (!T.some(q => q === 'color' || COL[q])) o.color = 'blue';
             }
             if (v === 'path') {
               const w = T[i++];
@@ -1008,7 +1012,7 @@ export function createEngine(canvas, options = {}) {
                 o.till = amount();
                 if (!(o.till > o.from)) die('A path must go from a smaller to a larger number.');
               }
-              if (!T.includes('color')) o.color = 'yellow';
+              if (!T.some(q => q === 'color' || COL[q])) o.color = 'yellow';
             }
             const spot = c => {
               const x = +word('a number');
@@ -1040,7 +1044,7 @@ export function createEngine(canvas, options = {}) {
                 if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
                   die(`Use a number from ${+c.from.toFixed(2)} to ${+c.till.toFixed(2)}, because that is where the path goes.`);
               } else o.at = spot(c);
-              if (!T.includes('color')) o.color = c.type === 'path' ? 'red' : 'yellow';
+              if (!T.some(q => q === 'color' || COL[q])) o.color = c.type === 'path' ? 'red' : 'yellow';
             }
             if (v === 'area') {
               const c = host({ of: ['graph', 'curve'], like: 'area a under g from 0 to 2' }, 'under', 'of');
@@ -1057,7 +1061,7 @@ export function createEngine(canvas, options = {}) {
                 if (!(Number.isInteger(o.bars) && o.bars >= 1 && o.bars <= 200))
                   die('Use 1 to 200 bars, like: area a under g from 0 to 2 in 8 bars');
               }
-              if (!T.includes('color')) o.color = 'green';
+              if (!T.some(q => q === 'color' || COL[q])) o.color = 'green';
             }
             if (v === 'vector') {
               const xy = [];
@@ -1071,7 +1075,7 @@ export function createEngine(canvas, options = {}) {
                     ? 'In a space, a vector needs three numbers, like: vector v 1 2 2 on w'
                     : 'On a plane, a vector needs two numbers, like: vector v 2 1 on p',
                 );
-              if (!T.includes('color')) o.color = 'yellow';
+              if (!T.some(q => q === 'color' || COL[q])) o.color = 'yellow';
             }
             if (v === 'numberline') {
               o.x0 = 0;
@@ -1092,11 +1096,17 @@ export function createEngine(canvas, options = {}) {
                     : 'An image needs a file name in quotes, like: image p "photo.png"',
                 );
               v === 'icon' ? setIcon(o, w.q) : setPicture(o, w.q.trim());
+              if (v === 'icon' && ICON_COLORS[o.name]) o.color = ICON_COLORS[o.name];
             }
             let mark;
             while (i < T.length) {
               const w = T[i];
-              if (w === 'numbers' && v === 'graph') {
+              if (typeof w === 'string' && COL[w]) {
+                /* "square s red" means the same as "square s, color red" */
+                i++;
+                o.color = w;
+                o.painted = true;
+              } else if (w === 'numbers' && v === 'graph') {
                 i++;
                 o.numbers = true;
               } else if (w === 'z' && v === 'space') {
@@ -1400,7 +1410,7 @@ export function createEngine(canvas, options = {}) {
             const c = ids.pop();
             if (!COL[c]) die(`End with a color, like: color c red.${typeof c === 'string' ? near(c, Object.keys(COL)) : ''}`);
             if (!ids.length) die('Say what to color.');
-            for (const w of ids) Object.assign(seenObj(w), { color: c, painted: true });
+            for (const w of ids) Object.assign(known(w, b), { color: c, painted: true });
             dur = 0.8;
           } else if (v === 'resize') {
             const o = seenObj(word('a name'));

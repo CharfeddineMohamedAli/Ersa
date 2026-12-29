@@ -33,4 +33,4 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 
 ## Still to be proven
 
-Ersa was made because AI often gets Manim wrong. We haven't measured whether it does better here. The plan is a fair test: the same topics, the same models and the same number of tries in both tools, with every result published.
+Ersa was made because AI often gets Manim wrong. In [the first small test](benchmark/README.md), it did not do better: 16 of 20 scripts were clean with Ersa, and 17 of 20 with Manim. Ersa had no layout problems but more lines that weren't understood. Making the language more forgiving comes first, then a new round with new topics and more models.

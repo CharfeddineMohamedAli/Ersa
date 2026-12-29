@@ -55,7 +55,7 @@ zoom out
 
 ## Why
 
-AI is good at explaining an idea and bad at placing things on a screen it can't see. Animation libraries that need exact positions, such as Manim, make it do both. Ersa splits the work:
+Writing an animation usually means two jobs: explaining an idea, and placing everything by hand. Ersa leaves you only the first:
 
 - **A small language.** It fits on [one page](docs/language.md), so you can paste all of it into any AI.
 - **Automatic layout.** Scripts never contain coordinates.
@@ -147,6 +147,8 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 ## Compared with Manim
 
 [Manim](https://www.manim.community) is older, larger and far more capable. Ersa is for explainers that a person or an AI can write in a minute, without placing anything by hand. If you need exact control, custom objects or detailed 3D scenes, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
+
+Does AI make fewer mistakes with Ersa? In [our first small test](benchmark/README.md), no: 16 of 20 first tries were clean with Ersa, and 17 of 20 with Manim. We publish every result, good or bad.
 
 ## How the code is arranged
 

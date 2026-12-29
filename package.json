@@ -1,6 +1,6 @@
 {
   "name": "ersa-motion",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "A small plain-language script for animated explainers, with automatic layout and a checker that people and AI can both use",
   "license": "MIT",
   "type": "module",

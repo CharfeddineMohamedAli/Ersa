@@ -33,6 +33,7 @@ dots d 12           dots d 3 by 4   (rows by columns, up to 100 dots)
 
 ADD TO THE SAME LINE, IN ANY ORDER
 color blue          blue red green yellow orange purple pink white gray
+                    (or just the word: circle c red; without one, Ersa picks a color)
 size 1.5            from 0.3 to 3, normal is 1
 above c / below c / left of c / right of c / inside c
 at top / bottom / left / right / center
@@ -80,6 +81,7 @@ For chemistry: 2H_2 + O_2 -> 2H_2O
 Use equation for formulas and text for sentences.
 Use bars to compare amounts, numberline for adding and negative numbers, dots for counting and multiplying.
 Zoom out before showing something new in another place. Captions stay put while the camera moves, but text at top does not.
+Use color to connect things that belong together. Keep something to look at on screen until the end.
 Never make up data. If numbers are rough or invented, say so on screen.
 
 RULES

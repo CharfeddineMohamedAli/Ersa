@@ -175,9 +175,7 @@
     "runs": false,
     "offScreen": false,
     "overlap": false,
-    "notes": [
-      "line 9: curve d isn't on screen yet. Draw or show it first."
-    ],
+    "notes": ["line 9: curve d isn't on screen yet. Draw or show it first."],
     "clean": false
   },
   {

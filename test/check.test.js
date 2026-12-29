@@ -62,3 +62,12 @@ test('checks icons, images and spinning', () => {
 test('every icon is in the guide', () => {
   for (const name of Object.keys(ICONS)) assert.match(GUIDE, new RegExp(`\\b${name}\\b`), name);
 });
+
+test('forgives a color without the word "color", and coloring before showing', () => {
+  assert.deepEqual(
+    messages(
+      'square r red size 0.5\ncircle c\narrow a from r to c green\ngraph g "x" blue\ncolor c yellow\ndraw r and c and g\ndraw a',
+    ),
+    [],
+  );
+});

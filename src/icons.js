@@ -72,3 +72,26 @@ export const ICONS = {
   },
   tree: { area: ['M50 6L76 42H64L86 74H14L36 42H24Z', 'M43 74H57V94H43Z'], line: [] },
 };
+
+/* the color an icon gets when the script doesn't name one; the rest take the next color in turn */
+export const ICON_COLORS = {
+  sun: 'yellow',
+  star: 'yellow',
+  lightning: 'yellow',
+  bulb: 'yellow',
+  moon: 'yellow',
+  key: 'yellow',
+  fire: 'orange',
+  heart: 'red',
+  magnet: 'red',
+  cross: 'red',
+  leaf: 'green',
+  tree: 'green',
+  check: 'green',
+  battery: 'green',
+  drop: 'blue',
+  rain: 'blue',
+  globe: 'blue',
+  cloud: 'white',
+  flower: 'pink',
+};
