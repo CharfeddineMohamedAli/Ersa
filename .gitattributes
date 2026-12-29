@@ -1,0 +1,4 @@
+# the same line endings on every computer, so that packages made on Windows are the same too
+* text=auto eol=lf
+*.png binary
+*.gif binary

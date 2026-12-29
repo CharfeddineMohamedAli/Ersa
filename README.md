@@ -138,28 +138,24 @@ zoom out
 
 ## Run it on your computer
 
-```sh
-git clone https://github.com/CharfeddineMohamedAli/Ersa.git
-cd Ersa
-```
-
-You need Node 20.12 or later. The library and the editor have no dependencies.
+You only need this if you want the command line, or an AI that writes straight into the editor. It needs [Node.js](https://nodejs.org) 20.12 or later:
 
 ```sh
-npm start          # runs the editor at http://localhost:5173
-npm run single     # makes dist/editor.html, one file that opens with a double click
+npm install -g ersa-motion
+ersa editor        # runs the editor at http://localhost:5173
 ```
+
+The package is called `ersa-motion`, and the command is `ersa`.
 
 In the editor you can write a script, watch it, add images and an audio file, and save a video. Recording depends on the browser, and takes as long as the animation.
 
 ## Make videos without a browser
 
-This needs one package and [FFmpeg](https://ffmpeg.org):
+Pictures work right away. Videos also need [FFmpeg](https://ffmpeg.org).
 
 ```sh
-npm install        # adds @napi-rs/canvas
-node bin/ersa.js video my-video.scene -o my-video.mp4 --format tall --quality high
-node bin/ersa.js frame my-video.scene -o look.png --at 4.5
+ersa video my-video.scene -o my-video.mp4 --format tall --quality high
+ersa frame my-video.scene -o look.png --at 4.5
 ```
 
 Add `--audio voice.mp3` for sound. Images, 3D models and data files are read from the script's own folder, and files outside it are refused. Run it with `--help` to see every option.
@@ -167,15 +163,17 @@ Add `--audio voice.mp3` for sound. Images, 3D models and data files are read fro
 The same functions work from code:
 
 ```js
-import { renderVideo } from './node/render.js';
+import { renderVideo } from 'ersa-motion/node';
 
 await renderVideo({ script, out: 'video.mp4', format: 'square', folder: './pictures' });
 ```
 
 ## Use it in a page
 
+Install it in your project with `npm install ersa-motion`.
+
 ```js
-import { createPlayer } from './src/index.js';
+import { createPlayer } from 'ersa-motion';
 
 const player = createPlayer(document.querySelector('canvas'), {
   script: 'circle c\ndraw c\nturn c into square',
@@ -197,23 +195,23 @@ The text is drawn in Archivo and STIX Two Text if the page loads them, and in Ar
 You choose how, and none of it is required:
 
 1. **Free, on your own computer.** Install [Ollama](https://ollama.com) and download a model. The editor finds it by itself. There is no key and no account with an AI service, and with a local model nothing leaves your computer. Small models make more mistakes than large ones.
-2. **With your own key.** Copy `.env.example` to `.env` and add a key for Claude, OpenAI or Gemini, or the address of any server that works like the OpenAI API. The service bills you for what you use. The key stays in the local server: the page can't read it, and git ignores the file.
+2. **With your own key.** Make a file called `.env` in the folder where you run Ersa, copy [.env.example](.env.example) into it, and add a key for Claude, OpenAI or Gemini, or the address of any server that works like the OpenAI API. The service bills you for what you use. The key stays in the local server: the page can't read it, and git ignores the file.
 3. **With any AI chat.** Copy the guide from the editor, paste it into the chat with your topic, and paste the answer back.
 
 The first two also work from the command line:
 
 ```sh
-node bin/ersa.js ai                                          # what you can use now
-node bin/ersa.js write "why the sky is blue" -o sky.scene    # uses Ollama
-node bin/ersa.js write "why the sky is blue" -o sky.scene --ai anthropic --model <name>
+ersa ai                                          # what you can use now
+ersa write "why the sky is blue" -o sky.scene    # uses Ollama
+ersa write "why the sky is blue" -o sky.scene --ai anthropic --model <name>
 ```
 
 Each script is checked, and the AI gets one chance to fix what the checker finds. For your own agent, there are two more commands:
 
 ```sh
-node bin/ersa.js guide                  # the text to give the AI
-node bin/ersa.js check my-video.scene   # problems in all three formats
-node bin/ersa.js storyboard my-video.scene -o board.png   # the whole video as one picture
+ersa guide                  # the text to give the AI
+ersa check my-video.scene   # problems in all three formats
+ersa storyboard my-video.scene -o board.png   # the whole video as one picture
 ```
 
 `check` exits with 1 if it finds a problem, so an AI agent can write, check and fix in a loop. It can also look at its work: `storyboard` shows every step in one picture, and `frame` shows one moment. Outside a browser it estimates text widths, so a very tight fit may be judged differently in the editor.
@@ -227,6 +225,8 @@ Ersa is for explainers that a person or an AI can write in a minute, in a browse
 How well does AI write it? On the first try, a small model that had only read the guide got [48 of 60 scripts](test/scripts/README.md) clean. The usual problem was a line that Ersa didn't understand, not the layout.
 
 ## How the code is arranged
+
+To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 
 | File | What it does |
 | --- | --- |
@@ -255,7 +255,7 @@ How well does AI write it? On the first try, a small model that had only read th
 | `bin/ersa.js` | The command line |
 | `index.html` | The editor |
 
-The editor's AI box needs `npm start`, because the local server is what keeps keys private. On an ordinary website, or as a single file, the editor works without it and people copy the guide instead.
+The editor's AI box needs `ersa editor`, because the local server is what keeps keys private. On an ordinary website, or as a single file, the editor works without it and people copy the guide instead.
 
 ## Contributing
 

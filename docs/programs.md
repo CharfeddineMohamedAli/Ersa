@@ -4,7 +4,7 @@ An Ersa script is only text, so any program can write one. The program does the 
 
 ## With Python
 
-[balls.py](examples/balls.py) works out how a ball bounces and prints a script. You need Python, and Ersa on your computer.
+[balls.py](examples/balls.py) works out how a ball bounces and prints a script. You need Python, and Ersa on your computer (`npm install -g ersa-motion`).
 
 ```sh
 python balls.py > balls.scene

@@ -8,7 +8,7 @@ Open an issue with the script, the format (wide, tall or square) and a screensho
 
 ## Change the code
 
-1. Run `npm start` and open the editor.
+1. Get the code with `git clone https://github.com/CharfeddineMohamedAli/Ersa.git`, then run `npm start` in its folder and open the editor.
 2. Make the change.
 3. Run `npm test`. The video tests are skipped unless you have run `npm install` and have FFmpeg.
 
@@ -37,6 +37,6 @@ If it works like the OpenAI API, it is one line in `services()` in `node/ai.js`.
 
 The npm package is called `ersa-motion`, because `ersa` belongs to another project. The command is still `ersa`.
 
-The first version has to be published by hand, from the project folder: `npm login`, then `npm publish`. After that, add a trusted publisher in the package's settings on npmjs.com, with this repository and the workflow `publish.yml`.
+The workflow `publish.yml` needs to be added once as a trusted publisher, in the package's settings on npmjs.com.
 
-For each later version, change `version` in `package.json`, publish a release on GitHub, then open the Actions tab, choose `publish` and select **Run workflow**. It runs the tests and publishes to npm.
+For each version, change `version` in `package.json`, publish a release on GitHub, then open the Actions tab, choose `publish` and select **Run workflow**. It runs the tests and publishes to npm.
