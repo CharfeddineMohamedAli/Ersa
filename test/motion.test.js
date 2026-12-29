@@ -110,3 +110,36 @@ test('explains mistakes in exact control', () => {
   assert.match(messages('circle c\ndraw c\nmove c along c')[0], /along a path/);
   assert.match(messages('circle c\ndraw c\ndim c to 0')[0], /how visible/);
 });
+
+test('draws a thing first and moves it after, even in one step', () => {
+  const script = 'circle c at 20% 50%, size 0.2\ndraw c for 1\nwith move c by 50% 0% for 1 linear after 1';
+  const { film } = at(script, 0);
+  assert.equal(film.steps.length, 1);
+  const x = t => Math.round(at(script, t).spots[0][0]);
+  assert.deepEqual([x(0.9), x(1.5), x(2)], [320, 720, 1120]);
+});
+
+test('two movements at once add up, each at its own speed', () => {
+  const script = 'circle c at 20% 50%, size 0.2\nshow c\nmove c by 50% 0% for 2 linear\nwith move c by 0% 20% for 1 linear';
+  const { film } = at(script, 0);
+  const spot = at(script, film.steps[1].t0 + 1).spots[0].map(Math.round);
+  assert.deepEqual(spot, [720, 630]);
+});
+
+test('a repeat plays after what is above it, unless it starts with "with"', () => {
+  const body = 'repeat 3 as i\ncircle c{i} at {i * 20}% 50%, size 0.2\nwith draw c{i} after {i * 0.1}\nend\n';
+  const move = 'repeat 3 as i\nwith move c{i} by 0% 10% after {i * 0.1}\nend';
+  assert.equal(at(body + move, 0).film.steps.length, 2);
+  assert.equal(at(body + 'with ' + move, 0).film.steps.length, 1);
+  assert.deepEqual(at(body + move, 0).film.probs, []);
+});
+
+test('a long step has a short description', () => {
+  const { film } = at('repeat 9 as i\ncircle c{i} at {i * 10}% 50%, size 0.2\nwith draw c{i}\nend', 0);
+  assert.equal(film.steps[0].text, 'with draw c1, with draw c2, and 7 more');
+});
+
+test('moves a thing by a distance even if it was never shown', () => {
+  const { film } = at('circle c at 20% 50%, size 0.2\nmove c by 10% 0%', 0);
+  assert.equal(Math.round(film.steps[0].b.get('c').x), 480);
+});

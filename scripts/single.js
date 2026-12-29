@@ -5,7 +5,6 @@ const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'
 const order = [
   'equation',
   'formula',
-  'motion',
   'icons',
   'plots',
   'space',
@@ -13,6 +12,7 @@ const order = [
   'models',
   'solids',
   'words',
+  'motion',
   'guide',
   'examples',
   'write',

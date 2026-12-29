@@ -1,5 +1,6 @@
 /* How movements feel, and how a script repeats lines. */
 import { formula } from './formula.js';
+import { VERBS } from './words.js';
 
 const drop = t => {
   const [n, d] = [7.5625, 2.75];
@@ -20,11 +21,12 @@ export const EASES = {
 };
 
 const MOST = 1000;
+const OPEN = /^(with\s+)?repeat\b/i;
 const tidy = v => String(+v.toFixed(4));
 
 /**
  * Writes out the lines between "repeat 5 as i" and "end". Inside them, {i} and sums such as {i * 10} become numbers.
- * Gives a list of { line, at }, where "at" is the line number in the script. Problems go to report(at, message).
+ * Gives a list of { line, at }, where "at" is the line number in the script. A line with "fresh" doesn't join the step above it. Problems go to report(at, message).
  */
 export function unroll(lines, report) {
   const out = [];
@@ -42,12 +44,13 @@ export function unroll(lines, report) {
   const walk = (from, to, names, values) => {
     for (let i = from; i < to; i++) {
       const line = lines[i].trim(),
-        start = /^repeat\s+(.+?)(?:\s+as\s+([a-z]))?$/i.exec(line);
-      if (/^repeat\b/i.test(line)) {
+        start = /^(?:with\s+)?repeat\s+(.+?)(?:\s+as\s+([a-z]))?$/i.exec(line);
+      if (OPEN.test(line)) {
+        const before = out.length;
         let depth = 1,
           end = i + 1;
         for (; end < lines.length; end++) {
-          if (/^repeat\b/i.test(lines[end].trim())) depth++;
+          if (OPEN.test(lines[end].trim())) depth++;
           if (/^end$/i.test(lines[end].trim()) && --depth === 0) break;
         }
         if (depth) return report(i + 1, 'This repeat has no "end".');
@@ -59,6 +62,9 @@ export function unroll(lines, report) {
             if (out.length > MOST) return;
             walk(i + 1, end, start[2] ? [...names, start[2].toLowerCase()] : names, start[2] ? [...values, k] : values);
           }
+        /* a repeat plays after what is above it, unless it starts with "with" */
+        const lead = out.slice(before).find(q => VERBS.includes(q.line.split(' ')[0].toLowerCase()) || /^with\b/i.test(q.line));
+        if (lead && !/^with\b/i.test(line)) lead.fresh = true;
         i = end;
       } else if (/^end$/i.test(line)) report(i + 1, 'There is no "repeat" for this "end".');
       else if (out.length > MOST) {

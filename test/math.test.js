@@ -95,7 +95,7 @@ test('plays lines together and for a set time', () => {
   const { steps, total } = film('circle c\nsquare s\ndraw c for 2\nwith draw s\nwith flash c for 3\nfade c');
   assert.equal(steps.length, 2);
   assert.equal(steps[0].dur, 3);
-  assert.ok(steps[0].b.get('s').alpha && steps[0].flash.has('c'));
+  assert.ok(steps[0].b.get('s').alpha && steps[0].parts[2].flash.has('c'));
   assert.equal(steps[0].b.get('s').pen, steps[0].line);
   assert.ok(total > 3);
 });

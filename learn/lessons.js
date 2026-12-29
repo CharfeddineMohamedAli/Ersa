@@ -253,6 +253,7 @@ dim a to 30%`,
     title: 'Repeat lines',
     text: [
       'The lines between "repeat" and "end" run once for each number. {i} is 1, then 2, then 3, and it can be part of a sum.',
+      'The second repeat waits until the first one is done. To play both at once, write "with repeat".',
     ],
     script: `repeat 6 as i
   circle c{i} at {i * 14}% 50%, size {0.1 + i * 0.05}

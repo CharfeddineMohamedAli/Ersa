@@ -83,7 +83,7 @@ with draw s after 0.5               (starts half a second after the line above)
 move c to left for 2 bounce         (how it moves: linear, ease in, ease out, bounce, spring or overshoot)
 color e "x^2" red   (colors that part of an equation, also after it turns into another)
 group k c and s     (then move k by 10% 0%, fade k, resize k to 0.5 and so on work on all of them)
-repeat 5 as i       (repeats the lines down to a line that says end)
+repeat 5 as i       (repeats the lines down to a line that says end; write with repeat 5 as i to play it with the line above)
   circle c{i} at {i * 15}% 50%, size 0.3
   with draw c{i}
 end                 ({i} counts 1, 2, 3 and can be part of a sum)

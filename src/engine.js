@@ -283,13 +283,13 @@ export function createEngine(canvas, options = {}) {
     g.drawImage(kept.canvas, -s / 2, -s / 2, s, s);
     g.restore();
   }
+  const within = v => Math.max(0, Math.min(1, v));
   /* everything in a space is built as one mesh, so that near things hide far ones */
   function drawSpace(o, space, things, s, scale, most) {
     const state = q => {
-      const { raw } = q,
-        p = Math.max(0, Math.min(1, q.p));
+      const p = Math.max(0, Math.min(1, q.p));
       const pen = !q.a.alpha && q.b.alpha && q.b.pen === s.line,
-        flash = s.flash?.has(q.b.id) ? 0.7 * Math.sin(raw * Math.PI * 2) ** 2 : 0;
+        flash = q.pulse === null ? 0 : 0.7 * Math.sin(q.pulse * Math.PI * 2) ** 2;
       return {
         q,
         p,
@@ -331,7 +331,8 @@ export function createEngine(canvas, options = {}) {
       .join('|');
     let kept = paintings.get(space.id);
     if (!kept || kept.shape !== key || kept.film !== s.b) {
-      const build = builder();
+      const build = builder(),
+        on = id => things.find(q => q.b.id === id);
       axes(build, space, own.part, fade(1));
       for (const { q, p, part, al, rgb } of inside) {
         const { a, b } = q,
@@ -350,8 +351,8 @@ export function createEngine(canvas, options = {}) {
           build.arrow(at([0, 0, 0]), at(between([a.vx, a.vy, a.vz], [b.vx, b.vy, b.vz]).map(v => v * part)), 0.013, tint);
         else if (b.type === 'point') {
           const t = lerp(a.at, b.at, p),
-            [A, B] = b.xyz ? [a.xyz, b.xyz] : [(s.a.get(b.of) ?? s.b.get(b.of)).pos(t), s.b.get(b.of).pos(t)],
-            v = at(between(A, B));
+            [A, B] = b.xyz ? [a.xyz, b.xyz] : [on(b.of).a.pos(t), on(b.of).b.pos(t)],
+            v = at(A.map((v, i) => lerp(v, B[i], b.xyz ? p : within(on(b.of).p))));
           if (v.every(Number.isFinite)) build.ball(v, 0.036 * Math.min(1, part * 1.5), tint);
         }
       }
@@ -881,7 +882,7 @@ export function createEngine(canvas, options = {}) {
             : `${o.type} ${o.id}`;
     const clone = () => new Map([...st].map(([k, o]) => [k, { ...o, rel: o.rel && { ...o.rel } }]));
     const groups = new Map();
-    const run = (line, L) => {
+    const run = (line, L, fresh) => {
       if (!line || line[0] === '#') return;
       const die = m => {
         throw new Error(m);
@@ -994,7 +995,7 @@ export function createEngine(canvas, options = {}) {
               die(`"${v}" works on one thing at a time, not on a group.`);
             const swap = name =>
               line.replace(/^with\s+/i, '').replace(/"[^"]*"|[^\s,"]+/g, w => (w.toLowerCase() === team ? name : w));
-            members.forEach((name, k) => run((k || together ? 'with ' : '') + swap(name), L));
+            members.forEach((name, k) => run((k || together ? 'with ' : '') + swap(name), L, fresh && !k));
             return;
           }
         }
@@ -1275,7 +1276,9 @@ export function createEngine(canvas, options = {}) {
         }
         layout(st);
         const last =
-          together && steps.length && steps.at(-1).v !== 'wait' && (cues.at(-1)?.t0 ?? 0) <= steps.at(-1).t0 ? steps.pop() : null;
+          together && !fresh && steps.length && steps.at(-1).v !== 'wait' && (cues.at(-1)?.t0 ?? 0) <= steps.at(-1).t0
+            ? steps.pop()
+            : null;
         if (last) t = last.t0;
         const a = last ? last.a : st,
           b = clone(),
@@ -1369,8 +1372,8 @@ export function createEngine(canvas, options = {}) {
             i++;
             const by = [T[i++], T[i++]].map(q => (/^-?[\d.]+%$/.test(q) ? parseFloat(q) / 100 : NaN));
             if (by.some(Number.isNaN)) die('A distance needs two percentages, right and down, like: move c by 20% -10%');
-            const from = a.get(o.id)?.alpha ? a.get(o.id) : o;
-            o.rel = { xy: [from.x / W + by[0], from.y / H + by[1]] };
+            if (!st.get(o.id).alpha) layout(b);
+            o.rel = { xy: [o.x / W + by[0], o.y / H + by[1]] };
           } else if (T[i] === 'along' || (T[i] === 'back' && T[i + 1] === 'along')) {
             const back = T[i++] === 'back';
             if (back) i++;
@@ -1632,35 +1635,21 @@ export function createEngine(canvas, options = {}) {
           add(L, `Extra words ignored from "${x.q ?? x}".`);
         }
         if (lasts) dur = lasts;
-        /* everything this line changed gets its own clock, so that things can start, last and move differently */
-        const clocks = new Map(last?.clocks),
-          mine = { at: delay, dur, feel },
-          set = id => {
-            const c = clocks.get(id);
-            if (!c) return clocks.set(id, mine);
-            const from = Math.min(c.at, mine.at);
-            clocks.set(id, {
-              at: from,
-              dur: Math.max(c.at + c.dur, mine.at + mine.dur) - from,
-              feel: feel === 'smooth' ? c.feel : feel,
-            });
-          };
-        for (const [id, o] of b) {
-          const was = st.get(id);
-          if (
-            flash?.has(id) ||
-            orbit?.has(id) ||
-            Object.keys(o).some(k => (k === 'rel' ? JSON.stringify(o.rel) !== JSON.stringify(was.rel) : o[k] !== was[k]))
-          )
-            set(id);
-        }
-        if (v === 'zoom' || v === 'pan') set('@camera');
-        if (last) {
-          dur = Math.max(delay + dur, last.dur);
-          hold = Math.max(hold, last.hold);
-          flash = flash || last.flash ? new Set([...(flash ?? []), ...(last.flash ?? [])]) : null;
-          orbit = orbit || last.orbit ? new Set([...(orbit ?? []), ...(last.orbit ?? [])]) : null;
-        }
+        /* each line keeps its own clock, so that things can start, last and move differently */
+        const differs = (p, q, k) =>
+            p[k] !== q[k] && !(typeof p[k] !== 'function' && JSON.stringify(p[k]) === JSON.stringify(q[k])),
+          changed = skip => {
+            const ids = new Set();
+            for (const [id, o] of b) {
+              const was = st.get(id);
+              if (Object.keys(o).some(k => !skip.includes(k) && differs(o, was, k))) ids.add(id);
+            }
+            return ids;
+          },
+          touched = new Set([...changed([]), ...(flash ?? []), ...(orbit ?? [])]),
+          mine = { at: delay, dur, feel, flash, orbit };
+        dur = Math.max(delay + dur, last?.dur ?? 0);
+        if (last) hold = Math.max(hold, last.hold);
         layout(b);
         const at = (t + dur).toFixed(1),
           V = [...b.values()].filter(o => o.alpha);
@@ -1679,7 +1668,19 @@ export function createEngine(canvas, options = {}) {
             if (clash(p, q)) add(q.line, `${say(q)} overlaps ${say(p)} at ${at}s. Move one, or fade the first.`);
           }),
         );
-        const camB = view(b, cam);
+        const camB = view(b, cam),
+          part = {
+            ...mine,
+            a: st,
+            b,
+            touched,
+            /* what changed besides its place and angle */
+            main: changed(['x', 'y', 'w', 'h', 'size', 'rel', 'yaw', 'tilt', 'pen']),
+            camera: v === 'zoom' || v === 'pan',
+            camA: last ? last.camB : camA,
+            camB,
+          },
+          lines = [...(last?.lines ?? []), line];
         if (camB.z > 1.01 && (v === 'draw' || v === 'show'))
           for (const o of V)
             if (!a.get(o.id)?.alpha && (Math.abs(o.x - camB.x) * camB.z > W / 2 || Math.abs(o.y - camB.y) * camB.z > H / 2))
@@ -1690,12 +1691,11 @@ export function createEngine(canvas, options = {}) {
           hold,
           a,
           b,
-          clocks,
+          parts: [...(last?.parts ?? []), part],
           line: pen,
-          text: last ? `${last.text}, ${line}` : line,
+          lines,
+          text: lines.slice(0, 2).join(', ') + (lines.length > 2 ? `, and ${lines.length - 2} more` : ''),
           v,
-          flash,
-          orbit,
           camA,
           camB,
         });
@@ -1705,7 +1705,7 @@ export function createEngine(canvas, options = {}) {
         add(L, e.message);
       }
     };
-    for (const { line, at } of unroll(src.replace(/[“”„]/g, '"').split('\n'), add)) run(line, at);
+    for (const { line, at, fresh } of unroll(src.replace(/[“”„]/g, '"').split('\n'), add)) run(line, at, fresh);
     const shown = new Set(steps.flatMap(s => [...s.b.values()].filter(o => o.alpha).map(o => o.id)));
     for (const o of st.values()) if (!shown.has(o.id)) add(o.line, `${say(o)} is made but never shown.`);
     if (cues.length) t = Math.max(t, cues.at(-1).end + 0.3);
@@ -1803,86 +1803,124 @@ export function createEngine(canvas, options = {}) {
       return null;
     }
     const now = new Map();
+    /* how far along something is that starts at "at" and lasts "dur" seconds */
+    const progress = ({ at, dur, feel }) => {
+      const raw = within((time - s.t0 - at) / dur);
+      return { raw, p: EASES[feel](raw), dur };
+    };
     /* what a thing is placed by moves on the same clock, so labels stay with their shape */
-    const clockOf = id => {
+    const clockIn = (part, id) => {
       for (let q = id, k = 0; q && k < 20; k++) {
-        if (s.clocks.has(q)) return s.clocks.get(q);
-        q = s.b.get(q)?.rel?.ref;
+        if (part.touched.has(q)) return part;
+        q = part.b.get(q)?.rel?.ref;
       }
-      return { at: 0, dur: s.dur, feel: 'smooth' };
+      return { ...part, feel: 'smooth' };
     };
-    const timeOf = id => {
-      const c = clockOf(id),
-        raw = Math.max(0, Math.min(1, (time - s.t0 - c.at) / c.dur));
-      return { raw, p: EASES[c.feel](raw), dur: c.dur };
+    /* changes that can't be added up, such as a new shape, play one after another. Those that overlap in time become one */
+    const current = changes => {
+      const runs = [];
+      for (const c of changes) {
+        const r = runs.at(-1);
+        if (r && c.at < r.at + r.dur - 1e-6) {
+          const from = Math.min(r.at, c.at);
+          Object.assign(r, {
+            b: c.b,
+            dur: Math.max(r.at + r.dur, c.at + c.dur) - from,
+            at: from,
+            feel: c.feel === 'smooth' ? r.feel : c.feel,
+          });
+        } else runs.push({ ...c });
+      }
+      return runs.findLast(r => time - s.t0 >= r.at) ?? runs[0];
     };
-    const within = v => Math.max(0, Math.min(1, v));
-    for (const [id, b] of s.b) {
-      const { raw, p, dur } = timeOf(id);
-      const a = s.a.get(id) || b,
-        A = a.alpha ? a : b,
-        B = b.alpha ? b : a,
-        m = {};
-      for (const k of ['x', 'y', 'w', 'h']) m[k] = lerp(A[k], B[k], p);
-      now.set(id, { ...m, a, b, type: b.type, n: b.n, raw, p, dur });
+    const PLACE = ['x', 'y', 'w', 'h'];
+    for (const [id, end] of s.b) {
+      const first = s.a.get(id) || end;
+      let m = null,
+        yaw = first.yaw || 0,
+        tilt = first.tilt ?? CORNER.tilt,
+        pulse = null,
+        way = null;
+      const changes = [];
+      for (const part of s.parts) {
+        const B = part.b.get(id);
+        if (!B) continue;
+        const A = part.a.get(id) ?? B,
+          clock = clockIn(part, id),
+          { raw, p } = progress(clock);
+        /* every line adds its own movement, so a thing can grow while it moves and turn at another speed */
+        if (A.alpha && !m) m = PLACE.map(k => A[k]);
+        if (B.alpha && !A.alpha) {
+          if (!m || raw > 0) m = PLACE.map(k => B[k]);
+        } else if (A.alpha && B.alpha) PLACE.forEach((k, i) => (m[i] += (B[k] - A[k]) * p));
+        const turn = (B.yaw || 0) - (A.yaw || 0);
+        yaw += turn * (Math.abs(turn) > 7 ? lerp(raw, p, 0.4) : p);
+        tilt += ((B.tilt ?? CORNER.tilt) - (A.tilt ?? CORNER.tilt)) * p;
+        if (part.orbit?.has(id)) tilt += 0.45 * Math.sin(raw * Math.PI) ** 2;
+        if (part.flash?.has(id) && raw > 0 && raw < 1) pulse = raw;
+        if ((!way || raw > 0) && JSON.stringify(A.rel) !== JSON.stringify(B.rel)) way = { a: A, b: B, raw, p };
+        if (part.main.has(id)) changes.push({ a: A, b: B, at: clock.at, dur: clock.dur, feel: clock.feel });
+      }
+      const spot = m ?? PLACE.map(k => end[k]);
+      now.set(id, { ...Object.fromEntries(PLACE.map((k, i) => [k, spot[i]])), yaw, tilt, pulse, way, change: current(changes) });
     }
-    /* how a 3D thing is turned at this moment */
-    const poseOf = o => {
-      const { raw, p } = o;
-      const from = o.a.yaw || 0,
-        to = o.b.yaw || 0;
-      return {
-        yaw: from + (to - from) * (Math.abs(to - from) > 7 ? lerp(raw, p, 0.4) : p),
-        tilt:
-          lerp(o.a.tilt ?? CORNER.tilt, o.b.tilt ?? CORNER.tilt, p) +
-          (s.orbit?.has(o.b.id) ? 0.45 * Math.sin(raw * Math.PI) ** 2 : 0),
-      };
-    };
+    /* a thing that doesn't change itself follows what it belongs to */
+    for (const [id, o] of now) {
+      const b = s.b.get(id),
+        lead = o.change ?? now.get(b.of)?.change ?? clockIn(s.parts.at(-1), id),
+        change = o.change ?? { a: s.a.get(id) || b, b };
+      Object.assign(o, { a: change.a, b: change.b, type: change.b.type, n: change.b.n, ...progress(lead) });
+    }
+    const poseOf = ({ yaw, tilt }) => ({ yaw, tilt });
     /* a graph, plane or space part of the way through a change, and where something on it is right now */
     const hostNow = o => {
       const h = hostOf(s.b, o.b),
         q = now.get(h.id),
         p = within(q.p),
-        half = { ...h, x: q.x, y: q.y, w: q.w, h: q.h, ...poseOf(q) };
-      if (h.m) half.m = q.a.m.map((v, i) => lerp(v, h.m[i], p));
-      if (h.y0 !== undefined) Object.assign(half, { y0: lerp(q.a.y0, h.y0, p), y1: lerp(q.a.y1, h.y1, p) });
+        half = { ...q.b, x: q.x, y: q.y, w: q.w, h: q.h, ...poseOf(q) };
+      if (q.b.m) half.m = q.a.m.map((v, i) => lerp(v, q.b.m[i], p));
+      if (q.b.y0 !== undefined) Object.assign(half, { y0: lerp(q.a.y0, q.b.y0, p), y1: lerp(q.a.y1, q.b.y1, p) });
       return half;
     };
     const numbersNow = o => {
-      const p = within(o.p);
-      const A = s.a.get(o.b.of) ?? s.b.get(o.b.of),
-        B = s.b.get(o.b.of);
-      if (o.b.type === 'point' && !o.b.xyz) {
-        const t = lerp(o.a.at, o.b.at, p);
-        return where({ type: 'point', at: t }, A).map((v, i) => lerp(v, where({ type: 'point', at: t }, B)[i], p));
-      }
-      const to = where(o.b, B);
-      return where(o.a, A).map((v, i) => lerp(v, to[i], p));
+      const p = within(o.p),
+        host = now.get(o.b.of),
+        q = within(host.p),
+        /* where it is on the old host and on the new one */
+        on = owner => {
+          if (o.b.type === 'point' && !o.b.xyz) return where({ type: 'point', at: lerp(o.a.at, o.b.at, p) }, owner);
+          const to = where(o.b, owner);
+          return where(o.a, owner).map((v, i) => lerp(v, to[i], p));
+        },
+        to = on(host.b);
+      return on(host.a).map((v, i) => lerp(v, to[i], q));
     };
     /* things on a curve or in a turning space don't move in straight lines, so their places are worked out again */
     if (s.v !== 'wait')
       for (const o of now.values())
-        if ((['point', 'vector', 'path', 'surface'].includes(o.type) || o.b.rel?.along) && (o.a.alpha || o.b.alpha)) {
+        if ((['point', 'vector', 'path', 'surface'].includes(o.type) || o.way?.b.rel?.along) && (o.a.alpha || o.b.alpha)) {
           let x, y;
-          const way = o.b.rel?.along && s.b.get(o.b.rel.along);
-          if (way) {
-            if (JSON.stringify(o.a.rel) === JSON.stringify(o.b.rel)) continue;
+          if (o.way?.b.rel?.along) {
             /* travels the whole path, after a short glide to where it begins */
-            const [from, to] = o.b.rel.back ? [way.till, way.from] : [way.from, way.till],
+            const { a, b, raw, p } = o.way,
+              way = s.b.get(b.rel.along),
+              [from, to] = b.rel.back ? [way.till, way.from] : [way.from, way.till],
               host = hostNow({ b: way }),
               start = onStage(host, way.pos(from)),
-              glide = o.a.alpha ? Math.max(0, 1 - o.raw * 5) ** 2 : 0;
-            [x, y] = onStage(host, way.pos(lerp(from, to, within(o.p)))).map(
-              (v, k) => v + ([o.a.x, o.a.y][k] - start[k]) * glide,
-            );
-          } else [x, y] = onStage(hostNow(o), numbersNow(o));
+              glide = a.alpha ? Math.max(0, 1 - raw * 5) ** 2 : 0;
+            if (a.alpha && !raw) continue;
+            [x, y] = onStage(host, way.pos(lerp(from, to, within(p)))).map((v, k) => v + ([a.x, a.y][k] - start[k]) * glide);
+          } else if (!['point', 'vector', 'path', 'surface'].includes(o.type)) continue;
+          else [x, y] = onStage(hostNow(o), numbersNow(o));
           if (!Number.isFinite(x + y)) continue;
           const [dx, dy] = [x - o.x, y - o.y];
           Object.assign(o, { x, y });
           for (const q of now.values())
             if (q.b.rel?.ref === o.b.id && q.a.rel?.ref === o.b.id) Object.assign(q, { x: q.x + dx, y: q.y + dy });
         }
-    const lens = between(s.camA, s.camB, within(timeOf('@camera').p));
+    const shots = s.parts.filter(q => q.camera).map(q => ({ a: q.camA, b: q.camB, at: q.at, dur: q.dur, feel: q.feel })),
+      shot = current(shots) ?? { a: s.camA, b: s.camB, at: 0, dur: s.dur, feel: 'smooth' },
+      lens = between(shot.a, shot.b, within(progress(shot).p));
     g.save();
     g.translate(W / 2, MID());
     g.scale(lens.z, lens.z);
@@ -1908,8 +1946,8 @@ export function createEngine(canvas, options = {}) {
       g.fillStyle = col;
       g.lineWidth = 7;
       g.save();
-      if (s.flash?.has(b.id) && raw < 1) {
-        const z = 1 + Math.max(0.03, Math.min(0.14, (W - 20) / o.w - 1)) * Math.sin(raw * Math.PI * 2) ** 2;
+      if (o.pulse !== null) {
+        const z = 1 + Math.max(0.03, Math.min(0.14, (W - 20) / o.w - 1)) * Math.sin(o.pulse * Math.PI * 2) ** 2;
         g.translate(o.x, o.y);
         g.scale(z, z);
         g.translate(-o.x, -o.y);
