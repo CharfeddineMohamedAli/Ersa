@@ -4,6 +4,8 @@
 
 The name comes from the Greek spirit of dew, which shows up overnight as if from nothing.
 
+**[Try it in your browser](https://charfeddinemohamedali.github.io/Ersa/)**
+
 ![Three frames: gravity, 3D models of a rocket, a donut and a knot, and a solar panel charging a battery](docs/preview.png)
 
 ```text

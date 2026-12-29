@@ -1,6 +1,6 @@
 {
-  "name": "ersa",
-  "version": "0.4.0",
+  "name": "ersa-motion",
+  "version": "0.4.1",
   "description": "A small plain-language script for animated explainers, with automatic layout and a checker that people and AI can both use",
   "license": "MIT",
   "type": "module",
@@ -22,7 +22,10 @@
     "src",
     "node",
     "bin",
-    "docs"
+    "docs/language.md",
+    "index.html",
+    "scripts/serve.js",
+    ".env.example"
   ],
   "engines": {
     "node": ">=20.12"
@@ -51,5 +54,8 @@
     "url": "git+https://github.com/CharfeddineMohamedAli/Ersa.git"
   },
   "bugs": "https://github.com/CharfeddineMohamedAli/Ersa/issues",
-  "homepage": "https://github.com/CharfeddineMohamedAli/Ersa#readme"
+  "homepage": "https://github.com/CharfeddineMohamedAli/Ersa#readme",
+  "publishConfig": {
+    "access": "public"
+  }
 }

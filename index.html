@@ -3,6 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <title>Ersa editor</title>
+    <meta
+      name="description"
+      content="Write it, and it appears. Turn a short script in plain words into an animated explainer, in your browser."
+    />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link
       rel="stylesheet"
@@ -292,14 +296,18 @@
       #ask form[hidden] {
         display: none;
       }
+      #online ol,
       #setup ul {
         margin: 10px 0 0;
         padding-left: 20px;
         max-width: 75ch;
       }
+      #online li,
       #setup li {
         margin-bottom: 6px;
       }
+      #online a,
+      .guide a,
       #setup a {
         color: inherit;
       }
@@ -355,6 +363,19 @@
       <p id="asknote" aria-live="polite">
         Claude writes the script using your Claude account. You can also type your own below, or paste one from any AI.
       </p>
+      <div id="online" hidden>
+        <h2>Let any AI write the script</h2>
+        <ol>
+          <li>Copy the guide and paste it into any AI chat.</li>
+          <li>Tell it what to explain, such as "why the sky is blue".</li>
+          <li>Paste its answer into the script box, or write your own script there.</li>
+        </ol>
+        <div class="row"><button class="go" id="cguide2">Copy guide for AI</button></div>
+        <p>
+          Everything runs in your browser, and nothing you add is uploaded. To have an AI write straight into the editor,
+          <a href="https://github.com/CharfeddineMohamedAli/Ersa#let-an-ai-write-the-script">run Ersa on your computer</a>.
+        </p>
+      </div>
       <div id="setup" hidden>
         <h2>Get a script from an AI, three ways</h2>
         <ul>
@@ -447,6 +468,9 @@
         margin: 0 0 14px;
         max-width: 65ch;
       }
+      .guide .end {
+        margin: 18px 0 0;
+      }
       .guide pre {
         background: var(--bg);
         margin: 0;
@@ -464,6 +488,10 @@
       </div>
       <p>Paste this into any AI with your topic, then paste its script above.</p>
       <pre id="guide"></pre>
+      <p class="end">
+        Ersa is open source. See the code, report a problem or help out on
+        <a href="https://github.com/CharfeddineMohamedAli/Ersa">GitHub</a>.
+      </p>
     </section>
     <script type="module">
       import { createEngine, EXAMPLES as EX, FORMATS, GUIDE, readModel, writeScript } from './src/index.js';
@@ -975,7 +1003,12 @@
         const offer = await fetch('./api/ai')
           .then(r => (r.ok ? r.json() : null))
           .catch(() => null);
-        if (!offer?.services) return; // opened as a plain file or on an ordinary website: the guide is there to copy
+        if (!offer?.services) {
+          /* an ordinary website or a plain file has no server to keep keys safe, so people bring the script from their own AI */
+          $('ask').hidden = $('online').hidden = false;
+          $('askform').hidden = $('asknote').hidden = true;
+          return;
+        }
         const ready = offer.services.filter(s => s.ready);
         $('ask').hidden = false;
         $('setup').hidden = ready.length > 0;
@@ -1170,7 +1203,7 @@
         }
         setTimeout(() => (b.textContent = was), 1600);
       };
-      $('cguide').onclick = e => copy(e.currentTarget, GUIDE);
+      $('cguide').onclick = $('cguide2').onclick = e => copy(e.currentTarget, GUIDE);
       $('cprob').onclick = e =>
         copy(
           e.currentTarget,

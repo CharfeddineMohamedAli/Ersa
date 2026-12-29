@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { AUDIENCES, check, FORMATS, GUIDE, LENGTHS, writeScript } from '../src/index.js';
 
 const HELP = `Usage
+  ersa editor                                    open the editor on this computer
   ersa check <script>                     find problems in a script, in every format
   ersa video <script> -o video.mp4        make a video, without a browser
   ersa frame <script> -o frame.png        draw one moment as a picture
@@ -60,6 +61,7 @@ const [command, file, ...extra] = positionals;
 
 if (o.help || !command) console.log(HELP);
 else if (command === 'guide') console.log(GUIDE);
+else if (command === 'editor') await import('../scripts/serve.js');
 else if (command === 'ai' || command === 'write') await useAI().catch(e => fail(e.message));
 else if (!['check', 'video', 'frame'].includes(command) || !file || extra.length) fail(HELP);
 else {

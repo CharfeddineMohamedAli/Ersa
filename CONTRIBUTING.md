@@ -30,3 +30,11 @@ Draw it on a 100 by 100 grid in `src/icons.js`. It has to be your own drawing, o
 ## Add an AI service
 
 If it works like the OpenAI API, it is one line in `services()` in `node/ai.js`. Keep to three rules: a free option always comes first, a key never leaves the local server, and nobody is switched to a paid model without choosing it.
+
+## Release a version
+
+The npm package is called `ersa-motion`, because `ersa` belongs to another project. The command is still `ersa`.
+
+The first version has to be published by hand, from the project folder: `npm login`, then `npm publish`. After that, add a trusted publisher in the package's settings on npmjs.com, with this repository and the workflow `publish.yml`.
+
+For each later version, change `version` in `package.json`, then publish a release on GitHub. The workflow runs the tests and publishes to npm.
