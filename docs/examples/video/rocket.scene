@@ -1,0 +1,14 @@
+space w from -3 to 3, z -2 to 4, size 1.4 at 50% 44%
+surface f "sin(x * 1.5) * cos(y * 1.5)" on w, blue shiny
+path loop "2.4cos(t), 2.4sin(t), 2.4 + sin(2t)" on w from 0 to 2pi
+model rocket "rocket" on w at 2.4 0 2.4, size 1.7
+code z at 50% 92%, size 1
+  move rocket along loop
+end
+show z for 0.1
+with draw w for 0.1
+draw f and rocket for 0.2
+draw loop for 0.2
+move rocket along loop for 5 linear
+with spin w 0.5 for 5
+with turn f into "cos(x * 2) * sin(y * 2)" for 5

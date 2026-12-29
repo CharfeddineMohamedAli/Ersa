@@ -1,0 +1,19 @@
+look light
+define robot tone
+  cube body at 0 0 0, size 1 0.7 1.2, {tone}
+  sphere head at 0 0 1, size 0.8, gray
+  cylinder left at -0.7 0 0, size 0.25 0.25 1, orange
+  cylinder right at 0.7 0 0, size 0.25 0.25 1, orange
+  cone hat at 0 0 1.6, size 0.6 0.6 0.5, red
+end
+robot a blue shiny at 24% 43%, size 1.35
+robot b green shiny at 50% 43%, size 1.35
+robot c purple shiny at 76% 43%, size 1.35
+code z at 50% 92%, size 1
+  robot a blue shiny
+end
+show z for 0.1
+with draw a and b and c for 0.4
+spin a 1 for 2.4 linear
+with spin b 1 for 2.4 linear
+with spin c 1 for 2.4 linear

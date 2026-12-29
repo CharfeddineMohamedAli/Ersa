@@ -915,7 +915,16 @@
         if (!video) return;
         try {
           await saver.save({ filename: 'animation.' + (kind.includes('mp4') ? 'mp4' : 'webm'), data: video });
-          note('Video saved.');
+          note('Video saved. If you like Ersa, ');
+          $('note').append(
+            Object.assign(document.createElement('a'), {
+              href: 'https://github.com/CharfeddineMohamedAli/Ersa',
+              target: '_blank',
+              rel: 'noopener',
+              textContent: 'give it a star on GitHub',
+            }),
+            '. It helps other people find it.',
+          );
         } catch (e) {
           note(
             {

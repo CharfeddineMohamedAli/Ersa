@@ -1,0 +1,10 @@
+look paper
+equation e "x^2 + 6x + 5 = 0" size 2 at 50% 43%
+code z at 50% 92%, size 1
+  turn e into "(x + 3)^2 = 4"
+end
+show z for 0.1
+with show e for 0.2
+turn e into "x^2 + 6x = -5" for 0.45
+turn e into "x^2 + 6x + 9 = 4" for 0.45
+turn e into "(x + 3)^2 = 4" for 0.45

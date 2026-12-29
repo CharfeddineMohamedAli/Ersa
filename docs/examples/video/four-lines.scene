@@ -1,0 +1,14 @@
+look night
+text q "It takes 4 lines" at 50% 7%, size 1.05
+code c at 50% 28%, size 1
+  pendulum a double, angle 120, blue
+  pendulum b double, angle 121, pink
+  draw a and b
+  run a and b for 10
+end
+pendulum a double, angle 120, blue at 30% 70%, size 0.88
+pendulum b double, angle 121, pink at 70% 70%, size 0.88
+show q for 0.3
+with draw c for 1.5
+draw a and b for 0.4
+run a and b for 10

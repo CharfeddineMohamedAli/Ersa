@@ -4,7 +4,11 @@
 
 ### [▶ Try it now](https://charfeddinemohamedali.github.io/Ersa/) · [Learn it step by step](https://charfeddinemohamedali.github.io/Ersa/learn/)
 
-![A short animation: dots rearranging, a tangent sliding along a graph, and a 3D surface turning](docs/demo.gif)
+![A short animation: twelve pendulums that start together and end in chaos, a rocket flying over a 3D surface, an equation being solved, and three robots turning](docs/demo.gif)
+
+Every picture here was made with Ersa. The [scripts are short](docs/examples/video).
+
+**If you like it, a ⭐ helps other people find it.** If something doesn't work, [tell us](https://github.com/CharfeddineMohamedAli/Ersa/issues), because that helps even more.
 
 - **For teachers, students and creators.** Open the page, change an example and save a video. It works on a phone too.
 - **You write what happens, not where things go.** Layout, spacing and timing are automatic.

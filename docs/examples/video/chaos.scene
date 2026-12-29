@@ -1,0 +1,25 @@
+look night
+data d
+  color
+  blue
+  pink
+  yellow
+  green
+  orange
+  purple
+  red
+  white
+  blue
+  pink
+  yellow
+  green
+end
+text q "12 pendulums. Almost the same start." at 50% 92%, size 0.95
+show q for 0.1
+repeat d as i
+  pendulum p{i} double, angle {126 + i * 0.4}, length 1.75, {d.color} at 50% 47%
+  with draw p{i} for 0.2
+end
+repeat d as i
+  with run p{i} for 14
+end
