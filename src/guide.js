@@ -34,7 +34,7 @@ dots d 12           dots d 3 by 4   (rows by columns, up to 100 dots)
 ADD TO THE SAME LINE, IN ANY ORDER
 color blue          blue red green yellow orange purple pink white gray
                     (or just the word: circle c red; without one, Ersa picks a color)
-size 1.5            from 0.3 to 3, normal is 1
+size 1.5            from 0.1 to 5, normal is 1
 above c / below c / left of c / right of c / inside c
 at top / bottom / left / right / center
 at top left / top right / bottom left / bottom right

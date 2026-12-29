@@ -19,8 +19,23 @@ test('reports overlap that layout cannot solve', () => {
   assert.ok(messages('circle a at center\nsquare b at center\ndraw a and b').some(m => m.includes('overlaps')));
 });
 
-test('needs a thing to be on screen before it changes', () => {
-  assert.ok(messages('circle c\nfade c').some(m => m.includes("isn't on screen yet")));
+test('forgives changing a thing before it was shown', () => {
+  assert.deepEqual(
+    messages(
+      'circle c\nturn c into square\ngraph g "x^2" from 0 to 2\narea a under g from 0 to 2 in 8 bars\nfade c\ncut a into 30 bars\nfade a\ntext q "hi"\nfade q\nshow q',
+    ),
+    [],
+  );
+});
+
+test('takes a place while drawing', () => {
+  assert.deepEqual(
+    messages(
+      'circle c\ntext t "hi" at top\nequation e "x"\nshow t\ndraw c\ndraw e below c\nicon s "sun" size 0.2\nshow s at bottom left',
+    ),
+    [],
+  );
+  assert.match(messages('circle c\ndraw c\ncircle d\ndraw d\nfade d\ndraw d below d')[0], /next to itself/);
 });
 
 test('rejects broken equations, bars, dots and marks', () => {

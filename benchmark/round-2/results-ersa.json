@@ -32,9 +32,7 @@
     "runs": false,
     "offScreen": false,
     "overlap": false,
-    "notes": [
-      "line 8: area a isn't on screen yet. Draw or show it first."
-    ],
+    "notes": ["line 8: area a isn't on screen yet. Draw or show it first."],
     "clean": false
   },
   {

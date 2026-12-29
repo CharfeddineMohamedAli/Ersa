@@ -2,9 +2,55 @@
 
 A small test of the claim Ersa was built on. The topics and the scoring were fixed before any script was written.
 
-## Round 2
+## The answer so far
 
-Planned before any script was written: [20 new topics](round-2/topics.json), Ersa 0.6.1, and the same model, briefs and scoring. The tool stays frozen until the result is in.
+**No.** Over both rounds, Claude Haiku 5.5 wrote 31 of 40 clean scripts for Ersa and 36 of 40 for Manim, with one try each.
+
+- **Manim's scripts run more often:** 38 of 40, against 31 of 40. The model has seen countless Manim examples. It learns Ersa from one page.
+- **Ersa had no layout problems** in 40 scripts. Manim had two.
+- **When a line is wrong,** Ersa skips it and plays the rest, while Manim stops with an error. Both count as a failure here.
+
+## Round 2, 28 December 2026
+
+[20 new topics](round-2/topics.json) and Ersa 0.6.1, both fixed before any script was written. Same model, briefs and scoring as round 1.
+
+|                 | Ersa         | Manim        |
+| --------------- | ------------ | ------------ |
+| Runs            | 15 of 20     | 19 of 20     |
+| Text off screen | 0            | 0            |
+| Text overlaps   | 0            | 0            |
+| **Clean**       | **15 of 20** | **19 of 20** |
+
+Accepting bare colors after round 1 worked, as that slip no longer breaks anything. Other slips took its place: changing a thing before it was shown (two scripts), giving a position while drawing (two), and a size below the limit (one).
+
+Ersa 0.6.2 accepts all of these. As before, scoring these scripts again would not be a fair result.
+
+<details><summary>Every topic</summary>
+
+| Topic                                                     | Ersa         | Manim        |
+| --------------------------------------------------------- | ------------ | ------------ |
+| Why the area of a circle is pi times the radius squared   | clean        | clean        |
+| What a prime number is                                    | clean        | clean        |
+| How to complete the square                                | clean        | clean        |
+| What an integral means                                    | does not run | clean        |
+| How a 2 by 2 matrix rotates a vector                      | clean        | clean        |
+| Why multiplying two negative numbers gives a positive one | does not run | clean        |
+| What a logarithm is                                       | clean        | clean        |
+| How bubble sort works                                     | clean        | clean        |
+| How a stack differs from a queue                          | clean        | clean        |
+| Why the Moon has phases                                   | does not run | does not run |
+| Why the sky is blue                                       | does not run | clean        |
+| How the heart pumps blood                                 | clean        | clean        |
+| How sound travels through air                             | clean        | clean        |
+| What an atom is made of                                   | does not run | clean        |
+| The difference between speed and acceleration             | clean        | clean        |
+| How a lever makes lifting easier                          | clean        | clean        |
+| How inflation changes what money can buy                  | clean        | clean        |
+| How a password is kept safe with hashing                  | clean        | clean        |
+| How a food chain works                                    | clean        | clean        |
+| What standard deviation measures                          | clean        | clean        |
+
+</details>
 
 ## Round 1, 28 December 2026
 

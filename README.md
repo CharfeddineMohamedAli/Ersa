@@ -148,7 +148,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 [Manim](https://www.manim.community) is older, larger and far more capable. Ersa is for explainers that a person or an AI can write in a minute, without placing anything by hand. If you need exact control, custom objects or detailed 3D scenes, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
-Does AI make fewer mistakes with Ersa? In [our first small test](benchmark/README.md), no: 16 of 20 first tries were clean with Ersa, and 17 of 20 with Manim. We publish every result, good or bad.
+Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md), no. On the first try, 31 of 40 scripts were clean with Ersa, and 36 of 40 with Manim. Ersa had no layout problems, but more lines that weren't understood. We publish every result, good or bad.
 
 ## How the code is arranged
 

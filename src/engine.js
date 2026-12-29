@@ -1150,7 +1150,7 @@ export function createEngine(canvas, options = {}) {
               } else if (w === 'size') {
                 i++;
                 const s = +word('a number');
-                if (!(s >= 0.3 && s <= 3)) die('Size must be from 0.3 to 3.');
+                if (!(s >= 0.1 && s <= 5)) die('Size must be from 0.1 to 5.');
                 o.size = s;
               } else if (w === 'from' && (v === 'graph' || v === 'numberline' || v === 'plane' || v === 'space')) {
                 i++;
@@ -1230,9 +1230,11 @@ export function createEngine(canvas, options = {}) {
             if (flat) die(`${say(flat)} is flat. This works on 3D shapes and models.`);
             return list;
           };
+          /* a thing that changes before it was shown simply appears, along with what it belongs to */
           const seenObj = id => {
             const o = known(id, b);
-            if (!o.alpha) die(`${say(o)} isn't on screen yet. Draw or show it first.`);
+            for (let q = o; q; q = b.get(q.of)) q.alpha = 1;
+            for (const end of o.type === 'arrow' ? [o.from, o.to] : []) b.get(end).alpha = 1;
             return o;
           };
           if (v === 'wait') {
@@ -1240,15 +1242,28 @@ export function createEngine(canvas, options = {}) {
             if (!(dur > 0 && dur <= 60)) die('Wait needs seconds, like: wait 2');
             hold = 0;
           } else if (['draw', 'show', 'fade'].includes(v)) {
-            const ids = T.slice(i).filter(w => w !== 'and');
+            /* "draw c below t" gives a place while drawing */
+            const at =
+                v === 'fade'
+                  ? -1
+                  : T.findIndex(
+                      (w, k) => k > i && !b.has(w) && ['at', 'above', 'below', 'left', 'right', 'inside', 'to'].includes(w),
+                    ),
+              ids = T.slice(i, at < 0 ? T.length : at).filter(w => w !== 'and');
             i = T.length;
             if (!ids.length) die(`Say what to ${v}.`);
+            if (at > 0) {
+              const o = known(ids.at(-1), b);
+              i = at;
+              if (isLine(o)) die(`${say(o)} has no place of its own. It goes with what it belongs to.`);
+              o.rel = position();
+              if (o.rel.ref === o.id) die('That would place it next to itself.');
+            }
             let chars = 0;
             for (const w of ids) {
               if (w.q !== undefined) die('Use the name of the text, not its words.');
               if (v === 'fade') {
                 const o = known(w, b);
-                if (!o.alpha && !((o.of || o.type === 'text') && a.get(o.id)?.alpha)) seenObj(w);
                 o.alpha = 0;
                 /* what belongs to a graph or a plane leaves with it */
                 if (o.type !== 'circle')
@@ -1416,7 +1431,7 @@ export function createEngine(canvas, options = {}) {
             const o = seenObj(word('a name'));
             if (T[i] === 'to') i++;
             const z = +word('a number');
-            if (!(z >= 0.3 && z <= 3)) die('Size must be from 0.3 to 3.');
+            if (!(z >= 0.1 && z <= 5)) die('Size must be from 0.1 to 5.');
             if (isLine(o)) die('Resize what it belongs to instead.');
             if (o.n) die('Resize the circle before cutting it.');
             o.size = z;
