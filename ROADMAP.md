@@ -1,6 +1,6 @@
 # Roadmap
 
-Ersa aims to cover what most explainer videos need, with scripts an AI gets right. It doesn't aim to copy all of Manim.
+Ersa aims to cover what most explainer videos need, with scripts an AI gets right. It doesn't aim to do everything that a programming language can.
 
 ## Works now
 
@@ -37,4 +37,5 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 
 ## Still to be proven
 
-Ersa was made because AI often gets Manim wrong. So far, [our test](benchmark/README.md) doesn't support that: over three rounds, a small model wrote 48 of 60 clean scripts for Ersa on the first try, and 56 of 60 for Manim. Ersa had no text that overlapped or left the picture, but more lines that weren't understood. Each round has made the language more forgiving. The next ones need new topics and more models, and people should judge which videos explain better.
+- **That AI writes it well.** On the first try, a small model got [48 of 60 scripts](test/scripts/README.md) clean. Each round has made the language more forgiving. The next ones need new topics and more models.
+- **That people find it easy.** Nobody has tested that yet. If you try it, [tell us](https://github.com/CharfeddineMohamedAli/Ersa/issues) where you got stuck.

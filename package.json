@@ -43,8 +43,7 @@
     "education",
     "math",
     "canvas",
-    "ai",
-    "manim-alternative"
+    "ai"
   ],
   "optionalDependencies": {
     "@napi-rs/canvas": "^0.1.100"
