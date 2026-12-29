@@ -9,6 +9,7 @@ const HELP = `Usage
   ersa check <script>                     find problems in a script, in every format
   ersa video <script> -o video.mp4        make a video, without a browser
   ersa frame <script> -o frame.png        draw one moment as a picture
+  ersa storyboard <script> -o board.png   draw the whole video as one picture, moment by moment
   ersa write "<topic>" -o new.scene        have an AI write a script and fix its mistakes
   ersa ai                                 list the AIs you can use, free ones first
   ersa guide                              print the language guide, to give to an AI
@@ -19,6 +20,7 @@ Options
   --audio <file>               add a sound file to the video
   --fps <number>               frames per second (default: 30)
   --at <seconds>               the moment to draw with "frame" (default: the end)
+  --count <number>             how many moments "storyboard" shows (default: 12)
   --fonts <folder>             use the fonts in this folder
   --ai <name>                  which AI writes: ollama (free), anthropic, openai, gemini or other
   --model <name>               which of its models
@@ -42,6 +44,7 @@ try {
       audio: { type: 'string' },
       fps: { type: 'string', default: '30' },
       at: { type: 'string' },
+      count: { type: 'string', default: '12' },
       fonts: { type: 'string' },
       ai: { type: 'string', default: 'ollama' },
       model: { type: 'string' },
@@ -63,7 +66,7 @@ if (o.help || !command) console.log(HELP);
 else if (command === 'guide') console.log(GUIDE);
 else if (command === 'editor') await import('../scripts/serve.js');
 else if (command === 'ai' || command === 'write') await useAI().catch(e => fail(e.message));
-else if (!['check', 'video', 'frame'].includes(command) || !file || extra.length) fail(HELP);
+else if (!['check', 'video', 'frame', 'storyboard'].includes(command) || !file || extra.length) fail(HELP);
 else {
   if (o.format && !Object.hasOwn(FORMATS, o.format)) fail(`Unknown format. Use ${Object.keys(FORMATS).join(', ')}.`);
   if (!['standard', 'high'].includes(o.quality)) fail('Quality must be standard or high.');
@@ -84,7 +87,7 @@ else {
 
 async function run({ script, folder, captions }) {
   /* images decide the layout, so load the script's files first */
-  const { loadFiles, renderFrame, renderVideo } = await import('../node/render.js');
+  const { loadFiles, renderFrame, renderStoryboard, renderVideo } = await import('../node/render.js');
   const files = await loadFiles(script, folder);
   const formats = o.format ? [o.format] : command === 'check' ? Object.keys(FORMATS) : ['wide'];
   let count = 0;
@@ -101,7 +104,7 @@ async function run({ script, folder, captions }) {
     return;
   }
   if (count && !o.force) return fail(`${found}. Fix them, or add --force to go on anyway.`);
-  const out = o.out ?? (command === 'video' ? 'video.mp4' : 'frame.png');
+  const out = o.out ?? `${command}.${command === 'video' ? 'mp4' : 'png'}`;
   if (existsSync(out) && !o.force) return fail(`${out} already exists. Add --force to replace it.`);
   const shared = { script, folder, captions, format: formats[0], quality: o.quality, fonts: o.fonts };
 
@@ -109,6 +112,12 @@ async function run({ script, folder, captions }) {
     const time = o.at === undefined ? undefined : Number(o.at);
     if (Number.isNaN(time)) return fail('--at needs a number of seconds.');
     writeFileSync(out, await renderFrame({ ...shared, time }));
+    return console.log(`Saved ${out}`);
+  }
+  if (command === 'storyboard') {
+    const count = Number(o.count);
+    if (!(Number.isInteger(count) && count >= 1 && count <= 60)) return fail('--count must be from 1 to 60.');
+    writeFileSync(out, await renderStoryboard({ ...shared, count }));
     return console.log(`Saved ${out}`);
   }
   const fps = Number(o.fps);

@@ -27,7 +27,7 @@ export const times = (a, b) => [
   a[2] * b[1] + a[3] * b[3],
 ];
 
-export function plotter({ g, stroke, fitText, lerp, num }) {
+export function plotter({ g, stroke, fitText, lerp, num, skin }) {
   /* turns graph numbers into places on the stage, part of the way from one graph to the next */
   const frame = (o, given) => {
     /* a graph and the things on it can move at different times */
@@ -108,7 +108,7 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
       const { a, b } = o,
         { X, Y, left, top } = frame(o, p),
         soft = al * Math.min(1, part * 3);
-      g.strokeStyle = '#8a8a8a';
+      g.strokeStyle = skin().line;
       g.lineWidth = 3;
       g.globalAlpha = soft;
       const zeroY = Math.max(top, Math.min(top + o.h, Y(0))),
@@ -130,7 +130,7 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
         );
       if (b.numbers) {
         const size = Math.max(24, o.h * 0.062);
-        g.fillStyle = '#c4c4c4';
+        g.fillStyle = skin().soft;
         const across = ticks(b.x0, b.x1, 7);
         const named = b.labels;
         if (named) across.at = named.map((_, k) => k + 1).filter(k => (k - 1) % Math.ceil(named.length / 8) === 0);
@@ -252,7 +252,7 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
         at = (x, y) => [o.x + (m[0] * x + m[1] * y) * unit, o.y - (m[2] * x + m[3] * y) * unit];
       inside(o, 2, () => {
         g.lineWidth = 2;
-        g.strokeStyle = '#8a8a8a';
+        g.strokeStyle = skin().line;
         g.globalAlpha = al * 0.28 * part;
         for (let k = -n; k <= n; k++) {
           stroke(
@@ -272,7 +272,7 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
         }
         for (let k = -far; k <= far; k++) {
           const main = k === 0;
-          g.strokeStyle = main ? '#ffffff' : col;
+          g.strokeStyle = main ? skin().colors.ink : col;
           g.lineWidth = main ? 4 : 2.5;
           g.globalAlpha = al * (main ? 0.9 : 0.55);
           stroke([at(k, -far * part), at(k, far * part)], 1);
@@ -316,11 +316,11 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
         g.fillStyle = col;
         g.fillRect(left, top, o.w, j ? 0 : tall);
         g.globalAlpha = al * k;
-        g.fillStyle = j ? '#ffffff' : col;
+        g.fillStyle = j ? skin().colors.ink : col;
         r.forEach((text, c) => fitText(text, left + wide * (c + 0.5), top + tall * (j + 0.52), tall * 0.5, wide * 0.9));
         g.globalAlpha = al * k * 0.5;
         g.lineWidth = j ? 2 : 4;
-        g.strokeStyle = j ? '#8a8a8a' : col;
+        g.strokeStyle = j ? skin().line : col;
         if (j < rows.length - 1)
           stroke(
             [

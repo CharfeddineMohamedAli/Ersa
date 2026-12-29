@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { readFile, realpath } from 'node:fs/promises';
 import { extname, isAbsolute, relative, resolve } from 'node:path';
-import { createEngine, FORMATS, readModel } from '../src/index.js';
+import { drawStoryboard, createEngine, FORMATS, readModel } from '../src/index.js';
 
 const EVEN = n => Math.round(n / 2) * 2;
 
@@ -83,6 +83,13 @@ export async function renderFrame({ time, ...options }) {
   const { canvas, film, draw } = await open(options);
   draw(Math.max(0, Math.min(film.total, time ?? film.total)));
   return canvas.toBuffer('image/png');
+}
+
+/** Draws the whole video as one picture, as PNG data: a few moments side by side, each with its time. */
+export async function renderStoryboard({ count = 12, ...options }) {
+  const { createCanvas } = await loadCanvas();
+  const { canvas, film, draw } = await open(options);
+  return drawStoryboard({ film, canvas, draw, make: createCanvas, count }).toBuffer('image/png');
 }
 
 /** Makes an MP4 or WebM video. Options: script, out, format, quality, fps, captions, audio, folder, fonts, onProgress. */

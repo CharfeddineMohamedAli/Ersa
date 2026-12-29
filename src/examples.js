@@ -319,6 +319,41 @@ draw r
 light r from left
 light r from right
 spin r`,
+  'Night look': `look night
+text q "Why the Moon doesn't fall" at top
+circle e at 45% 48%, color blue, size 0.7, filled
+circle m at 70% 48%, color white, size 0.25, filled
+line r from e to m
+show q
+draw e
+draw m
+draw r
+say "Gravity pulls the Moon towards the Earth."
+flash r
+say "But the Moon also moves sideways, so it keeps missing."
+fade r
+move m to above e
+move m to left of e
+wait 1`,
+  'Paper look': `look paper
+text q "What is half of a half?" at top
+plane p from -2 to 2, size 1.1
+polygon w "-2 -2, 2 -2, 2 2, -2 2" on p, blue
+polygon h "0 -2, 2 -2, 2 2, 0 2" on p, orange, filled
+show q
+draw p
+draw w
+draw h
+turn q into "This is one half"
+turn q into "Half of that is one quarter"
+turn h into "0 0, 2 0, 2 2, 0 2"
+wait 1
+fade p and q
+equation e "frac(1,2) * frac(1,2) = frac(1,4)" size 1.4
+show e
+box b around e "frac(1,4)"
+draw b
+wait 1`,
   'Solids in 3D': `# Shapes and models that share one 3D space
 text q "How high does it go?" at top
 space w from -3 to 3, z 0 to 6, size 1.2, numbers

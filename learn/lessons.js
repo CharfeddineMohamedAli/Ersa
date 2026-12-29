@@ -13,7 +13,7 @@ draw c`,
     next: 'Change circle to square, triangle or cube.',
   },
   {
-    id: 'look',
+    id: 'color',
     title: 'Color, size and place',
     text: [
       'Add a color, a size and a place to the same line, in any order. Normal size is 1.',
@@ -251,6 +251,24 @@ say "That is why we call nine a square number."
 show e
 flash d`,
     next: 'Write your own first sentence.',
+  },
+  {
+    id: 'look',
+    title: 'Give it a look',
+    text: [
+      'Write "look" and a style on the first line. There are five: dark, night, board, light and paper.',
+      'The colors change with it, so everything stays easy to read.',
+    ],
+    script: `look board
+text q "Today: triangles" at top
+triangle t, color yellow
+text a "3 sides" below t
+
+show q
+draw t
+show a
+flash t`,
+    next: 'Change board to paper, then to night.',
   },
   {
     id: 'camera',

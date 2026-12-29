@@ -20,6 +20,7 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 - Exact places, distances, rotation and paths, with a separate clock and easing for every object
 - Groups, repeated lines and coloring part of an equation
 - Graphs, bars and tables from CSV files, and lines that play only when something is true
+- Five looks for the whole video, and a storyboard that shows it as one picture
 - Narration with captions, tall, wide and square video, and export with or without a browser
 
 ## Next

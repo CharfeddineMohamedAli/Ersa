@@ -48,6 +48,10 @@ show e
 - **A 3D space** for surfaces, springs, arrows, shapes and model files, solid, shiny or see-through, with light from any side. The camera can circle them, and near things hide far ones.
 - **Timing:** start a line with `with` to play it together with the one before, and end it with `for 3` to make it last 3 seconds.
 
+## Choose a look
+
+Write one line at the top, and the whole video changes: `look dark`, `look night`, `look board`, `look light` or `look paper`. The colors change too, so that everything stays easy to read. The editor has a menu for it.
+
 ## Explain code
 
 ```text
@@ -198,9 +202,10 @@ Each script is checked, and the AI gets one chance to fix what the checker finds
 ```sh
 node bin/ersa.js guide                  # the text to give the AI
 node bin/ersa.js check my-video.scene   # problems in all three formats
+node bin/ersa.js storyboard my-video.scene -o board.png   # the whole video as one picture
 ```
 
-`check` exits with 1 if it finds a problem, so an AI agent can write, check and fix in a loop. It can also look at its work with `frame`. Outside a browser it estimates text widths, so a very tight fit may be judged differently in the editor.
+`check` exits with 1 if it finds a problem, so an AI agent can write, check and fix in a loop. It can also look at its work: `storyboard` shows every step in one picture, and `frame` shows one moment. Outside a browser it estimates text widths, so a very tight fit may be judged differently in the editor.
 
 The checker finds script and layout mistakes. It can't tell whether an explanation is true, so check the facts yourself.
 
@@ -228,6 +233,7 @@ How well does AI write it? On the first try, a small model that had only read th
 | `src/data.js` | Data files, and the questions in `if` |
 | `src/motion.js` | How movements feel, and repeated lines |
 | `src/guide.js` | The language on one page |
+| `src/storyboard.js` | A whole video as one picture |
 | `src/player.js` | Plays a script on a canvas |
 | `src/check.js` | Checks a script without a canvas |
 | `src/write.js` | Asks an AI for a script, checks it and has it fixed |

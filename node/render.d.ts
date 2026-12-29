@@ -13,6 +13,8 @@ export function renderVideo(
   options: RenderOptions & { out: string; fps?: number; audio?: string; onProgress?(part: number): void },
 ): Promise<{ width: number; height: number; seconds: number }>;
 export function renderFrame(options: RenderOptions & { time?: number }): Promise<Buffer>;
+/** The whole video as one PNG picture, with up to "count" moments (12 when left out). */
+export function renderStoryboard(options: RenderOptions & { count?: number }): Promise<Buffer>;
 export function loadFiles(
   script: string,
   folder: string,

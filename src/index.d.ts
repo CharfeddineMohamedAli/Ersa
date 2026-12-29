@@ -109,3 +109,17 @@ export function writeScript(options: {
   data?: Record<string, string>;
   onFix?(problems: number): void;
 }): Promise<{ script: string; problems: Problem[]; plays: boolean; firstProblems: number }>;
+
+/** The styles a script can ask for with "look". */
+export const LOOKS: Record<'dark' | 'night' | 'board' | 'light' | 'paper', object>;
+/** Draws a whole film as one picture: a few moments side by side, each with its time. */
+export function drawStoryboard<Canvas extends { width: number; height: number }>(options: {
+  film: Film;
+  canvas: Canvas;
+  /** Paints one moment on the canvas. */
+  draw(time: number): void;
+  /** Gives an empty canvas. */
+  make(width: number, height: number): Canvas;
+  /** How many moments at most (12 when left out). */
+  count?: number;
+}): Canvas;

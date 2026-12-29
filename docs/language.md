@@ -5,6 +5,8 @@ This page is made from `src/guide.js` by `npm run docs`. The same text is what y
 ```text
 Write a scene script. One instruction per line. The engine does the layout, so you rarely need exact places. Use only the words below.
 
+look paper          (optional first line, for the whole video: dark, night, board, light or paper; night glows, board is a chalkboard)
+
 MAKE THINGS (hidden until drawn or shown)
 circle c            square s        rectangle b      triangle t      polygon h 6 (6 sides)
 cube k              sphere p        cylinder y       cone o          pyramid m        (3D)

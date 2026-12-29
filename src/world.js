@@ -218,12 +218,12 @@ export function builder() {
 }
 
 /** The three axes and a faint floor, growing out from the middle. */
-export function axes(build, space, part, fade) {
+export function axes(build, space, part, tones) {
   const r = space.x1,
     floor = Math.max(space.z0, Math.min(space.z1, 0)),
     step = r > 6 ? Math.ceil(r / 5) : 1,
-    line = fade([196, 196, 196]),
-    faint = fade([58, 62, 74]),
+    line = tones[0],
+    faint = tones[1],
     at = (x, y, z) => toUnit(space, [x, y, z]);
   for (let k = -Math.floor(r / step) * step; k <= r; k += step) {
     build.tube([at(k, -r * part, floor), at(k, r * part, floor)], 0.0022, faint, 4);

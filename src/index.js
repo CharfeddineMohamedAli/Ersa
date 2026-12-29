@@ -1,11 +1,12 @@
 export { createEngine } from './engine.js';
 export { createPlayer } from './player.js';
 export { check } from './check.js';
+export { drawStoryboard } from './storyboard.js';
 export { readTable } from './data.js';
 export { readModel } from './models.js';
 export { formula } from './formula.js';
 export { EXAMPLES } from './examples.js';
 export { GUIDE } from './guide.js';
 export { ICONS } from './icons.js';
-export { FORMATS } from './words.js';
+export { FORMATS, LOOKS } from './words.js';
 export { AUDIENCES, LENGTHS, writeScript } from './write.js';

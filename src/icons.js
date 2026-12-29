@@ -92,6 +92,6 @@ export const ICON_COLORS = {
   drop: 'blue',
   rain: 'blue',
   globe: 'blue',
-  cloud: 'white',
+  cloud: 'ink',
   flower: 'pink',
 };

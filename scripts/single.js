@@ -18,6 +18,7 @@ const order = [
   'examples',
   'write',
   'extras',
+  'storyboard',
   'engine',
 ];
 const library = order

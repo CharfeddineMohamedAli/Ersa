@@ -9,7 +9,7 @@ import { drawSolid, SOLIDS } from './solids.js';
 import { inner, ON_GRAPH, plotter, times } from './plots.js';
 import { CORNER, DISTANCE, FINISHES, LAMPS, LIGHT, VIEWS, turner } from './space.js';
 import { axes, builder, project, toUnit, turning, unitOf } from './world.js';
-import { COL, FORMATS, RESERVED, SHAPES, TYPES, VERBS } from './words.js';
+import { COL, FORMATS, LOOKS, RESERVED, SHAPES, TYPES, VERBS } from './words.js';
 
 /**
  * The engine reads a script, lays out every scene, checks it and draws it.
@@ -45,6 +45,8 @@ export function createEngine(canvas, options = {}) {
   function setImages(images) {
     pictures = images && new Map(Object.entries(images).map(([name, picture]) => [name.toLowerCase(), picture]));
   }
+  /* the colors of the film that is being read or drawn */
+  let skin = LOOKS.dark;
   let data = null;
   /* the text of data files, by name */
   function setData(files) {
@@ -395,7 +397,7 @@ export function createEngine(canvas, options = {}) {
     if (!kept || kept.shape !== key || kept.film !== s.b) {
       const build = builder(),
         on = id => things.find(q => q.b.id === id);
-      axes(build, space, own.part, rgb => rgb);
+      axes(build, space, own.part, skin.axes);
       for (const { q, p, part, al, rgb: tint, flash } of inside) {
         const { a, b } = q,
           at = v => toUnit(space, v),
@@ -488,7 +490,7 @@ export function createEngine(canvas, options = {}) {
         at = Math.round(side / 2 + y) * side + Math.round(side / 2 + x);
       return kept.depth[at] > DISTANCE / (DISTANCE - turner(yaw, space.tilt)(u)[2]) + 0.012;
     };
-    g.fillStyle = '#c4c4c4';
+    g.fillStyle = skin.soft;
     const floor = Math.max(space.z0, Math.min(space.z1, 0)),
       r = space.x1 * 1.22;
     for (const [name, v] of [
@@ -501,7 +503,7 @@ export function createEngine(canvas, options = {}) {
       fitText(name, x, y, Math.max(26, space.h * 0.05), 80);
     }
     if (o.b.numbers) {
-      g.fillStyle = '#9a9a9a';
+      g.fillStyle = skin.dim;
       const size = Math.max(20, space.h * 0.036),
         off = space.x1 * 0.09,
         write = (n, v) => {
@@ -529,7 +531,7 @@ export function createEngine(canvas, options = {}) {
     g.globalAlpha = al;
     if (q.picture) g.drawImage(q.picture, -w / 2, -h / 2, w, h);
     else {
-      g.strokeStyle = g.fillStyle = '#8a8a8a';
+      g.strokeStyle = g.fillStyle = skin.line;
       g.lineWidth = 4;
       g.strokeRect(-w / 2, -h / 2, w, h);
       fitText(q.name, 0, 0, 36, w * 0.9);
@@ -545,7 +547,7 @@ export function createEngine(canvas, options = {}) {
       foot = fs * 1.5,
       room = o.h - foot - fs * 1.4,
       y0 = o.h / 2 - foot;
-    g.strokeStyle = '#8a8a8a';
+    g.strokeStyle = skin.line;
     g.lineWidth = 3;
     stroke(
       [
@@ -560,7 +562,7 @@ export function createEngine(canvas, options = {}) {
         cx = -o.w / 2 + slot * (i + 0.5);
       g.fillStyle = col;
       g.fillRect(cx - slot * 0.34, y0 - h, slot * 0.68, h);
-      g.fillStyle = '#fff';
+      g.fillStyle = skin.colors.ink;
       fitText(num(x * grow, Math.max(a.dec, b.dec)) + b.unit[i], cx, y0 - h - fs * 0.65, fs, slot * 0.95);
       if (a.names[i] !== b.names[i]) {
         g.globalAlpha = al * Math.max(0, 1 - p * 2);
@@ -581,7 +583,7 @@ export function createEngine(canvas, options = {}) {
       y = o.h * 0.08,
       d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)),
       end = lerp(-half, half, part);
-    g.strokeStyle = g.fillStyle = '#c4c4c4';
+    g.strokeStyle = g.fillStyle = skin.soft;
     g.lineWidth = 5;
     stroke(
       [
@@ -635,7 +637,7 @@ export function createEngine(canvas, options = {}) {
   const MID = () => (CAPS ? F.capMid : F.mid),
     FLOOR = () => (CAPS ? F.capFloor : F.floor),
     EDGE = () => (CAPS ? F.capFloor + 20 : H);
-  const plots = plotter({ g, stroke, fitText, lerp, num });
+  const plots = plotter({ g, stroke, fitText, lerp, num, skin: () => skin });
   /* things that have no place of their own, because they belong to something else */
   const MARKS = ['brace', 'box'],
     CARRIED = ['point', 'vector', 'path', 'surface', 'line', 'polygon', 'angle', 'field', 'flow'];
@@ -1029,7 +1031,7 @@ export function createEngine(canvas, options = {}) {
     const L = wrap(text);
     CAP();
     g.globalAlpha = 1;
-    g.fillStyle = '#fff';
+    g.fillStyle = skin.colors.ink;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     L.forEach((q, i) => g.fillText(q, W / 2, F.capY + (i - (L.length - 1) / 2) * 56));
@@ -1038,6 +1040,7 @@ export function createEngine(canvas, options = {}) {
   /* ---- read the script, build the timeline, check it ---- */
   /* try full size first, and shrink the shapes only if that solves layout problems */
   function compile(src) {
+    skin = LOOKS[/^\s*look\s+(\w+)/im.exec(src)?.[1].toLowerCase()] ?? LOOKS.dark;
     let best = null;
     for (K of [1, 0.85, 0.7, 0.55, 0.42]) {
       const f = attempt(src);
@@ -1067,6 +1070,7 @@ export function createEngine(canvas, options = {}) {
         probs.push({ line, msg });
       }
     };
+    let look = null;
     const defs = new Map(),
       sheets = new Map();
     const say = o =>
@@ -1269,6 +1273,14 @@ export function createEngine(canvas, options = {}) {
               }
             }
           }
+        if (v === 'look') {
+          const name = word('the name of a look');
+          if (!Object.hasOwn(LOOKS, name))
+            die(`No look "${name}".${near(name, Object.keys(LOOKS)) || ` Use ${Object.keys(LOOKS).join(', ')}.`}`);
+          if (look && look !== name) die('A video has one look. Keep the first line that says look, and remove the others.');
+          look = name;
+          return;
+        }
         if (v === 'define') {
           const [name, ...inputs] = T.slice(i);
           if (
@@ -1345,7 +1357,7 @@ export function createEngine(canvas, options = {}) {
             line: L,
             size: 1,
             color:
-              v === 'arrow' ? 'gray' : COLORED.includes(defs.has(v) ? 'custom' : v) ? PALETTE[made++ % PALETTE.length] : 'white',
+              v === 'arrow' ? 'gray' : COLORED.includes(defs.has(v) ? 'custom' : v) ? PALETTE[made++ % PALETTE.length] : 'ink',
             alpha: 0,
             draw: 1,
             rel: null,
@@ -1456,7 +1468,7 @@ export function createEngine(canvas, options = {}) {
             const c = host({ of: v === 'field' ? ['plane', 'space'] : ['plane'], like: `${v} f "-y, x" on p` }, 'on');
             setField(o, w.q, c.type === 'space' ? 3 : 2, c.x1);
           }
-          if (['line', 'angle', 'field', 'flow'].includes(v) && !joins && !colored) o.color = v === 'line' ? 'white' : 'yellow';
+          if (['line', 'angle', 'field', 'flow'].includes(v) && !joins && !colored) o.color = v === 'line' ? 'ink' : 'yellow';
           if (MARKS.includes(v)) {
             const like = v === 'box' ? 'box b around e "x^2"' : 'brace b under e "x^2"',
               side = word(`"${v === 'box' ? 'around' : 'under'}"`);
@@ -1712,7 +1724,7 @@ export function createEngine(canvas, options = {}) {
           if (v === 'bars' && !o.vals) die('Bars need names and numbers in quotes, like: bars b "Mon 3, Tue 5"');
           if (SOLIDS.includes(o.parts?.[0].type)) {
             /* an object with 3D parts becomes a model of its own */
-            o.model = assembled(o.parts, c => rgb(COL[c ?? o.color]));
+            o.model = assembled(o.parts, c => rgb(skin.colors[c ?? o.color]));
             Object.assign(o, { type: 'model', name: `${line} ${L}`, painted: false });
             delete o.parts;
           }
@@ -2134,7 +2146,7 @@ export function createEngine(canvas, options = {}) {
               if (!o.math) die('Only an equation can have a part colored, like: color e "x^2" red');
               equation(part, 84);
               if (!has(o.text, part)) die(`"${part}" isn't in equation ${o.id}.`);
-              o.tints = [...(o.tints ?? []), { part, color: COL[c] }];
+              o.tints = [...(o.tints ?? []), { part, color: skin.colors[c] }];
             }
           }
           dur = 0.8;
@@ -2349,6 +2361,16 @@ export function createEngine(canvas, options = {}) {
         [script[i - 1], script[i]] = [q, early];
     });
     for (const { line, at, fresh, ...extra } of script) run(line, at, fresh, extra);
+    const hidden = new Set();
+    for (const s of steps)
+      for (const o of s.b.values())
+        if (o.alpha && o.color === skin.hides && ['text', 'arrow', 'line'].includes(o.type) && !hidden.has(o.id)) {
+          hidden.add(o.id);
+          add(
+            o.line,
+            `${say(o)} can't be seen, because it is ${o.color} on a ${o.color === 'white' ? 'light' : 'dark'} background. Leave the color out.`,
+          );
+        }
     const shown = new Set(steps.flatMap(s => [...s.b.values()].filter(o => o.alpha).map(o => o.id)));
     for (const o of st.values()) if (!shown.has(o.id)) add(o.line, `${say(o)} is made but never shown.`);
     if (cues.length) t = Math.max(t, cues.at(-1).end + 0.3);
@@ -2356,6 +2378,7 @@ export function createEngine(canvas, options = {}) {
       layout: probs.some(p => / at [\d.]+s\./.test(p.msg)),
       steps,
       cues,
+      look,
       total: t,
       probs: probs.sort((a, b) => a.line - b.line),
     };
@@ -2390,8 +2413,8 @@ export function createEngine(canvas, options = {}) {
     return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], p)))})`;
   };
   const mix = (a, b, p) => {
-    const x = rgb(COL[a]),
-      y = rgb(COL[b]);
+    const x = rgb(skin.colors[a]),
+      y = rgb(skin.colors[b]);
     return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], p)))})`;
   };
   function stroke(pts, part) {
@@ -2427,12 +2450,29 @@ export function createEngine(canvas, options = {}) {
       g.fillStyle = col;
       g.fill();
       g.globalAlpha = base;
-      g.strokeStyle = '#0e0e0e';
+      g.strokeStyle = skin.back.at(-1);
       g.lineWidth = 2;
       g.stroke();
     }
   }
-  const more = extras({ g, stroke, fitText, lerp, drawIcon, blend, colorOf: c => COL[c] });
+  function background(y = 0, h = H) {
+    const [middle, edge] = skin.back;
+    if (edge) {
+      const fill = g.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.hypot(W, H) * 0.6);
+      fill.addColorStop(0, middle);
+      fill.addColorStop(1, edge);
+      g.fillStyle = fill;
+    } else g.fillStyle = middle;
+    g.fillRect(0, y, W, h);
+    if (!skin.squares) return;
+    g.strokeStyle = skin.squares;
+    g.lineWidth = 2;
+    g.beginPath();
+    for (let x = 50; x < W; x += 50) (g.moveTo(x, y), g.lineTo(x, y + h));
+    for (let q = Math.ceil((y + 1) / 50) * 50; q < y + h; q += 50) (g.moveTo(0, q), g.lineTo(W, q));
+    g.stroke();
+  }
+  const more = extras({ g, stroke, fitText, lerp, drawIcon, blend, colorOf: c => skin.colors[c] });
   function render(film, time, { width, hold } = {}) {
     const cv = g.canvas,
       pw = Math.round(width || (cv.clientWidth || W) * Math.min(globalThis.devicePixelRatio || 1, 2)),
@@ -2443,8 +2483,8 @@ export function createEngine(canvas, options = {}) {
     }
     g.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
     g.globalAlpha = 1;
-    g.fillStyle = '#0e0e0e';
-    g.fillRect(0, 0, W, H);
+    skin = LOOKS[film.look] ?? LOOKS.dark;
+    background();
     let s = film.steps[0];
     for (const x of film.steps) if (x.t0 <= time) s = x;
     const cue = film.cues?.findLast(c => c.t0 <= time);
@@ -2629,6 +2669,11 @@ export function createEngine(canvas, options = {}) {
       g.fillStyle = col;
       g.lineWidth = 7;
       g.save();
+      if (skin.glow && !['text', 'space', 'plane', 'field', 'flow', 'code', 'table', 'image', 'model'].includes(b.type)) {
+        /* shadows are measured in real pixels, so they have to grow with the picture */
+        g.shadowColor = col;
+        g.shadowBlur = (26 * cv.width) / W;
+      }
       if (o.pulse !== null) {
         const z = 1 + Math.max(0.03, Math.min(0.14, (W - 20) / o.w - 1)) * Math.sin(o.pulse * Math.PI * 2) ** 2;
         g.translate(o.x, o.y);
@@ -2877,8 +2922,7 @@ export function createEngine(canvas, options = {}) {
       if (lens.z > 1.01) {
         const top = F.capFloor + 15;
         g.globalAlpha = Math.min(0.8, (lens.z - 1) * 2);
-        g.fillStyle = '#0e0e0e';
-        g.fillRect(0, top, W, (F.capY - top) * 2);
+        background(top, (F.capY - top) * 2);
       }
       caption(words);
     }

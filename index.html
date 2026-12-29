@@ -421,6 +421,16 @@
               <option value="1">High</option>
             </select></label
           >
+          <label
+            >Look
+            <select id="look">
+              <option value="dark">Dark</option>
+              <option value="night">Night</option>
+              <option value="board">Chalkboard</option>
+              <option value="light">Light</option>
+              <option value="paper">Paper</option>
+            </select></label
+          >
           <label><input type="checkbox" id="caps" checked />Captions</label>
           <label><input type="checkbox" id="aloud" />Read aloud</label>
           <label
@@ -443,7 +453,8 @@
         </div>
         <p id="snote" aria-live="polite"></p>
         <div class="row" id="out" hidden>
-          <button id="make">Make video</button><button class="go" id="save" hidden>Save video</button>
+          <button id="board">Save storyboard</button><button id="make">Make video</button
+          ><button class="go" id="save" hidden>Save video</button>
         </div>
         <p id="note" aria-live="polite"></p>
       </section>
@@ -502,7 +513,16 @@
       </p>
     </section>
     <script type="module">
-      import { createEngine, EXAMPLES as EX, FORMATS, GUIDE, readModel, readTable, writeScript } from './src/index.js';
+      import {
+        createEngine,
+        drawStoryboard,
+        EXAMPLES as EX,
+        FORMATS,
+        GUIDE,
+        readModel,
+        readTable,
+        writeScript,
+      } from './src/index.js';
 
       const $ = i => document.getElementById(i);
       const cv = $('cv'),
@@ -697,6 +717,14 @@
             .join(' ')
             .trim(),
         );
+      };
+      /* the menu writes the first line of the script */
+      $('look').onchange = () => {
+        const look = $('look').value,
+          rest = $('src').value.replace(/^[ \t]*look\b.*\n?/im, '');
+        $('src').value = look === 'dark' ? rest : `look ${look}\n${rest}`;
+        build();
+        paint();
       };
       const tables = {};
       engine.setData(tables);
@@ -898,6 +926,32 @@
           );
         }
       };
+      $('board').onclick = async () => {
+        if (!film?.steps.length) return note('There is nothing to show yet.');
+        halt();
+        const small = document.createElement('canvas'),
+          pen = createEngine(small, {
+            format: $('fmt').value,
+            captions: $('caps').checked,
+            images: pictures,
+            models: models,
+            data: tables,
+          }),
+          own = pen.compile($('src').value),
+          page = drawStoryboard({
+            film: own,
+            canvas: small,
+            draw: time => pen.render(own, time, { width: 640 }),
+            make: (width, height) => Object.assign(document.createElement('canvas'), { width, height }),
+          });
+        const data = await new Promise(done => page.toBlob(done, 'image/png'));
+        try {
+          await saver.save({ filename: 'storyboard.png', data });
+          note('Storyboard saved.');
+        } catch {
+          note("The storyboard wasn't saved. Try again, or open this page in a browser.");
+        }
+      };
       /* outside a Claude artifact, save with an ordinary download link */
       const download = {
         save: async ({ filename, data }) => {
@@ -913,8 +967,9 @@
         try {
           saver = window.claude ? await window.claude.use('downloads') : download;
         } catch {}
-        if (saver && kind) $('out').hidden = false;
-        else if (saver) note("This browser can't record video. Try a recent version of Chrome or Safari.");
+        $('out').hidden = !saver;
+        $('make').hidden = !kind;
+        if (saver && !kind) note("This browser can't record video. Try a recent version of Chrome or Safari.");
       })();
 
       /* ---- an AI writes the script ---- */
@@ -1155,6 +1210,7 @@
         if (aloud || track) halt();
         dropVideo();
         film = compile($('src').value);
+        $('look').value = film.look ?? 'dark';
         time = Math.min(time, film.total);
         const n = film.probs.length;
         $('ptitle').textContent = n
