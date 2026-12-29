@@ -239,6 +239,23 @@ function lathe(profile, paint, turns = 40) {
     }
   return { points, colors };
 }
+/** Puts 3D parts together as one model. Each part has a place, three sizes and a color. */
+export function assembled(parts, colorOf) {
+  const points = [],
+    colors = [];
+  for (const { type, at, size, turn, color } of parts) {
+    const solid = solidModel(type),
+      sides = extent(solid).sides,
+      [c, s] = [Math.cos(turn), Math.sin(turn)];
+    for (let i = 0; i < solid.points.length; i += 3) {
+      /* the script has z up, and the painter has y up */
+      const [x, y, z] = [0, 2, 1].map((k, n) => (solid.points[i + n] / sides[n]) * size[k]);
+      points.push(at[0] + x * c + z * s, at[2] + y, -at[1] - x * s + z * c);
+      if (i % 9 === 0) colors.push(...colorOf(color));
+    }
+  }
+  return finish({ points, colors: Uint8Array.from(colors) });
+}
 function donut() {
   const profile = Array.from({ length: 25 }, (_, i) => [
     1 + 0.45 * Math.cos((i / 24) * Math.PI * 2),
@@ -306,7 +323,7 @@ export function extent(model) {
       if (v > high[i % 3]) high[i % 3] = v;
     });
     const sides = high.map((v, k) => v - low[k]);
-    measured.set(model, { longest: Math.max(...sides), tall: sides[1] });
+    measured.set(model, { longest: Math.max(...sides), tall: sides[1], sides });
   }
   return measured.get(model);
 }
@@ -315,8 +332,8 @@ export function extent(model) {
  * Draws a model into pixels, with a depth for each one, so parts can overlap in any way.
  * Returns RGBA data for a square of size by size. The model fills 1 / 1.1 of it.
  */
-export function paintModel(model, size, yaw, tilt, rgb) {
-  const { points, normals, colors, clear } = model,
+export function paintModel(model, size, yaw, tilt, rgb, { light = LIGHT, finish = 0 } = {}) {
+  const { points, normals, colors, clear, finishes } = model,
     pixels = new Uint8ClampedArray(size * size * 4),
     depth = new Float32Array(size * size),
     turn = turner(yaw, tilt),
@@ -325,7 +342,11 @@ export function paintModel(model, size, yaw, tilt, rgb) {
     X = [0, 0, 0],
     Y = [0, 0, 0],
     D = [0, 0, 0],
-    S = [0, 0, 0];
+    S = [0, 0, 0],
+    M = [0, 0, 0],
+    /* halfway between the light and the viewer: a shiny thing is brightest where it faces this way */
+    half2 = [light[0], light[1], light[2] + 1],
+    long = Math.hypot(...half2) || 1;
   /* paints one triangle. "solid" is how much it covers what is behind it, from 0 to 1 */
   const paint = (i, solid) => {
     const t = i / 3;
@@ -339,9 +360,11 @@ export function paintModel(model, size, yaw, tilt, rgb) {
     const area = (X[1] - X[0]) * (Y[2] - Y[0]) - (X[2] - X[0]) * (Y[1] - Y[0]);
     if (!area) return;
     const away = area > 0 ? -1 : 1; // on screen y goes down, so a face toward the viewer has a negative area
+    const look = finishes ? finishes[i / 9] : finish;
     for (let c = 0; c < 3; c++) {
       const n = turn([normals[i + c * 3], normals[i + c * 3 + 1], normals[i + c * 3 + 2]]);
-      S[c] = 0.32 + 0.68 * Math.max(0, away * (n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]));
+      S[c] = look === 2 ? 1 : 0.32 + 0.68 * Math.max(0, away * (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]));
+      if (look === 1) M[c] = (away * (n[0] * half2[0] + n[1] * half2[1] + n[2] * half2[2])) / long;
     }
     const r = rgb ? rgb[0] : colors ? colors[t] : 210,
       g = rgb ? rgb[1] : colors ? colors[t + 1] : 210,
@@ -361,21 +384,22 @@ export function paintModel(model, size, yaw, tilt, rgb) {
         const z = u * D[0] + v * D[1] + w * D[2],
           at = y * size + x;
         if (z <= depth[at]) continue;
-        const s = u * S[0] + v * S[1] + w * S[2];
+        const s = u * S[0] + v * S[1] + w * S[2],
+          glint = look === 1 ? 235 * Math.max(0, u * M[0] + v * M[1] + w * M[2]) ** 48 : 0;
         if (solid < 1) {
           const o = at * 4,
             under = (pixels[o + 3] / 255) * (1 - solid),
             all = solid + under;
-          pixels[o] = (r * s * solid + pixels[o] * under) / all;
-          pixels[o + 1] = (g * s * solid + pixels[o + 1] * under) / all;
-          pixels[o + 2] = (b * s * solid + pixels[o + 2] * under) / all;
+          pixels[o] = ((r * s + glint) * solid + pixels[o] * under) / all;
+          pixels[o + 1] = ((g * s + glint) * solid + pixels[o + 1] * under) / all;
+          pixels[o + 2] = ((b * s + glint) * solid + pixels[o + 2] * under) / all;
           pixels[o + 3] = all * 255;
           continue;
         }
         depth[at] = z;
-        pixels[at * 4] = r * s;
-        pixels[at * 4 + 1] = g * s;
-        pixels[at * 4 + 2] = b * s;
+        pixels[at * 4] = r * s + glint;
+        pixels[at * 4 + 1] = g * s + glint;
+        pixels[at * 4 + 2] = b * s + glint;
         pixels[at * 4 + 3] = 255;
       }
   };

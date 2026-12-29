@@ -6,12 +6,16 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 
 - LaTeX and plain equations, with parts that travel from one step to the next
 - Graphs with numbered axes, extra curves, points, tangents, areas and bars
-- Matrices applied to a plane with vectors
+- Matrices applied to a plane with vectors, polygons, angles and measured lines
+- Vector fields, as arrows or moving streams
+- Braces and boxes that point at one part of an equation
+- Code blocks with colors, highlighted lines and changes
+- Objects that a script defines itself, flat or 3D, with inputs and parts that move on their own
 - Shapes, arrows, tables, counters, bar charts, number lines, dots, icons and images
 - A 3D space with numbered axes, where surfaces, paths, arrows, shapes and model files hide each other correctly
 - See-through surfaces and shapes, and 3D things that follow a path or turn around any axis
 - Paths that points move along, on graphs, planes and in 3D
-- 3D shapes and model files, seen from any side
+- 3D shapes and model files, seen from any side, with light from any side and a shiny or glowing finish
 - A camera that zooms, pans and orbits
 - Exact places, distances, rotation and paths, with a separate clock and easing for every object
 - Groups, repeated lines and coloring part of an equation
@@ -19,12 +23,11 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 
 ## Next
 
-1. **Vector fields**
-2. **Pointing at parts of an equation** with arrows and braces
-3. **Code blocks** with highlighted lines
-4. **Geometry:** angles, line segments with lengths, polygons with any number of sides
-5. **A spoken voice in the video,** from a free local voice or a service with your own key
-6. **More LaTeX:** the commands people report as missing
+1. **A spoken voice in the video,** from a free local voice or a service with your own key
+2. **More LaTeX:** the commands people report as missing
+3. **Data from a file:** graphs, tables and bars from a CSV file
+4. **Shadows and smoother 3D** on slower phones
+5. **Sharing objects:** a page where people can publish what they made with `define`
 
 ## Left out on purpose
 

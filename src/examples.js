@@ -182,6 +182,101 @@ say "Change the formula, and the surface changes with it."
 fade a and b and m
 turn f into "3cos(x) * cos(y)" for 3
 wait 1`,
+  'Parts of an equation': `# Braces and boxes that point at one part
+equation e "(a + b)^2 = a^2 + 2ab + b^2" size 1.2
+show e
+brace b under e "2ab"
+text t "the part people forget" below b, size 0.7
+draw b
+show t
+wait 1
+fade b and t
+box x around e "a^2"
+draw x
+turn x into "b^2"
+turn x into "2ab"
+wait 1`,
+  'Vector field': `# Which way does it push?
+text q "The wind at every place" at top
+plane p from -4 to 4, size 1.2
+field f "-y, x" on p
+show q
+draw p
+draw f
+turn f into "x, -y"
+turn f into "-y, x"
+fade f
+turn q into "Where would a leaf drift?"
+flow w "-y, x" on p, yellow
+draw w
+wait 3`,
+  'Right triangle': `text q "Pythagoras, with numbers" at top
+plane p from -5 to 5, size 1.2
+polygon t "-2 -1, 1 -1, 1 3" on p, blue
+angle a at 1 -1 from -2 -1 to 1 3 on p
+line x from -2 -1 to 1 -1 on p, length
+line y from 1 -1 to 1 3 on p, length
+line z from -2 -1 to 1 3 on p, length, yellow
+show q
+draw p
+draw t
+draw a
+draw x and y
+draw z
+equation e "3^2 + 4^2 = 5^2"
+fade p
+show e
+wait 1`,
+  Code: `code c python
+  def total(prices):
+      result = 0
+      for price in prices:
+          result = result + price
+      return result
+end
+draw c
+say "This function adds up a list of prices."
+highlight c 3 to 4
+say "Python already has a word for that."
+turn c into code
+  def total(prices):
+      return sum(prices)
+end
+highlight c all
+wait 1`,
+  'My own objects': `# Make an object once, then use it as often as you like
+define house wall roof
+  square body at 50% 65%, size 60%, {wall} filled
+  polygon top "10% 38%, 50% 5%, 90% 38%", {roof} filled
+  square door at 50% 80%, size 16% by 30%, orange filled
+end
+define flower petals
+  repeat {petals} as i
+    circle at {50 + 25 * cos(i * 2 * pi / petals)}% {50 + 25 * sin(i * 2 * pi / petals)}%, size 30%, pink filled
+  end
+  circle middle at 50% 50%, size 25%, yellow filled
+end
+house a blue red
+house b green purple, size 0.7
+flower f 7, size 0.6
+draw a and b
+draw f
+color a.top yellow
+with rotate f 180 for 2
+turn a into house pink blue
+fade a and b and f
+
+define robot tone
+  cube body at 0 0 0, size 1 0.7 1.2, {tone}
+  sphere head at 0 0 1, size 0.8, gray
+  cylinder left at -0.7 0 0, size 0.25 0.25 1, orange
+  cylinder right at 0.7 0 0, size 0.25 0.25 1, orange
+end
+robot r blue shiny
+draw r
+light r from left
+light r from right
+spin r`,
   'Solids in 3D': `# Shapes and models that share one 3D space
 text q "How high does it go?" at top
 space w from -3 to 3, z 0 to 6, size 1.2, numbers

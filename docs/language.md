@@ -6,20 +6,27 @@ This page is made from `src/guide.js` by `npm run docs`. The same text is what y
 Write a scene script. One instruction per line. The engine does the layout, so you rarely need exact places. Use only the words below.
 
 MAKE THINGS (hidden until drawn or shown)
-circle c            square s        rectangle b      triangle t
+circle c            square s        rectangle b      triangle t      polygon h 6 (6 sides)
 cube k              sphere p        cylinder y       cone o          pyramid m        (3D)
 text q "Any words"
 equation e "x = frac(-b ± sqrt(b^2 - 4ac), 2a)"      equation e "\int_0^1 x^2 \, dx" (LaTeX works too)
 number n 0          number n 0 "%"  (counts up or down when it changes)
 table t "Name, Age; Ana, 30; Rui, 25"       (first row is the header; ; starts a new row)
 radius r of c       (c must be a circle)
-arrow a from c to s
+arrow a from c to s                         line l from c to s (no arrowhead)
+brace b under e "2x"                        (points at one part of an equation or text; or over; label it: text t "twice x" below b)
+box b around e "x^2"                        (without the part, it goes around the whole thing; turn b into "2x" moves it to another part)
 graph g "x^2 - 1" from -3 to 3      (add numbers to label the axes; add y -2 to 6 to set the height)
 curve k "x + 1" on g                (another curve on the same axes)
 point p on g at 1   tangent t on g at 1             (at an x value; g can also be a curve)
 area a under g from 0 to 2          area a under g from 0 to 2 in 8 bars
 plane p from -4 to 4                (a grid that matrices can change)
 vector v 2 1 on p
+field f "-y, x" on p                (an arrow at every place; three formulas in a space)
+flow f "-y, x" on p                 (the same as moving streams)
+polygon q "0 0, 3 0, 0 4" on p      (its corners; works on a plane, a graph or a space)
+line l from 0 0 to 3 4 on p         (add length to write how long it is)
+angle a at 0 0 from 3 0 to 0 4 on p (add degrees to write its size)
 path h "2cos(t), 2sin(t)" on p from 0 to 2pi        (a curve through x and y; works on a graph, a plane or a space)
 space w from -3 to 3                (a 3D graph; add z -1 to 5 to set the height, and numbers to label the axes)
 surface f "x^2 - y^2" on w          path h "cos(t), sin(t), t / 4" on w from 0 to 4pi
@@ -32,12 +39,15 @@ numberline n from 0 to 10 mark 3    (mark is optional)
 icon i "sun"        (one of: atom, battery, book, bulb, car, check, clock, cloud, computer, cross, drop, eye, fire, flask, flower, gear, globe, heart, house, key, leaf, lightning, lock, magnet, mail, moon, person, phone, question, rain, rocket, star, sun, tree)
 image p "photo.png" (only a file that the person says they have)
 model m "car.glb"   (GLB, STL or OBJ, only a file that the person says they have; "donut" and "rocket" are built in)
+code c python       (put the code on the lines below it, then a line that says end; up to 24 lines)
 dots d 12           dots d 3 by 4   (rows by columns, up to 100 dots)
 
 ADD TO THE SAME LINE, IN ANY ORDER
 color blue          blue red green yellow orange purple pink white gray
                     (or just the word: circle c red; without one, Ersa picks a color)
 size 1.5            from 0.1 to 5, normal is 1
+filled              (flat shapes in full color)
+shiny / glowing     (3D shapes, models and surfaces)
 above c / below c / left of c / right of c / inside c
 at top / bottom / left / right / center
 at top left / top right / bottom left / bottom right
@@ -54,7 +64,9 @@ turn p into 2       (slides a point or tangent along its curve or path; in a spa
 turn f into "sin(x) + cos(y)"        (changes a surface, a curve or a path)
 turn a into 0 to 3  (stretches an area)         cut a into 30 bars
 apply "0 -1; 1 0" to p              (moves the plane and its vectors by a matrix)
-turn v into 3 1     (moves a vector)
+turn v into 3 1     (moves a vector)                turn l into 0 0 to 4 1  (a line on a plane)
+turn c into code    (new code on the lines below, then end; lines that stay the same travel)
+highlight c 2 to 3  (dims the other lines of code; highlight c all shows every line again)
 with draw s         (put with before an action to play it together with the line above)
 draw c for 3        (put for and a number of seconds at the end to set how long it takes)
 color c red         color c and s green
@@ -73,6 +85,7 @@ zoom in on c        zoom in on c and s              zoom in on c 3   (3 times cl
 pan to s            (while zoomed in, moves to something else)
 zoom out            (shows everything again)
 view k from top     front, back, side, top, bottom or corner; 3D things only
+light k from left   right, top, bottom, front, back or corner; 3D things only
 orbit k             (the camera circles a 3D thing; orbit alone circles all of them)
 
 EXACT CONTROL (only when the simple words above aren't enough)
@@ -89,6 +102,19 @@ repeat 5 as i       (repeats the lines down to a line that says end; write with 
   circle c{i} at {i * 15}% 50%, size 0.3
   with draw c{i}
 end                 ({i} counts 1, 2, 3 and can be part of a sum)
+
+YOUR OWN OBJECTS (when no shape or icon fits)
+define house wall   (a name, then any inputs)
+  square body at 50% 65%, size 60%, {wall} filled
+  polygon top "10% 38%, 50% 5%, 90% 38%", red filled
+  square door at 50% 80%, size 16% by 30%, orange filled
+end
+house a blue, at left               (then draw a, move a to right, rotate a 20 and so on, like any shape)
+color a.top green   rotate a.door 10    move a.door to 30% 80%    resize a.door to 20%    dim a.top to 0.3
+Inside define, places and sizes are shares of the object's own box, x from the left and y from the top.
+Parts can be flat shapes, line from 10% 10% to 90% 10%, text "Hi", icon "sun", and repeat.
+With cube, sphere, cylinder, cone or pyramid it becomes a 3D model. Use numbers with z up: cube body at 0 0 1, size 1 1 2
+let r = 3           (then {r} or {r * 2} in the lines below it)
 
 INSIDE A SPACE
 move k to 1 -2      move s to 0 0 1             move s along h   (h is a path in the same space)

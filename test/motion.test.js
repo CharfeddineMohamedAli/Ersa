@@ -81,7 +81,7 @@ test('repeats lines and does sums', () => {
     'equation e "\\frac{a}{b} x^{12}"',
   );
   assert.match(messages('repeat 3 as i\ncircle c{i}')[0], /1: This repeat has no "end"/);
-  assert.match(messages('circle c\ndraw c\nend')[0], /3: There is no "repeat"/);
+  assert.match(messages('circle c\ndraw c\nend')[0], /3: There is nothing to close/);
   assert.ok(messages('repeat 200 as i\nrepeat 200 as j\nshow q\nend\nend').length < 10);
   assert.match(messages('repeat 2 as i\ncircle c{i}\ndrew c{i}\nend').join(), /3: Unknown word "drew"/);
 });

@@ -42,10 +42,39 @@ show e
 ```
 
 - **Equations** in LaTeX or a simpler way of writing. When one turns into another, the parts they share travel to their new places.
+- **Braces and boxes** that point at one part of an equation, and follow it when the equation changes.
 - **Graphs** with numbered axes, several curves, moving points, tangents, and areas made of bars.
-- **Planes** that a matrix can stretch, turn and shear, with vectors that follow.
-- **A 3D space** for surfaces, springs, arrows, shapes and model files, solid or see-through. The camera can circle them, and near things hide far ones.
+- **Planes** that a matrix can stretch, turn and shear, with vectors, polygons, angles and measured lines that follow, and vector fields.
+- **A 3D space** for surfaces, springs, arrows, shapes and model files, solid, shiny or see-through, with light from any side. The camera can circle them, and near things hide far ones.
 - **Timing:** start a line with `with` to play it together with the one before, and end it with `for 3` to make it last 3 seconds.
+
+## Explain code
+
+```text
+code c python
+  for price in prices:
+      total = total + price
+end
+draw c
+highlight c 2
+```
+
+`turn c into code` changes it, and the lines that stay the same travel to their new places.
+
+## Make your own objects
+
+```text
+define house wall
+  square body at 50% 65%, size 60%, {wall} filled
+  polygon top "10% 38%, 50% 5%, 90% 38%", red filled
+end
+
+house a blue
+draw a
+color a.top green
+```
+
+An object works like any other shape, and you can change its parts one by one. With cubes, spheres and other solids, it becomes a 3D model.
 
 ## Take exact control, if you want it
 
@@ -166,7 +195,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 ## Compared with Manim
 
-[Manim](https://www.manim.community) is older and larger, and can do more. Ersa is for explainers that a person or an AI can write in a minute, without having to place anything by hand. If you need objects of your own, lights and materials in 3D, or a full programming language, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
+[Manim](https://www.manim.community) is older and has a much larger community. It is a Python library, so it can do anything that Python can. Ersa is for explainers that a person or an AI can write in a minute, in a browser, without code and without having to place anything by hand. If your video needs its own calculations, data files or animations that nobody has built yet, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
 Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md), no. On the first try, 31 of 40 scripts were clean with Ersa, and 36 of 40 with Manim. Ersa had no layout problems, but more lines that weren't understood. We publish every result, good or bad.
 
@@ -184,6 +213,7 @@ Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md),
 | `src/plots.js` | Graphs, planes and what belongs to them |
 | `src/world.js` | The 3D space |
 | `learn/` | The lessons on the "Learn Ersa" page |
+| `src/extras.js` | Braces, fields, geometry, code and objects that a script defines |
 | `src/motion.js` | How movements feel, and repeated lines |
 | `src/guide.js` | The language on one page |
 | `src/player.js` | Plays a script on a canvas |

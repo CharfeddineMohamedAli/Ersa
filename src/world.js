@@ -53,8 +53,10 @@ export function builder() {
   const points = [],
     normals = [],
     colors = [],
-    clear = [];
-  let solid = 1;
+    clear = [],
+    finishes = [];
+  let solid = 1,
+    finish = 0;
   const triangle = (corners, facing, rgb) => {
     /* the painter expects corners to go around the same way that the surface faces */
     const [a, b, c] = corners,
@@ -67,6 +69,7 @@ export function builder() {
     normals.push(...facing.flat());
     colors.push(...rgb);
     clear.push(solid);
+    finishes.push(finish);
   };
   const quad = ([a, b, c, d], [na, nb, nc, nd], rgb) => {
     triangle([a, b, c], [na, nb, nc], rgb);
@@ -109,6 +112,15 @@ export function builder() {
     cover(k) {
       solid = k;
     },
+    /* and how they take the light: 0 is matte, 1 is shiny, 2 glows */
+    coat(k) {
+      finish = k;
+    },
+    /* a flat piece with any number of corners */
+    sheet(corners, rgb) {
+      const up = unit(cross(minus(corners[1], corners[0]), minus(corners[2], corners[0])));
+      for (let i = 1; i + 1 < corners.length; i++) triangle([corners[0], corners[i], corners[i + 1]], [up, up, up], rgb);
+    },
     /* a ready model, turned by a matrix, scaled and put in its place. Without rgb it keeps its own colors */
     model({ points: P, normals: N, colors: C }, middle, scale, m, rgb, flash) {
       const turned = (list, i) => m.map(r => r[0] * list[i] + r[1] * list[i + 1] + r[2] * list[i + 2]);
@@ -125,6 +137,7 @@ export function builder() {
           colors.push(rgb ? own : own + (255 - own) * flash);
         }
         clear.push(solid);
+        finishes.push(finish);
       }
     },
     tube,
@@ -198,6 +211,7 @@ export function builder() {
       points: Float32Array.from(points),
       normals: Float32Array.from(normals),
       colors: Uint8ClampedArray.from(colors),
+      finishes: finishes.some(k => k) ? Uint8Array.from(finishes) : null,
       clear: clear.some(k => k < 1) ? Float32Array.from(clear) : null,
     }),
   };

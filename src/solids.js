@@ -99,7 +99,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** Draws one solid centered on 0, 0. rgb is [r, g, b]; part from 0 to 1 draws it stroke by stroke. */
-export function drawSolid(g, type, size, yaw, tilt, rgb, alpha, part) {
+export function drawSolid(g, type, size, yaw, tilt, rgb, alpha, part, light = LIGHT) {
   const mesh = MESHES[type],
     scale = size * 0.47;
   const turn = turner(yaw, tilt);
@@ -140,7 +140,7 @@ export function drawSolid(g, type, size, yaw, tilt, rgb, alpha, part) {
     });
     if (!fill) continue;
     g.globalAlpha = alpha * fill;
-    g.fillStyle = g.strokeStyle = shade(0.3 + 0.6 * Math.max(0, dot(normal, LIGHT)));
+    g.fillStyle = g.strokeStyle = shade(0.3 + 0.6 * Math.max(0, dot(normal, light)));
     g.lineWidth = 1.5;
     path([...points, points[0]]);
     g.fill();

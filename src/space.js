@@ -2,6 +2,18 @@
 
 export const DISTANCE = 7;
 export const LIGHT = [-0.45, 0.65, 0.61];
+/** Where the light can come from. */
+export const LAMPS = {
+  left: [-0.93, 0.3, 0.22],
+  right: [0.93, 0.3, 0.22],
+  top: [0, 0.97, 0.24],
+  bottom: [0, -0.97, 0.24],
+  front: [0, 0.12, 0.99],
+  back: [0.2, 0.55, -0.81],
+  corner: LIGHT,
+};
+/** How a surface takes the light. */
+export const FINISHES = { matte: 0, shiny: 1, glowing: 2 };
 /** The usual view: a little to the side and from above. */
 export const CORNER = { yaw: 0.6, tilt: 0.42 };
 /** The named views, as angles in radians. */

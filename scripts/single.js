@@ -16,6 +16,7 @@ const order = [
   'guide',
   'examples',
   'write',
+  'extras',
   'engine',
 ];
 const library = order

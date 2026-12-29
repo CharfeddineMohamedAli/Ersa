@@ -176,6 +176,65 @@ turn a into 0 to 3`,
     next: 'Change the formula to "sin(x)".',
   },
   {
+    id: 'parts',
+    title: 'Point at one part of an equation',
+    text: [
+      'A brace goes under or over a part, and a box goes around it. Write the part in quotes, the way it is in the equation.',
+      'Turn a box into another part, and it moves there.',
+    ],
+    script: `equation e "E = m c^2" size 1.5
+show e
+brace b under e "m"
+text t "mass" below b, size 0.8
+draw b
+show t
+fade b and t
+box x around e "c^2"
+draw x
+turn x into "E"`,
+    next: 'Put the brace over "E" and write "energy" above it.',
+  },
+  {
+    id: 'plane',
+    title: 'Measure lines and angles',
+    text: [
+      'On a plane you give corners as numbers. Add "length" to a line or "degrees" to an angle, and Ersa writes the measure.',
+      'A field shows an arrow at every place.',
+    ],
+    script: `plane p from -4 to 4, size 1.2
+polygon t "-2 -1, 2 -1, 2 2" on p, blue
+line z from -2 -1 to 2 2 on p, length, yellow
+angle a at -2 -1 from 2 -1 to 2 2 on p, degrees
+draw p
+draw t
+draw z
+draw a
+fade t and z and a
+field f "-y, x" on p
+draw f`,
+    next: 'Turn f into "x, y" on a new last line.',
+  },
+  {
+    id: 'code',
+    title: 'Explain code',
+    text: [
+      'Put the code under the first line, and finish with "end". Highlight dims the lines you are not talking about.',
+      'When code turns into new code, the lines that stay the same travel to their new place.',
+    ],
+    script: `code c python
+  for i in range(3):
+      print("Hello")
+end
+draw c
+highlight c 2
+turn c into code
+  name = "Ana"
+  for i in range(3):
+      print("Hello", name)
+end`,
+    next: 'Highlight line 1 at the end.',
+  },
+  {
     part: 'Make a video',
     id: 'say',
     title: 'Tell the story',
@@ -285,5 +344,26 @@ repeat 6 as i
   with move c{i} by 0% -20% for 1 spring after {i * 0.1}
 end`,
     next: 'Change 14 to 10, or -20% to 20%.',
+  },
+  {
+    id: 'own',
+    title: 'Make your own object',
+    text: [
+      'Between "define" and "end" you say what an object is made of. Places and sizes are percentages of the object itself. The word after its name is an input that you fill in later.',
+      'After that it works like any shape, and you can change one part with a dot.',
+    ],
+    script: `define fish tone
+  circle body at 45% 50%, size 60% by 40%, {tone} filled
+  polygon tail "70% 50%, 95% 30%, 95% 70%", {tone} filled
+  circle eye at 28% 45%, size 6%, white filled
+end
+
+fish a orange
+fish b blue, size 0.6
+draw a and b
+color a.tail red
+move a by 0% -15% for 1 spring
+rotate b 360`,
+    next: 'Make a third fish, or change where the eye is.',
   },
 ];

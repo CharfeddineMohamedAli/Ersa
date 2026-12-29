@@ -647,7 +647,42 @@ export function typesetter(g) {
     return colors;
   }
 
+  /* the box around the nth place where a part appears, from the middle of the equation */
+  function spot(src, size, part, nth = 1) {
+    const { glyphs, lines } = pieces(src, size),
+      want = part && pieces(part, size).glyphs.map(q => q.text);
+    let first = -1;
+    if (want)
+      for (let i = 0; want.length && i + want.length <= glyphs.length && first < 0; i++)
+        if (want.every((t, k) => glyphs[i + k].text === t) && --nth === 0) first = i;
+    if (want && first < 0) return null;
+    const mine = (want ? glyphs.slice(first, first + want.length) : glyphs).filter(q => q.text.trim());
+    if (!mine.length) return null;
+    const boxes = mine.map(q => {
+      g.font = `${q.look}${q.size}px ${FONT}`;
+      return [
+        q.x,
+        q.y - q.size * 0.74,
+        q.x + g.measureText(q.text).width,
+        q.y + q.size * (/[gjpqy()[\]{}|,∫]/.test(q.text) ? 0.22 : 0.04),
+      ];
+    });
+    const out = [Math.min, Math.min, Math.max, Math.max].map((f, k) => f(...boxes.map(q => q[k])));
+    /* roots and fraction bars that lie over the part count too */
+    for (const { points } of lines) {
+      const [x0, x1] = [Math.min, Math.max].map(f => f(...points.map(q => q[0]))),
+        [y0, y1] = [Math.min, Math.max].map(f => f(...points.map(q => q[1])));
+      if (x0 >= out[0] - size * 0.75 && x1 <= out[2] + size * 0.2 && y1 >= out[1] - size * 0.3 && y0 <= out[3]) {
+        out[0] = Math.min(out[0], x0);
+        out[1] = Math.min(out[1], y0);
+        out[2] = Math.max(out[2], x1);
+      }
+    }
+    return out;
+  }
+
   return {
+    spot,
     /** Whether a part appears in an equation. */
     has: (src, part) => tinted(src, 80, [{ part, color: 'x' }]).includes('x'),
     /** Measures an equation, and draws it with d(x, y) from its left end on the line. */
