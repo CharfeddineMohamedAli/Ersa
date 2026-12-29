@@ -1,0 +1,23 @@
+# How a neuron sends a signal
+say "A neuron gets input at its dendrites and sends an electrical signal down its axon."
+circle nd green, at 15% 50%, size 0.5
+circle nb blue, at 45% 50%, size 0.7
+circle nt orange, at 80% 50%, size 0.5
+line ax from nd to nb
+line ax2 from nb to nt
+text tn1 "Dendrites" below nd
+text tn2 "Cell body" below nb
+text tn3 "Axon end" below nt
+draw nd and nb and nt and ax and ax2
+show tn1 and tn2 and tn3
+say "The signal is a quick electrical pulse that travels down the axon."
+circle sig red, at 15% 30%, size 0.2
+draw sig
+move sig right of nd
+move sig right of nb
+move sig right of nt
+say "At the end, chemicals cross a small gap and pass the signal to the next cell."
+fade tn1 and tn2 and tn3
+text tg "Gap: chemicals carry it across" at top
+show tg
+flash nt

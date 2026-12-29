@@ -1,0 +1,29 @@
+# 02 What the slope of a line means
+text head "Slope: how steep a line is" at top
+say "Slope tells how much y changes for each step to the right."
+graph g "2x + 1" from -3 to 3 y -2 to 8 numbers
+draw g
+say "Start at x = 0, where the line is at y = 1."
+point p on g at 0
+draw p
+wait 1
+say "One step right: the line climbs 2, up to y = 3."
+turn p into 1
+say "Another step right: it climbs 2 more, up to y = 5."
+turn p into 2
+wait 1
+say "Compare two points: from x = 0 to x = 2, y goes up 4."
+fade p
+point a on g at 0
+point b on g at 2
+draw a and b
+line l from a to b
+draw l
+wait 1
+say "Rise 4 over run 2 gives the slope, 2. That is the same everywhere on this line."
+fade g
+fade a
+fade b
+fade l
+equation s "slope = frac(rise, run) = frac(4, 2) = 2"
+show s

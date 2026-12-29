@@ -1,0 +1,30 @@
+# What correlation does and doesn't tell you
+say "Correlation measures how closely two things move together, from -1 to 1."
+text t1 "Correlation: how things move together" at top
+show t1
+data d
+  temp, sales
+  10, 20
+  15, 35
+  20, 50
+  25, 65
+  30, 80
+end
+say "Made-up example: hotter days go with more ice cream sold."
+fade t1
+graph g from d temp sales points
+draw g
+text t2 "Made-up example numbers" below g
+show t2
+say "Here the points rise together, a strong positive correlation."
+fade t2
+text t3 "Points rise together: strong positive" at top
+show t3
+say "Correlation does not prove cause: hot weather may drive both numbers."
+fade t3
+text t4 "Correlation is not proof of cause" at top
+show t4
+say "Always look for a hidden third factor before you conclude one thing causes another."
+fade t4
+text t5 "Look for a hidden third factor" at top
+show t5

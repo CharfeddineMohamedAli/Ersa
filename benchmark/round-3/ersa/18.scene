@@ -1,0 +1,21 @@
+# How interest on a loan works
+say "Interest is a fee charged on the money you still owe, paid each year."
+text t1 "Interest: a fee on the money owed" at top
+show t1
+say "Each year the rate r is applied to the balance, so the balance grows by that share."
+fade t1
+equation e "A = P(1 + r)^t" at top
+show e
+text tx "P = amount, r = yearly rate, t = years" below e
+show tx
+say "Example: $1,000 at 5% a year. The graph shows the balance over 10 years."
+fade e and tx
+text ta "Example: $1,000 at 5% a year" at top
+show ta
+graph g "1000 * 1.05^x" from 0 to 10 y 0 to 2000
+draw g
+number nb 1000 "$" at bottom
+show nb
+say "After 10 years the balance is about $1,629, because interest is also charged on earlier interest."
+fade ta
+turn nb into 1629

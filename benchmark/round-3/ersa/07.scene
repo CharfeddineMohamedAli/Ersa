@@ -1,0 +1,12 @@
+# 07 How percentages work
+say "A percent is a number out of 100. The sign % means per hundred."
+bars b "Part 25%, Rest 75%"
+draw b
+say "25% means 25 out of every 100, which is one quarter."
+text t "25% = 25 / 100" at top
+show t
+say "To find 25% of 80, multiply 80 by 0.25."
+fade t
+equation e "0.25 * 80 = 20" at top
+draw e
+say "So 25% of 80 is 20."

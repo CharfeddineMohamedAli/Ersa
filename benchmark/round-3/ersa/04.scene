@@ -1,0 +1,30 @@
+# 04 How the sum of the first n numbers gets its formula
+text head "Adding 1 up to n" at top
+say "Add the numbers 1 to 4: the total is 10."
+equation a "1 + 2 + 3 + 4 = 10"
+show a
+wait 2
+fade a
+say "Four rows of 5 dots make 20 dots, which is twice the sum of 10."
+dots d 4 by 5
+draw d
+wait 2
+fade d
+say "Let S be the sum. Write it backwards too, and add each pair."
+equation b "S = 1 + 2 + ... + n"
+show b
+wait 2
+say "Each pair adds to n + 1, and there are n pairs."
+fade b
+equation c "2 * S = n * (n + 1)"
+show c
+wait 2
+say "So twice the sum is n times n + 1. Divide by 2 for the sum."
+fade c
+equation e "S = frac(n * (n + 1), 2)"
+show e
+wait 2
+say "Check with n = 4: 4 times 5 divided by 2 is 10, the same as the sum."
+fade e
+equation f "frac(4 * 5, 2) = 10"
+show f

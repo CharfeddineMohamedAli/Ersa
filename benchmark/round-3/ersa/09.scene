@@ -1,0 +1,14 @@
+# 09 How recursion works, with a factorial
+say "Recursion: a function solves a problem by calling itself on a smaller one."
+equation e "f(n) = n * f(n - 1)" at top
+draw e
+text q "Base case: f(1) = 1" at bottom
+show q
+say "To find f(3), the function calls f(2), which calls f(1)."
+fade e
+equation g "f(3) = 3 * f(2)" at top
+draw g
+say "Each call waits for the smaller call, then multiplies its result."
+turn g into "f(3) = 3 * 2 * f(1)"
+turn g into "f(3) = 3 * 2 * 1"
+turn g into "f(3) = 6"

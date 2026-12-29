@@ -1,0 +1,25 @@
+# Why ships float
+say "A ship floats because water pushes up on it."
+rectangle sea blue filled
+square ship gray, above sea
+arrow weight from ship to sea red
+text t1 "Weight pulls the ship down" at top
+draw sea and ship
+draw weight
+show t1
+say "The ship pushes water aside, and the water pushes back up."
+fade t1
+fade weight
+arrow lift from sea to ship green
+text t2 "Water pushes up" at top
+draw lift
+show t2
+say "The push up equals the weight of the water the ship moves."
+fade t2
+text t3 "Push up = weight of water moved" at top
+show t3
+say "A hollow hull holds air, so it moves more water and floats."
+fade t3
+text t4 "Hollow hull with air floats" at top
+show t4
+wait 2

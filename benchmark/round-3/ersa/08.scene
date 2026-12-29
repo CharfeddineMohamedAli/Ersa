@@ -1,0 +1,14 @@
+# 08 A for loop in Python
+say "A for loop runs the same code once for each item in a list."
+code c python
+names = ["Ana", "Rui", "Mia"]
+for name in names:
+    print(name)
+end
+draw c
+say "The loop takes each name in turn, in order."
+highlight c 2 to 3
+number k 0 below c
+draw k
+say "The loop body runs once for each of the 3 names."
+turn k into 3 for 2

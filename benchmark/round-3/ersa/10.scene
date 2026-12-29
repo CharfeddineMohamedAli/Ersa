@@ -1,0 +1,22 @@
+# 10 How a hash table finds things quickly
+say "A hash table turns a key into a slot number, then jumps straight there."
+text t "Hash table with 4 slots" at 50% 10%
+show t
+square s0 at 15% 60%, size 0.2
+square s1 at 35% 60%, size 0.2
+square s2 at 55% 60%, size 0.2
+square s3 at 75% 60%, size 0.2
+draw s0 and s1 and s2 and s3
+text l0 "slot 0" below s0
+text l1 "slot 1" below s1
+text l2 "slot 2" below s2
+text l3 "slot 3" below s3
+show l0 and l1 and l2 and l3
+say "Example rule: the name's letter count, mod 4. Ana has 3 letters."
+text k "Key: Ana" at 50% 30%
+show k
+arrow a from k to s3
+draw a
+say "Ana goes straight to slot 3, so no other slot needs checking."
+color s3 green
+flash s3

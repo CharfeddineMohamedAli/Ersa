@@ -1,0 +1,28 @@
+# How a magnet's field looks around it
+say "A bar magnet has a north end and a south end."
+plane p from -4 to 4
+polygon nend "-1 -0.4, 0 -0.4, 0 0.4, -1 0.4" on p red filled
+polygon send "0 -0.4, 1 -0.4, 1 0.4, 0 0.4" on p blue filled
+text t1 "Red is north, blue is south" at top
+draw p
+draw nend and send
+show t1
+say "Field lines leave the north end, curve around, and enter the south end."
+fade t1
+path l1 "t, 1.5 * (1 - t^2)" on p from -1 to 1 gray
+path l2 "t, 2.5 * (1 - t^2)" on p from -1 to 1 gray
+path l3 "t, 3.5 * (1 - t^2)" on p from -1 to 1 gray
+path l4 "t, -1.5 * (1 - t^2)" on p from -1 to 1 gray
+path l5 "t, -2.5 * (1 - t^2)" on p from -1 to 1 gray
+path l6 "t, -3.5 * (1 - t^2)" on p from -1 to 1 gray
+draw l1 and l2
+draw l3 and l4
+draw l5 and l6
+say "Field lines never cross, and they are closer where the field is stronger."
+text t2 "Field lines never cross" at top
+show t2
+say "Near the ends the lines bunch together, so the field is strongest there."
+fade t2
+text t3 "Closer lines mean a stronger field" at top
+show t3
+wait 2

@@ -1,0 +1,32 @@
+# How a lens focuses light
+say "A convex lens bends parallel rays of light so they meet at one point."
+plane p from -4 to 4
+polygon lens "-0.15 -2, 0.15 -1.8, 0.15 1.8, -0.15 2" on p blue filled
+line in1 from -4 1.5 to 0 1.5 on p yellow
+line in2 from -4 0.5 to 0 0.5 on p yellow
+line in3 from -4 -0.5 to 0 -0.5 on p yellow
+line in4 from -4 -1.5 to 0 -1.5 on p yellow
+text t1 "Parallel light comes in" at top
+draw p
+draw lens
+draw in1 and in2
+draw in3 and in4
+show t1
+say "The lens bends each ray toward the same spot on the other side."
+line out1 from 0 1.5 to 3 -0.75 on p orange
+line out2 from 0 0.5 to 3 -0.25 on p orange
+line out3 from 0 -0.5 to 3 0.25 on p orange
+line out4 from 0 -1.5 to 3 0.75 on p orange
+draw out1 and out2
+draw out3 and out4
+say "All four rays meet at the focal point, where the light gathers."
+point f on p at 2 0
+draw f
+fade t1
+text t2 "All rays meet at the focal point" at top
+show t2
+say "A lens that bends light more sends its focus closer to the lens."
+fade t2
+text t3 "Stronger bend, focus closer" at top
+show t3
+wait 2

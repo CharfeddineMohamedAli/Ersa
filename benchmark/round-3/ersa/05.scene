@@ -1,0 +1,28 @@
+# 05 What a dot product tells you about two vectors
+plane p from -4 to 4
+vector a 2 0 on p blue
+vector b 1 2 on p red
+say "The dot product multiplies matching parts, then adds them up."
+draw p
+draw a and b
+wait 1
+say "Here a is 2, 0 and b is 1, 2. The answer is 2, which is positive."
+equation e1 "a . b = 2 * 1 + 0 * 2 = 2" at top
+show e1
+wait 2
+say "Positive: the two arrows point the same general way."
+fade e1
+turn b into 0 3
+say "Now b is 0, 3, at a right angle to a. The dot product is zero."
+equation e2 "a . b = 2 * 0 + 0 * 3 = 0" at top
+show e2
+wait 2
+say "Zero: the arrows meet at a right angle."
+fade e2
+turn b into -1 0
+say "Negative: b points the opposite way, so the dot product is -2."
+equation e3 "a . b = 2 * (-1) + 0 * 0 = -2" at top
+show e3
+wait 2
+say "So the sign tells whether the angle is acute, right or obtuse."
+fade e3

@@ -1,0 +1,14 @@
+# 06 What pi is
+say "Pi links the distance around a circle to its width."
+circle c blue
+draw c
+radius r of c
+draw r
+say "Divide the distance around by the width across."
+equation e "pi = frac(C, d)" at top
+draw e
+say "The answer is always about 3.14159, for every circle."
+fade e
+number n 0 below c
+draw n
+turn n into 3.14159 for 3

@@ -1,0 +1,41 @@
+# 01 Why any number to the power of zero is one
+text head "Going down the powers of 2" at top
+say "Going down one power divides by the base, 2."
+equation p3 "2^3 = 8"
+show p3
+wait 2
+fade p3
+say "Divide by 2 again: the power drops to 2, the answer is 4."
+equation p2 "2^2 = 4"
+show p2
+wait 2
+fade p2
+say "One more step down: the answer halves to 2."
+equation p1 "2^1 = 2"
+show p1
+wait 2
+fade p1
+say "One more step: 2 divided by 2 is 1, so 2^0 = 1."
+equation p0 "2^0 = 1"
+show p0
+wait 2
+fade p0
+say "Now the same idea with x, for any x that is not zero."
+fade head
+show head2
+text head2 "Why x^0 = 1" at top
+say "Any number except zero works, because x^3 divided by x^3 is 1."
+equation d1 "frac(x^3, x^3) = 1"
+show d1
+wait 2
+fade d1
+say "The power rule turns the same division into x to the power 3 minus 3."
+equation d2 "frac(x^3, x^3) = x^(3-3) = x^0"
+show d2
+wait 2
+fade d2
+say "Both give the same answer, so x to the power 0 is 1."
+equation d3 "x^0 = 1"
+box b around d3
+show d3
+draw b

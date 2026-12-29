@@ -1,0 +1,28 @@
+# How a plant grows from a seed
+say "A seed needs water, warmth and air before it can start to grow."
+text t1 "Seed needs water, warmth and air" at top
+icon wa "drop" at 25% 45%
+icon su "sun" at 75% 45%
+circle seed orange at 50% 75%, size 0.3
+draw wa and su and seed
+show t1
+say "Water softens the seed coat, and a root starts to grow downward."
+fade t1 and wa and su
+text t2 "Root grows down first" at top
+show t2
+circle rt gray at 50% 92%, size 0.1
+line root from seed to rt
+draw rt and root
+say "The shoot grows up toward light, and its leaves make food for the plant."
+fade t2
+text t3 "Shoot grows up, leaves make food" at top
+show t3
+icon lf "leaf" green at 50% 40%
+line stem from seed to lf
+draw stem and lf
+say "Many plants flower and make new seeds, so the cycle starts again."
+fade t3
+text t4 "Many plants make new seeds" at top
+show t4
+icon fl "flower" pink at 50% 20%
+draw fl

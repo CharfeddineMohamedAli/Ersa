@@ -1,0 +1,25 @@
+# 03 How to find the roots of x^2 - 5x + 6
+text head "Roots: where the value is 0" at top
+say "Roots are the x values that make x^2 - 5x + 6 equal to zero."
+equation e1 "x^2 - 5x + 6 = 0"
+show e1
+wait 2
+fade e1
+say "Find two numbers that multiply to 6 and add to -5: they are -2 and -3."
+equation e2 "(x - 2)(x - 3) = 0"
+show e2
+wait 2
+fade e2
+say "If a product is zero, one factor must be zero, so x = 2 or x = 3."
+equation e3 "x = 2 or x = 3"
+show e3
+wait 2
+fade e3
+say "On a graph, the roots are where the curve crosses the x axis."
+graph g "x^2 - 5x + 6" from 0 to 5 y -2 to 8 numbers
+draw g
+say "Both points sit on the x axis, where the value is zero."
+point a on g at 2
+point b on g at 3
+draw a and b
+flash a and b

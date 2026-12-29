@@ -1,0 +1,19 @@
+# Why ice floats on water
+say "Ice floats because it is less dense than liquid water."
+bars d "Water 1.00, Ice 0.92"
+text t1 "Density in g per cm3 (rounded)" at top
+draw d
+show t1
+say "Water freezes into an open pattern, so the same mass takes more room."
+fade t1
+text t2 "Same mass, about 9% more volume" at top
+show t2
+say "Less dense ice floats, and water pushes up on it as it sinks."
+fade t2
+text t3 "It sinks until about 90% is under water" at top
+show t3
+say "Ice floating on top lets lakes freeze from the surface down."
+fade t3
+text t4 "Ice on top protects the water below" at top
+show t4
+wait 2

@@ -1,0 +1,31 @@
+# How DNA stores information
+say "DNA stores information as a code of four letters: A, T, G and C."
+square sa blue, at 20% 45%, size 0.6
+square sb green, at 40% 45%, size 0.6
+square sc orange, at 60% 45%, size 0.6
+square sd red, at 80% 45%, size 0.6
+text ta "A" above sa
+text tb "T" above sb
+text tc "G" above sc
+text td "C" above sd
+draw sa and sb and sc and sd
+show ta and tb and tc and td
+say "The order of the letters is the message, like letters spelling a word."
+fade ta and tb and tc and td
+text t1 "Order of letters = the message" at top
+show t1
+say "Three letters in a row make one codon, which gives one building block for a protein."
+fade t1
+text t2 "Three letters = one codon" at top
+show t2
+flash sa and sb and sc
+say "Cells read the codons in order, and each codon adds one piece to a protein."
+fade t2
+text t3 "Cells read codons in order" at top
+show t3
+arrow ar from sa to sd
+draw ar for 2
+say "Changing one letter can change the message, so copying DNA must be very exact."
+fade t3
+text t4 "One changed letter can change it" at top
+show t4
