@@ -76,6 +76,17 @@ turn g into d month costs
 
 It makes graphs, bars and tables from a CSV file. `repeat d` goes through the rows, and `if d.sales > 40` chooses what happens. The file stays on your computer. If an AI writes the script, it gets the names of the columns, not the rows.
 
+## Let physics do the moving
+
+```text
+pendulum p, length 1, angle 40
+balls b 12 falling
+draw p and b
+run p and b for 6
+```
+
+Pendulums, double pendulums, springs, balls and planets follow the laws of physics. A video looks the same every time you make it.
+
 ## Make your own objects
 
 ```text
@@ -231,6 +242,7 @@ How well does AI write it? On the first try, a small model that had only read th
 | `learn/` | The lessons on the "Learn Ersa" page |
 | `src/extras.js` | Braces, fields, geometry, code and objects that a script defines |
 | `src/data.js` | Data files, and the questions in `if` |
+| `src/simulate.js` | Pendulums, springs, balls and planets |
 | `src/motion.js` | How movements feel, and repeated lines |
 | `src/guide.js` | The language on one page |
 | `src/storyboard.js` | A whole video as one picture |

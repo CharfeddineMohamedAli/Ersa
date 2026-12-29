@@ -1,6 +1,6 @@
 # Let a program write the script
 
-An Ersa script is only text, so any program can write one. The program does the calculations, and Ersa makes the animation. Use this when a video needs something that the language doesn't have, such as your own simulation.
+An Ersa script is only text, so any program can write one. The program does the calculations, and Ersa makes the animation. Use this when a video needs something that the language doesn't have, such as a simulation of your own. (Pendulums, springs, balls and planets are already [built in](language.md).)
 
 ## With Python
 

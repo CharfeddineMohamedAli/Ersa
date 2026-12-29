@@ -9,6 +9,7 @@ import { drawSolid, SOLIDS } from './solids.js';
 import { inner, ON_GRAPH, plotter, times } from './plots.js';
 import { CORNER, DISTANCE, FINISHES, LAMPS, LIGHT, VIEWS, turner } from './space.js';
 import { axes, builder, project, toUnit, turning, unitOf } from './world.js';
+import { simulate, WORLDS, worlds } from './simulate.js';
 import { COL, FORMATS, LOOKS, RESERVED, SHAPES, TYPES, VERBS } from './words.js';
 
 /**
@@ -259,11 +260,12 @@ export function createEngine(canvas, options = {}) {
       numberline: [960, 170],
       rectangle: [576, 360],
       dots: [o.cols * 64, o.rows * 64],
-    })[o.type] || [360, 360];
+    })[o.type] ||
+    o.sim?.size || [360, 360];
   function setSize(o) {
     if (o.spot) return;
     const [w, h] = base(o),
-      z = Math.min(o.size * K, (W - 100) / w, o.type === 'code' ? (F.floor - F.top - 40) / h : Infinity);
+      z = Math.min(o.size * K, (W - 100) / w, o.type === 'code' || o.sim ? (F.floor - F.top - 40) / h : Infinity);
     o.w = w * z;
     o.h = h * z;
   }
@@ -1058,7 +1060,7 @@ export function createEngine(canvas, options = {}) {
     let cam = null;
     /* things without a color get the next one, so that a plain script isn't all white */
     let made = 0;
-    const COLORED = [...SHAPES, ...SOLIDS, 'icon', 'graph', 'bars', 'dots', 'curve', 'table', 'custom'],
+    const COLORED = [...SHAPES, ...SOLIDS, 'icon', 'graph', 'bars', 'dots', 'curve', 'table', 'custom', ...WORLDS],
       PALETTE = ['blue', 'orange', 'green', 'pink', 'yellow', 'purple', 'red'];
     CAPS = captions && /^\s*say\s/im.test(src);
     let st = new Map(),
@@ -1242,7 +1244,8 @@ export function createEngine(canvas, options = {}) {
         /* the end of a line can say how long an action takes, when it starts and how it moves: "for 3", "after 0.5", "bounce" */
         let lasts = null,
           delay = 0,
-          feel = 'smooth';
+          feel = 'smooth',
+          ran = null;
         if (VERBS.includes(v) && v !== 'say' && v !== 'wait')
           for (let more = true; more;) {
             more = false;
@@ -1485,6 +1488,16 @@ export function createEngine(canvas, options = {}) {
             }
             if (!colored) o.color = 'yellow';
           }
+          if (WORLDS.includes(v)) {
+            o.how = {};
+            if (v === 'balls' || v === 'planets') {
+              const most = v === 'balls' ? 40 : 8;
+              if (/^\d+$/.test(T[i])) o.how.count = +T[i++];
+              if (o.how.count !== undefined && !(o.how.count >= 1 && o.how.count <= most))
+                die(`Use 1 to ${most} ${v}, like: ${v} ${o.id} 5`);
+            }
+            if (!colored) o.color = v === 'planets' ? 'yellow' : 'blue';
+          }
           if (v === 'code') {
             const lang =
               typeof T[i] === 'string' && !COL[T[i]] && !['at', 'size', 'above', 'below', 'left', 'right'].includes(T[i])
@@ -1619,6 +1632,18 @@ export function createEngine(canvas, options = {}) {
               i++;
               o.color = w;
               o.painted = true;
+            } else if (o.how && ['double', 'slowing', 'falling'].includes(w)) {
+              if (!{ pendulum: ['double', 'slowing'], spring: ['slowing'], balls: ['falling'] }[v]?.includes(w))
+                die(`"${w}" doesn't fit ${v}.`);
+              i++;
+              o.how[w] = true;
+            } else if (v === 'pendulum' && (w === 'length' || w === 'angle')) {
+              i++;
+              const n = +String(word('a number')).replace(/°|deg(rees)?$/, '');
+              if (w === 'length' && !(n >= 0.2 && n <= 2.5)) die('The length must be from 0.2 to 2.5 metres.');
+              if (w === 'angle' && !(Math.abs(n) >= 1 && Math.abs(n) <= 179)) die('The angle must be from 1 to 179 degrees.');
+              if (/^(degrees?|deg|m|metres?|meters?)$/.test(T[i])) i++;
+              o.how[w] = n;
             } else if (w === 'filled' && (SHAPES.includes(v) || o.pts)) {
               i++;
               o.fill = 1;
@@ -1728,6 +1753,7 @@ export function createEngine(canvas, options = {}) {
             Object.assign(o, { type: 'model', name: `${line} ${L}`, painted: false });
             delete o.parts;
           }
+          if (o.how) Object.assign(o, { sim: simulate(v, o.how), clock: 0 });
           if (o.spot) Object.assign(o, { big: o.size, size: 1 });
           checkSize(o.big ?? o.size, o);
           if (mark !== undefined) setMark(o, mark);
@@ -1873,6 +1899,16 @@ export function createEngine(canvas, options = {}) {
           else if (v === 'show' || v === 'draw') q.k = 1;
           else die(`"${v}" works on the whole object, not on one part. Use ${name}.`);
           o.parts = o.parts.map((r, n) => (n === k ? q : r));
+        } else if (v === 'run') {
+          const ids = [];
+          while (typeof T[i] === 'string') ids.push(T[i++]);
+          const list = ids.filter(w => w !== 'and').map(w => seenObj(w));
+          if (!list.length) die('Say what to run, like: run s for 6');
+          const still = list.find(o => !o.sim);
+          if (still) die(`${say(still)} doesn't move by itself. Only ${WORLDS.join(', ')} can run.`);
+          dur = 5;
+          if (feel === 'smooth') feel = 'linear';
+          ran = list;
         } else if (v === 'highlight') {
           const o = seenObj(word('a name'));
           if (o.type !== 'code') die('Only code has lines to highlight, like: highlight c 2 to 3');
@@ -2275,6 +2311,8 @@ export function createEngine(canvas, options = {}) {
           add(L, `Extra words ignored from "${x.q ?? x}".`);
         }
         if (lasts) dur = lasts;
+        /* a simulation goes on for as long as the line takes */
+        for (const o of ran ?? []) o.clock += dur;
         /* each line keeps its own clock, so that things can start, last and move differently */
         const differs = (p, q, k) =>
             p[k] !== q[k] && !(typeof p[k] !== 'function' && JSON.stringify(p[k]) === JSON.stringify(q[k])),
@@ -2455,6 +2493,7 @@ export function createEngine(canvas, options = {}) {
       g.stroke();
     }
   }
+  const drawWorld = worlds({ g, stroke, lerp, colors: () => skin.colors });
   function background(y = 0, h = H) {
     const [middle, edge] = skin.back;
     if (edge) {
@@ -2761,6 +2800,9 @@ export function createEngine(canvas, options = {}) {
       else if (MARKS.includes(b.type)) {
         g.translate(o.x, o.y);
         more.mark(o, part, al);
+      } else if (b.sim) {
+        g.translate(o.x, o.y);
+        drawWorld(o, lerp(a.clock, b.clock, p), part, al, col);
       } else if (b.type === 'code') {
         g.translate(o.x, o.y);
         more.code(o, part, al, p);

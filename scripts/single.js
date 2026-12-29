@@ -10,6 +10,7 @@ const order = [
   'space',
   'world',
   'models',
+  'simulate',
   'solids',
   'words',
   'data',

@@ -127,6 +127,13 @@ else if d.sales > 40
 else
 end
 
+THINGS THAT MOVE BY THEMSELVES (real physics)
+pendulum p, length 1, angle 40      (length in metres, up to 2.5; add slowing for friction, or double for a chaotic one)
+spring s                            (a weight on a spring; add slowing for friction)
+balls b 8                           (they bounce off each other in a box; add falling for gravity)
+planets k 4                         (around a sun; the farther ones are slower, distances are not to scale)
+draw p, then run p for 6            (the time that passes, in seconds; they stand still until you run them; run p and s runs both)
+
 YOUR OWN OBJECTS (when no shape or icon fits)
 define house wall   (a name, then any inputs)
   square body at 50% 65%, size 60%, {wall} filled

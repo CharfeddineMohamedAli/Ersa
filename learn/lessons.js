@@ -289,6 +289,19 @@ zoom out`,
     next: 'Zoom in on x 4, to go 4 times closer.',
   },
   {
+    id: 'run',
+    title: 'Let it move by itself',
+    text: [
+      'A pendulum, a spring, balls and planets know the laws of physics. You draw one, and then "run" lets time pass for as many seconds as you say.',
+      'Add "slowing" for friction, or "falling" to give balls some gravity.',
+    ],
+    script: `pendulum p, length 1, angle 50, blue
+spring s, orange, slowing
+draw p and s
+run p and s for 8`,
+    next: 'Change the pendulum to "balls p 10 falling".',
+  },
+  {
     id: 'solid',
     title: 'Go 3D',
     text: [

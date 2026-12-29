@@ -1,3 +1,4 @@
+import { WORLDS } from './simulate.js';
 import { SOLIDS } from './solids.js';
 
 /* The vocabulary of the language, its colors and its video formats. */
@@ -138,6 +139,7 @@ export const SHAPES = ['circle', 'square', 'rectangle', 'triangle', 'polygon'],
     'field',
     'flow',
     'code',
+    ...WORLDS,
   ],
   VERBS = [
     'draw',
@@ -167,6 +169,7 @@ export const SHAPES = ['circle', 'square', 'rectangle', 'triangle', 'polygon'],
     'highlight',
     'light',
     'data',
+    'run',
     'if',
     'else',
     'look',

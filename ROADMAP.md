@@ -21,6 +21,7 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 - Groups, repeated lines and coloring part of an equation
 - Graphs, bars and tables from CSV files, and lines that play only when something is true
 - Five looks for the whole video, and a storyboard that shows it as one picture
+- Simulations with real physics: pendulums, springs, bouncing balls and planets
 - Narration with captions, tall, wide and square video, and export with or without a browser
 
 ## Next
@@ -28,8 +29,7 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 1. **A spoken voice in the video,** from a free local voice or a service with your own key
 2. **More LaTeX:** the commands people report as missing
 3. **Shadows and smoother 3D** on slower phones
-4. **Ready-made simulations,** such as a pendulum, bouncing balls and orbits
-5. **Sharing objects:** a page where people can publish what they made with `define`
+4. **Sharing objects:** a page where people can publish what they made with `define`
 
 ## Left out on purpose
 

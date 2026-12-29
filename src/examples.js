@@ -354,6 +354,40 @@ show e
 box b around e "frac(1,4)"
 draw b
 wait 1`,
+  Pendulums: `look paper
+text q "Does a longer pendulum swing slower?" at top
+pendulum a, length 0.4, angle 30, red
+pendulum b, length 1.6, angle 30, blue
+show q
+draw a and b
+run a and b for 7
+turn q into "Yes. 4 times longer takes 2 times as long"
+run a and b for 6`,
+  'Bouncing balls': `text q "A gas is a crowd of tiny balls" at top
+balls b 14, size 1.2
+show q
+draw b
+run b for 6
+fade b
+turn q into "With gravity, and a little lost at each bounce"
+balls f 14 falling, orange, size 1.2
+draw f
+run f for 6`,
+  Planets: `look night
+text q "Far planets take longer" at top
+planets k 5, size 1.3
+show q
+draw k
+run k for 12`,
+  Chaos: `look night
+text q "Almost the same start" at top
+pendulum a double, angle 120, blue
+pendulum b double, angle 121, pink
+show q
+draw a and b
+run a and b for 10
+turn q into "Soon they do completely different things"
+run a and b for 6`,
   'Solids in 3D': `# Shapes and models that share one 3D space
 text q "How high does it go?" at top
 space w from -3 to 3, z 0 to 6, size 1.2, numbers
