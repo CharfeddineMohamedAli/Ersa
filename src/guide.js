@@ -8,10 +8,17 @@ MAKE THINGS (hidden until drawn or shown)
 circle c            square s        rectangle b      triangle t
 cube k              sphere p        cylinder y       cone o          pyramid m        (3D)
 text q "Any words"
-equation e "x = frac(-b ± sqrt(b^2 - 4ac), 2a)"
+equation e "x = frac(-b ± sqrt(b^2 - 4ac), 2a)"      equation e "\\int_0^1 x^2 \\, dx" (LaTeX works too)
+number n 0          number n 0 "%"  (counts up or down when it changes)
+table t "Name, Age; Ana, 30; Rui, 25"       (first row is the header; ; starts a new row)
 radius r of c       (c must be a circle)
 arrow a from c to s
-graph g "x^2 - 1" from -3 to 3
+graph g "x^2 - 1" from -3 to 3      (add numbers to label the axes; add y -2 to 6 to set the height)
+curve k "x + 1" on g                (another curve on the same axes)
+point p on g at 1   tangent t on g at 1             (at an x value; g can also be a curve)
+area a under g from 0 to 2          area a under g from 0 to 2 in 8 bars
+plane p from -4 to 4                (a grid that matrices can change)
+vector v 2 1 on p
 bars b "Mon 3, Tue 5, Wed 8"        (2 to 8 bars, a name and a number each, % allowed)
 numberline n from 0 to 10 mark 3    (mark is optional)
 icon i "sun"        (one of: ${Object.keys(ICONS).join(', ')})
@@ -33,7 +40,13 @@ move c to left      move c right of s
 turn c into square  turn q into "New words"     turn g into "x^3"
 turn e into "x = 2"
 turn b into "Mon 6, Tue 2, Wed 9"   (same number of bars)
-turn n into 7       (moves the mark)            turn d into 4 by 3
+turn n into 7       (moves the mark, or counts to 7)            turn d into 4 by 3
+turn p into 2       (slides a point or tangent along the curve)
+turn a into 0 to 3  (stretches an area)         cut a into 30 bars
+apply "0 -1; 1 0" to p              (moves the plane and its vectors by a matrix)
+turn v into 3 1     (moves a vector)
+with draw s         (put with before an action to play it together with the line above)
+draw c for 3        (put for and a number of seconds at the end to set how long it takes)
 color c red         color c and s green
 resize c to 1.5     (works on anything except radius and arrow)
 flash c and q       (a quick pulse, to point something out)
@@ -53,7 +66,10 @@ view k from top     front, back, side, top, bottom or corner; 3D things only
 orbit k             (the camera circles a 3D thing; orbit alone circles all of them)
 
 INSIDE AN EQUATION
+When an equation turns into another, the parts they share travel to their new places. So solve step by step, one turn per step.
 frac(top, bottom)   sqrt(x)   x^2   x^(n+1)   x_1   pi theta alpha delta sum   * for ×
+LaTeX has fractions, roots, powers, Greek letters, \\int, \\sum, \\lim, \\vec, \\left( \\right), and matrices: \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}
+Use one way or the other inside one equation, never both.
 For chemistry: 2H_2 + O_2 -> 2H_2O
 Use equation for formulas and text for sentences.
 Use bars to compare amounts, numberline for adding and negative numbers, dots for counting and multiplying.

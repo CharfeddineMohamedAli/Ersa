@@ -1,0 +1,34 @@
+# Roadmap
+
+Ersa aims to cover what most explainer videos need, with scripts an AI gets right. It doesn't aim to copy all of Manim.
+
+## Works now
+
+- LaTeX and plain equations, with parts that travel from one step to the next
+- Graphs with numbered axes, extra curves, points, tangents, areas and bars
+- Matrices applied to a plane with vectors
+- Shapes, arrows, tables, counters, bar charts, number lines, dots, icons and images
+- 3D shapes and model files, seen from any side
+- A camera that zooms, pans and orbits
+- Several animations at once, and set durations
+- Narration with captions, tall, wide and square video, and export with or without a browser
+
+## Next
+
+1. **One shared 3D world:** 3D axes, surfaces such as z = f(x, y), and things that pass behind each other
+2. **More kinds of curves:** parametric and polar curves, vector fields, and paths that things move along
+3. **Coloring and pointing at parts of an equation**
+4. **Groups** that move, fade and grow as one, and simple repetition
+5. **Code blocks** with highlighted lines
+6. **Geometry:** angles, line segments with lengths, polygons with any number of sides
+7. **A spoken voice in the video,** from a free local voice or a service with your own key
+8. **More LaTeX:** the commands people report as missing
+
+## Left out on purpose
+
+- Coordinates in scripts
+- Running code from a script, so that scripts from other people are safe to open
+
+## Still to be proven
+
+Ersa was made because AI often gets Manim wrong. We haven't measured whether it does better here. The plan is a fair test: the same topics, the same models and the same number of tries in both tools, with every result published.

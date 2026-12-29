@@ -107,6 +107,57 @@ turn n into 8
 turn n into 12
 turn q into "Both ways make 12"
 wait 2`,
+  Calculus: `# What a derivative and an integral look like
+text q "How steep is a curve?" at top
+graph g "x^2 / 2" from -3 to 3, numbers, color blue, size 0.95
+tangent t on g at -2
+point p on g at -2
+
+show q
+say "Pick a point on a curve. The line that just touches it shows how steep it is."
+draw g
+draw t
+with draw p
+say "Slide along, and the steepness changes. At the bottom, it is flat."
+turn p into 0 for 3
+with turn t into 0
+turn p into 2 for 3
+with turn t into 2
+wait 1
+
+say "Now for the area under the curve. Start with a few bars."
+fade p and t
+turn q into "How much area is under it?"
+area a under g from 0 to 3 in 6 bars
+draw a
+say "Thinner bars fit better. With endless bars, you get the exact area."
+cut a into 12 bars
+cut a into 40 bars
+turn q into "The exact area is 4.5"
+equation e "\\int_0^3 \\frac{x^2}{2} \\, dx = 4.5" at bottom, size 0.7
+show e
+wait 2`,
+  Matrix: `# A matrix moves the whole plane
+text q "What does a matrix do?" at top
+plane p from -4 to 4
+vector i 1 0 on p, color green
+vector j 0 1 on p, color red
+
+show q
+say "Here is a grid with two arrows, each one step long."
+draw p
+draw i and j
+say "A matrix says where those two arrows go. The whole grid follows."
+equation m "\\begin{pmatrix} 1 & 1 \\\\ 0 & 1 \\end{pmatrix}" right of p
+show m
+apply "1 1; 0 1" to p
+wait 1
+say "Now put it back, and try another matrix."
+apply "1 -1; 0 1" to p
+say "This one turns everything by a quarter turn."
+turn m into "\\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}"
+apply "0 -1; 1 0" to p
+wait 2`,
   '3D cube': `# Double the side of a cube, and it holds 8 times as much
 text q "Double the side of a cube" at top
 square s, color blue, size 0.4

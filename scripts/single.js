@@ -2,7 +2,20 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const order = ['formula', 'icons', 'space', 'models', 'solids', 'words', 'guide', 'examples', 'write', 'engine'];
+const order = [
+  'equation',
+  'formula',
+  'icons',
+  'plots',
+  'space',
+  'models',
+  'solids',
+  'words',
+  'guide',
+  'examples',
+  'write',
+  'engine',
+];
 const library = order
   .map(name =>
     read(`src/${name}.js`)

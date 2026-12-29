@@ -1,7 +1,9 @@
+import { typesetter } from './equation.js';
 import { formula } from './formula.js';
 import { ICONS } from './icons.js';
 import { BUILT_IN_MODELS, builtInModel, paintModel } from './models.js';
 import { drawSolid, SOLIDS } from './solids.js';
+import { inner, ON_GRAPH, plotter, times } from './plots.js';
 import { CORNER, VIEWS } from './space.js';
 import { COL, FORMATS, RESERVED, SHAPES, TYPES, VERBS } from './words.js';
 
@@ -72,235 +74,39 @@ export function createEngine(canvas, options = {}) {
   const pretty = s => s.replace(/\^(\d)/g, (_, d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
   const font = s => `600 ${s}px Archivo, Helvetica, Arial, "Liberation Sans", sans-serif`;
 
-  /* ---- equation typesetting: every piece has a width, a height above and a depth below the line ---- */
-  const GREEK = {
-      pi: 'π',
-      theta: 'θ',
-      alpha: 'α',
-      beta: 'β',
-      gamma: 'γ',
-      delta: 'δ',
-      Delta: 'Δ',
-      lambda: 'λ',
-      mu: 'μ',
-      sigma: 'σ',
-      omega: 'ω',
-      phi: 'φ',
-      rho: 'ρ',
-      sum: 'Σ',
-      infinity: '∞',
-    },
-    UP = ['sin', 'cos', 'tan', 'log', 'ln', 'or', 'and', 'if', 'lim', 'max', 'min'];
-  function equation(src, size) {
-    src = src.replace(/->/g, '→');
-    const chem = src.includes('→');
-    let i = 0;
-    const glyph = (t, s, it, pad = 0) => {
-      it = it && !chem;
-      const f = `${it ? 'italic ' : ''}${s}px "STIX Two Text", "Times New Roman", Georgia, "Liberation Serif", serif`;
-      g.font = f;
-      return {
-        w: g.measureText(t).width + pad * 2,
-        up: s * 0.72,
-        dn: s * 0.22,
-        d: (x, y) => {
-          g.font = f;
-          g.fillText(t, x + pad, y);
-        },
-      };
-    };
-    const row = a => ({
-      w: a.reduce((q, b) => q + b.w, 0),
-      up: Math.max(0, ...a.map(b => b.up)),
-      dn: Math.max(0, ...a.map(b => b.dn)),
-      d: (x, y) =>
-        a.forEach(b => {
-          b.d(x, y);
-          x += b.w;
-        }),
-    });
-    const line = (s, ...p) => {
-      g.lineWidth = Math.max(2, s * 0.055);
-      g.beginPath();
-      p.forEach((q, k) => (k ? g.lineTo(...q) : g.moveTo(...q)));
-      g.stroke();
-    };
-    const need = c => {
-      while (src[i] === ' ') i++;
-      if (src[i] !== c) throw new Error(`The equation is missing "${c}".`);
-      i++;
-    };
-    const frac = (a, b, s) => {
-      const w = Math.max(a.w, b.w) + s * 0.3,
-        m = s * 0.27,
-        k = s * 0.16;
-      return {
-        w: w + s * 0.16,
-        up: m + k + a.dn + a.up,
-        dn: b.up + b.dn + k - m,
-        d: (x, y) => {
-          x += s * 0.08;
-          line(s, [x, y - m], [x + w, y - m]);
-          a.d(x + (w - a.w) / 2, y - m - k - a.dn);
-          b.d(x + (w - b.w) / 2, y - m + k + b.up);
-        },
-      };
-    };
-    const root = (a, s) => ({
-      w: a.w + s * 0.72,
-      up: a.up + s * 0.2,
-      dn: a.dn,
-      d: (x, y) => {
-        const t = y - a.up - s * 0.13;
-        line(
-          s,
-          [x + s * 0.05, y - s * 0.25],
-          [x + s * 0.18, y - s * 0.32],
-          [x + s * 0.34, y + a.dn],
-          [x + s * 0.55, t],
-          [x + a.w + s * 0.66, t],
-        );
-        a.d(x + s * 0.6, y);
-      },
-    });
-    const paren = (a, s) => {
-      if (a.up < s * 1.05 && a.dn < s * 0.5) return row([glyph('(', s), a, glyph(')', s)]);
-      const c = (x, y, k) => {
-        g.lineWidth = s * 0.055;
-        g.beginPath();
-        g.moveTo(x + k * s * 0.12, y - a.up);
-        g.quadraticCurveTo(x - k * s * 0.16, y + (a.dn - a.up) / 2, x + k * s * 0.12, y + a.dn);
-        g.stroke();
-      };
-      return {
-        w: a.w + s * 0.6,
-        up: a.up,
-        dn: a.dn,
-        d: (x, y) => {
-          c(x + s * 0.12, y, 1);
-          a.d(x + s * 0.3, y);
-          c(x + a.w + s * 0.48, y, -1);
-        },
-      };
-    };
-    const small = s => {
-      while (src[i] === ' ') i++;
-      if (src[i] === '(') {
-        i++;
-        const a = seq(s, ')');
-        need(')');
-        return a;
-      }
-      const m = src.slice(i).match(/^-?(\d+(\.\d+)?|[A-Za-z]+)/);
-      if (m) {
-        const w = GREEK[m[0]] ? m[0] : /[A-Za-z]/.test(m[0]) ? m[0].match(/^-?[A-Za-z]/)[0] : m[0];
-        i += w.length;
-        return glyph((GREEK[w] || w).replace('-', '−'), s, /[A-Za-z]/.test(w));
-      }
-      if (i >= src.length) throw new Error('The equation ends too early.');
-      return glyph(src[i++], s);
-    };
-    function seq(s, stop) {
-      const out = [];
-      let op = true;
-      while (i < src.length && !stop.includes(src[i])) {
-        const c = src[i];
-        let b;
-        if (c === ' ') {
-          i++;
-          continue;
-        }
-        if (c === ')') throw new Error('The equation has an extra ")".');
-        if (c === '^' || c === '_') {
-          const last = out.pop() || glyph('', s);
-          let hi = null,
-            lo = null;
-          while (src[i] === '^' || src[i] === '_') {
-            const k = src[i++];
-            if (k === '^') hi = small(s * 0.64);
-            else lo = small(s * 0.64);
-          }
-          const rise = Math.max(s * 0.38, last.up - s * 0.34),
-            drop = Math.max(s * 0.2, last.dn);
-          out.push({
-            w: last.w + Math.max(hi ? hi.w : 0, lo ? lo.w : 0) + s * 0.05,
-            up: Math.max(last.up, hi ? rise + hi.up : 0),
-            dn: Math.max(last.dn, lo ? drop + lo.dn : 0),
-            d: (x, y) => {
-              last.d(x, y);
-              hi && hi.d(x + last.w + s * 0.04, y - rise);
-              lo && lo.d(x + last.w, y + drop);
-            },
-          });
-          op = false;
-          continue;
-        }
-        if (c === '(') {
-          i++;
-          b = paren(seq(s, ')'), s);
-          need(')');
-          op = false;
-        } else if (/[A-Za-z]/.test(c)) {
-          const w = src.slice(i).match(/^[A-Za-z]+/)[0];
-          i += w.length;
-          const call = src[i] === '(';
-          if (w === 'frac' && call) {
-            i++;
-            const a = seq(s * 0.9, ',');
-            need(',');
-            const d = seq(s * 0.9, ')');
-            need(')');
-            b = frac(a, d, s);
-          } else if (w === 'sqrt' && call) {
-            i++;
-            const a = seq(s, ')');
-            need(')');
-            b = root(a, s);
-          } else if (GREEK[w]) b = glyph(GREEK[w], s);
-          else if (UP.includes(w)) b = glyph(w, s, false, ['or', 'and', 'if'].includes(w) ? s * 0.28 : s * 0.08);
-          else if (w.length > 3) b = glyph(w, s, false, s * 0.1);
-          else {
-            for (const q of w.slice(0, -1)) out.push(glyph(q, s, true));
-            b = glyph(w.slice(-1), s, true);
-          }
-          op = false;
-        } else if (/[\d.]/.test(c)) {
-          const n = src.slice(i).match(/^[\d.]+/)[0];
-          i += n.length;
-          b = glyph(n, s);
-          op = false;
-        } else if ('+-−*×·÷=<>≈≤≥≠±→'.includes(c)) {
-          i++;
-          b = glyph({ '-': '−', '*': '×' }[c] || c, s, false, op && c !== '=' ? s * 0.02 : s * 0.2);
-          op = true;
-        } else {
-          i++;
-          b = glyph(c, s, false, c === ',' ? s * 0.06 : 0);
-          op = c === ',' || c === '/';
-        }
-        out.push(b);
-      }
-      if (!out.length) throw new Error('Part of the equation is empty.');
-      return row(out);
-    }
-    const a = seq(size, '');
-    return a;
-  }
+  const { equation, morph } = typesetter(g);
 
   function sample(o, s) {
     const f = formula(s),
-      n = 160,
       ys = [];
-    for (let i = 0; i <= n; i++) {
-      const y = f(lerp(o.x0, o.x1, i / n));
-      ys.push(isFinite(y) ? Math.max(-50, Math.min(50, y)) : NaN);
+    for (let i = 0; i <= 200; i++) {
+      const y = f(lerp(o.x0, o.x1, i / 200));
+      if (Number.isFinite(y)) ys.push(y);
     }
-    const ok = ys.filter(y => !isNaN(y));
-    if (!ok.length) throw 0;
-    o.ys = ys;
-    o.y0 = Math.min(0, ...ok);
-    o.y1 = Math.max(0, ...ok);
+    if (!ys.length) throw new Error('no values');
+    o.fn = f;
+    if (o.fixed) return;
+    /* a curve that shoots off to infinity must not squash the rest */
+    ys.sort((a, b) => a - b);
+    const low = ys[Math.floor(ys.length * 0.05)],
+      high = ys[Math.floor(ys.length * 0.95)],
+      room = (high - low) * 1.5 || 1;
+    o.y0 = Math.min(0, Math.max(ys[0], low - room));
+    o.y1 = Math.max(0, Math.min(ys.at(-1), high + room));
     if (o.y1 - o.y0 < 0.01) o.y1 = o.y0 + 1;
+  }
+  function setTable(o, text) {
+    const rows = text.split(';').map(q => q.split(',').map(w => pretty(w.trim())));
+    if (rows.at(-1).length === 1 && !rows.at(-1)[0]) rows.pop();
+    if (!rows.length || rows.length > 9 || rows[0].length > 6) throw new Error('A table can have up to 9 rows and 6 columns.');
+    if (rows.some(q => q.length !== rows[0].length)) throw new Error('Give every row of the table the same number of columns.');
+    o.rows = rows;
+  }
+  function setNumber(o, text) {
+    if (!/^-?\d+(\.\d+)?$/.test(text ?? '')) throw new Error('Expected a number, like: turn n into 100');
+    o.num = +text;
+    o.dec = places(text);
+    o.text = num(o.num, o.dec) + (o.unit ?? '');
   }
 
   /* ---- bars, number lines and dots ---- */
@@ -384,7 +190,9 @@ export function createEngine(canvas, options = {}) {
       image: o.ratio >= 1 ? [520, 520 / o.ratio] : [440 * o.ratio, 440],
       icon: [260, 260],
       model: [420, 420],
-      graph: [640, 420],
+      graph: o.numbers ? [700, 460] : [640, 420],
+      plane: [560, 560],
+      table: o.type === 'table' && [o.rows[0].length * 230, o.rows.length * 78],
       bars: [680, 440],
       numberline: [960, 170],
       rectangle: [576, 360],
@@ -558,7 +366,14 @@ export function createEngine(canvas, options = {}) {
   const MID = () => (CAPS ? F.capMid : F.mid),
     FLOOR = () => (CAPS ? F.capFloor : F.floor),
     EDGE = () => (CAPS ? F.capFloor + 20 : H);
-  const isLine = o => o.type === 'radius' || o.type === 'arrow';
+  const plots = plotter({ g, stroke, fitText, lerp, num });
+  /* things that have no place of their own, because they belong to something else */
+  const isLine = o => ['radius', 'arrow', 'vector', ...ON_GRAPH].includes(o.type);
+  /* the circle, graph or plane that something belongs to, through a curve if it is on one */
+  const hostOf = (st, o) => {
+    const host = st.get(o.of);
+    return host?.type === 'curve' ? st.get(host.of) : host;
+  };
   const box = o => [o.x - o.w / 2, o.y - o.h / 2, o.x + o.w / 2, o.y + o.h / 2];
   const inBox = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[2] <= b[2] + 1 && a[3] <= b[3] + 1;
   function clash(a, b) {
@@ -569,7 +384,10 @@ export function createEngine(canvas, options = {}) {
     if (a.type === 'text' && b.type === 'text') return true;
     if ((a.rel?.k === 'inside' && a.rel.ref === b.id) || (b.rel?.k === 'inside' && b.rel.ref === a.id))
       return !(inBox(p, q) || inBox(q, p));
-    const radial = (t, s) => t.type === 'text' && s.type === 'circle' && t.rel?.on === s.id && inBox(box(t), box(s));
+    const radial = (t, s) =>
+      t.type === 'text' &&
+      t.rel?.on === s.id &&
+      (s.type === 'graph' || s.type === 'plane' || (s.type === 'circle' && inBox(box(t), box(s))));
     return !(radial(a, b) || radial(b, a));
   }
   function layout(st) {
@@ -615,7 +433,8 @@ export function createEngine(canvas, options = {}) {
           o.h = s * 1.15 * L.length;
         }
       }
-      if (o.rel?.ref && st.get(o.rel.ref)?.type === 'radius') o.rel.on = st.get(o.rel.ref).of;
+      const by = o.rel?.ref && st.get(o.rel.ref);
+      if (by?.of) o.rel.on = hostOf(st, by).id;
     }
     /* free things share the middle: side by side, or stacked when the stage is tall */
     const tall = H > W,
@@ -657,6 +476,34 @@ export function createEngine(canvas, options = {}) {
         const c = st.get(o.of);
         place(c);
         Object.assign(o, { x: c.x + c.w / 4, y: c.y, w: c.w / 2, h: 8 });
+        return;
+      }
+      if (o.type === 'vector') {
+        const c = st.get(o.of),
+          unit = c.w / (c.x1 - c.x0);
+        place(c);
+        Object.assign(o, {
+          x: c.x + (c.m[0] * o.vx + c.m[1] * o.vy) * unit,
+          y: c.y - (c.m[2] * o.vx + c.m[3] * o.vy) * unit,
+          w: 30,
+          h: 30,
+        });
+        return;
+      }
+      if (ON_GRAPH.includes(o.type)) {
+        const c = hostOf(st, o),
+          f = o.type === 'curve' ? o.fn : st.get(o.of).fn;
+        place(c);
+        const d = inner(c, c.numbers);
+        const x = o.type === 'curve' ? c.x1 : o.type === 'area' ? (o.from + o.till) / 2 : o.at,
+          y = Math.max(c.y0, Math.min(c.y1, Number.isFinite(f(x)) ? f(x) : 0)),
+          half = o.type === 'area' ? 0.5 : 1;
+        Object.assign(o, {
+          x: d.x - d.w / 2 + ((x - c.x0) / (c.x1 - c.x0)) * d.w,
+          y: d.y + d.h / 2 - ((y * half - c.y0) / (c.y1 - c.y0)) * d.h,
+          w: 34,
+          h: 34,
+        });
         return;
       }
       if (o.type === 'arrow') {
@@ -759,6 +606,8 @@ export function createEngine(canvas, options = {}) {
     };
     all.forEach(place);
   }
+  /* text goes in front, then points and vectors, then the rest; areas go behind their curve */
+  const depth = o => ({ area: 0, text: 4, point: 3, vector: 3, tangent: 2 })[o.type] ?? 1;
   const is3D = o => SOLIDS.includes(o.type) || o.type === 'model';
   /* where the camera is: the point in the middle of the picture, and how much larger things look */
   function view(st, cam) {
@@ -847,7 +696,14 @@ export function createEngine(canvas, options = {}) {
         probs.push({ line, msg });
       }
     };
-    const say = o => (o.math ? `equation ${o.id}` : o.type === 'text' ? `text ${o.id}` : `${o.type} ${o.id}`);
+    const say = o =>
+      o.math
+        ? `equation ${o.id}`
+        : o.num !== undefined
+          ? `number ${o.id}`
+          : o.type === 'text'
+            ? `text ${o.id}`
+            : `${o.type} ${o.id}`;
     const clone = () => new Map([...st].map(([k, o]) => [k, { ...o, rel: o.rel && { ...o.rel } }]));
     src
       .replace(/[“”„]/g, '"')
@@ -895,10 +751,25 @@ export function createEngine(canvas, options = {}) {
             die('Position not understood. Try "at top" or "above c".');
           };
           let v = word('a word');
-          const eq = v === 'equation';
-          if (eq) v = 'text';
+          /* "with" plays a line together with the one before it */
+          const together = v === 'with';
+          if (together) v = word('an action after "with"');
+          const eq = v === 'equation',
+            counts = v === 'number';
+          if (together && TYPES.includes(v)) die('"with" goes before an action, like: with draw c');
+          if (eq || counts) v = 'text';
+          /* "for 3" at the end sets how long an action takes */
+          let lasts = null;
+          if (VERBS.includes(v) && v !== 'say' && v !== 'wait') {
+            const end = /^(s|seconds?)$/.test(T.at(-1)) ? T.length - 1 : T.length;
+            if (T[end - 2] === 'for' && !Number.isNaN(+T[end - 1])) {
+              lasts = +T[end - 1];
+              if (!(lasts >= 0.1 && lasts <= 60)) die('An action can last from 0.1 to 60 seconds.');
+              T.length = end - 2;
+            }
+          }
           if (TYPES.includes(v)) {
-            const id = word('a name after ' + v);
+            const id = word('a name after ' + (counts ? 'number' : v));
             if (RESERVED.includes(id)) die(`"${id}" is a word of the language. Pick another name.`);
             if (st.has(id)) die(`The name "${id}" is already used.`);
             const o = {
@@ -927,9 +798,68 @@ export function createEngine(canvas, options = {}) {
               o.to = known(word('a name')).id;
               if (isLine(st.get(o.from)) || isLine(st.get(o.to))) die('An arrow must join shapes, text or graphs.');
             }
-            if (v === 'graph') {
+            if (v === 'graph' || v === 'plane') {
               o.x0 = -5;
               o.x1 = 5;
+            }
+            if (v === 'plane') {
+              o.m = [1, 0, 0, 1];
+              if (!T.includes('color')) o.color = 'blue';
+            }
+            if (counts) setNumber(o, T[i++]);
+            /* the things that belong to a graph or a plane */
+            const host = (kinds, ...links) => {
+              if (!links.includes(word(`"${links[0]}"`))) die(`Write it like: ${kinds.like}`);
+              const h = known(word('a name'));
+              if (!kinds.of.includes(h.type)) die(`${say(h)} can't hold a ${v}. Write it like: ${kinds.like}`);
+              o.of = h.id;
+              return h.type === 'curve' ? st.get(h.of) : h;
+            };
+            const spot = c => {
+              const x = +word('a number');
+              if (!(x >= c.x0 && x <= c.x1)) die(`Use a number from ${c.x0} to ${c.x1}, because that is what the graph shows.`);
+              return x;
+            };
+            if (v === 'curve') {
+              const w = T[i++];
+              if (!w?.q) die('A curve needs a formula in quotes, like: curve k "x + 1" on g');
+              const c = host({ of: ['graph'], like: 'curve k "x + 1" on g' }, 'on');
+              Object.assign(o, { x0: c.x0, x1: c.x1, fixed: true });
+              try {
+                sample(o, w.q);
+              } catch {
+                die(`Can't read the formula "${w.q}".`);
+              }
+            }
+            if (v === 'point' || v === 'tangent') {
+              const c = host({ of: ['graph', 'curve'], like: `${v} p on g at 1` }, 'on', 'to', 'of');
+              if (word('"at"') !== 'at') die(`Write it like: ${v} p on g at 1`);
+              o.at = spot(c);
+              if (!T.includes('color')) o.color = 'yellow';
+            }
+            if (v === 'area') {
+              const c = host({ of: ['graph', 'curve'], like: 'area a under g from 0 to 2' }, 'under', 'of');
+              if (word('"from"') !== 'from') die('Write it like: area a under g from 0 to 2');
+              o.from = spot(c);
+              if (word('"to"') !== 'to') die('Write it like: area a under g from 0 to 2');
+              o.till = spot(c);
+              if (!(o.till > o.from)) die('The area must go from a smaller to a larger number.');
+              o.bars = 0;
+              if (T[i] === 'in') {
+                i++;
+                o.bars = +word('a number');
+                if (T[i] === 'bars') i++;
+                if (!(Number.isInteger(o.bars) && o.bars >= 1 && o.bars <= 200))
+                  die('Use 1 to 200 bars, like: area a under g from 0 to 2 in 8 bars');
+              }
+              if (!T.includes('color')) o.color = 'green';
+            }
+            if (v === 'vector') {
+              const xy = [T[i++], T[i++]].map(w => (typeof w === 'string' ? +w.replace(/[()]/g, '') : NaN));
+              if (xy.some(Number.isNaN)) die('A vector needs two numbers, like: vector v 2 1 on p');
+              [o.vx, o.vy] = xy;
+              host({ of: ['plane'], like: 'vector v 2 1 on p' }, 'on');
+              if (!T.includes('color')) o.color = 'yellow';
             }
             if (v === 'numberline') {
               o.x0 = 0;
@@ -954,7 +884,25 @@ export function createEngine(canvas, options = {}) {
             let mark;
             while (i < T.length) {
               const w = T[i];
-              if (w.q !== undefined && v === 'bars') {
+              if (w === 'numbers' && v === 'graph') {
+                i++;
+                o.numbers = true;
+              } else if (w === 'y' && v === 'graph') {
+                i++;
+                if (T[i] === 'from') i++;
+                const low = +word('a number');
+                if (word('"to"') !== 'to') die('Write it like: y -2 to 6');
+                const high = +word('a number');
+                if (!(high > low)) die('The y range must go from a smaller to a larger number.');
+                Object.assign(o, { y0: low, y1: high, fixed: true });
+              } else if (w.q !== undefined && v === 'table') {
+                i++;
+                setTable(o, w.q);
+              } else if (w.q !== undefined && counts) {
+                i++;
+                o.unit = w.q;
+                o.text += w.q;
+              } else if (w.q !== undefined && v === 'bars') {
                 i++;
                 setBars(o, w.q);
               } else if (w === 'mark' && v === 'numberline') {
@@ -975,7 +923,7 @@ export function createEngine(canvas, options = {}) {
                 const s = +word('a number');
                 if (!(s >= 0.3 && s <= 3)) die('Size must be from 0.3 to 3.');
                 o.size = s;
-              } else if (w === 'from' && (v === 'graph' || v === 'numberline')) {
+              } else if (w === 'from' && (v === 'graph' || v === 'numberline' || v === 'plane')) {
                 i++;
                 const a = +word('a number');
                 if (word('"to"') !== 'to') die('Write it like: from -3 to 3');
@@ -984,7 +932,8 @@ export function createEngine(canvas, options = {}) {
                 o.x0 = a;
                 o.x1 = b;
               } else if (['at', 'above', 'below', 'left', 'right', 'inside'].includes(w)) {
-                if (isLine(o)) die(`${v === 'arrow' ? 'An arrow' : 'A radius'} is placed by what it joins.`);
+                if (isLine(o))
+                  die(`${/^[aeiou]/.test(v) ? 'An' : 'A'} ${v} has no place of its own. It goes with what it belongs to.`);
                 o.rel = position();
               } else
                 die(
@@ -1001,6 +950,9 @@ export function createEngine(canvas, options = {}) {
                 die(`Can't read the formula "${formulaText}".`);
               }
             }
+            if (v === 'plane' && !(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 20))
+              die('A plane goes the same way in both directions, up to 20, like: from -4 to 4');
+            if (v === 'table' && !o.rows) die('A table needs its contents in quotes, like: table t "Name, Age; Ana, 30"');
             if (v === 'bars' && !o.vals) die('Bars need names and numbers in quotes, like: bars b "Mon 3, Tue 5"');
             if (mark !== undefined) setMark(o, mark);
             setSize(o);
@@ -1020,13 +972,19 @@ export function createEngine(canvas, options = {}) {
             return;
           }
           layout(st);
-          const a = st,
-            b = clone();
+          const last =
+            together && steps.length && steps.at(-1).v !== 'wait' && (cues.at(-1)?.t0 ?? 0) <= steps.at(-1).t0
+              ? steps.pop()
+              : null;
+          if (last) t = last.t0;
+          const a = last ? last.a : st,
+            b = clone(),
+            pen = last ? last.line : L;
           let dur = 1,
             hold = 0.35,
             flash = null,
             orbit = null;
-          const camA = view(st, cam);
+          const camA = last ? last.camA : view(st, cam);
           /* the named 3D things, or all that are on screen */
           const solidsIn = ids => {
             const list =
@@ -1054,14 +1012,21 @@ export function createEngine(canvas, options = {}) {
             let chars = 0;
             for (const w of ids) {
               if (w.q !== undefined) die('Use the name of the text, not its words.');
-              if (v === 'fade') seenObj(w).alpha = 0;
-              else {
+              if (v === 'fade') {
+                const o = known(w, b);
+                if (!o.alpha && !(o.of && a.get(o.id)?.alpha)) seenObj(w);
+                o.alpha = 0;
+                /* what belongs to a graph or a plane leaves with it */
+                if (o.type !== 'circle')
+                  for (let k = 0; k < 2; k++)
+                    for (const q of b.values()) if (q.of && !b.get(q.of).alpha && q.type !== 'radius') q.alpha = 0;
+              } else {
                 const o = known(w, b);
                 if (o.alpha) add(L, `${say(o)} is already on screen.`);
                 for (const d of [o.of, o.from, o.to])
                   if (d && !b.get(d).alpha && !ids.includes(d)) add(L, `${say(o)} needs ${say(b.get(d))} on screen first.`);
                 o.alpha = 1;
-                if (v === 'draw' && o.type !== 'text') o.pen = L;
+                if (v === 'draw' && o.type !== 'text') o.pen = pen;
                 chars += o.type === 'text' ? o.text.length : 0;
               }
             }
@@ -1069,7 +1034,12 @@ export function createEngine(canvas, options = {}) {
             hold = v === 'fade' ? 0.1 : 0.35 + chars * 0.035;
           } else if (v === 'move') {
             const o = seenObj(word('a name'));
-            if (isLine(o)) die('Move the shapes it joins instead.');
+            if (isLine(o))
+              die(
+                o.of
+                  ? 'It moves with what it belongs to. To slide it along, use: turn p into 3'
+                  : 'Move the shapes it joins instead.',
+              );
             o.rel = position();
             for (let r = o.rel.ref, k = 0; r && k < 50; k++) {
               if (r === o.id) die('That would place it next to itself.');
@@ -1082,7 +1052,29 @@ export function createEngine(canvas, options = {}) {
             if (word('"into"') !== 'into') die('Write it like: turn c into square');
             const w = T[i++];
             dur = 1.4;
-            if (w?.q !== undefined) {
+            const range = () => {
+              const c = hostOf(b, o);
+              return x =>
+                x >= c.x0 && x <= c.x1 ? x : die(`Use a number from ${c.x0} to ${c.x1}, because that is what the graph shows.`);
+            };
+            if (o.num !== undefined) {
+              setNumber(o, w);
+              dur = 1.6;
+            } else if (o.type === 'point' || o.type === 'tangent') {
+              o.at = range()(+w);
+              dur = 2;
+            } else if (o.type === 'area') {
+              const ok = range(),
+                from = ok(+w);
+              if (T[i++] !== 'to') die('Write it like: turn a into 0 to 3');
+              const till = ok(+T[i++]);
+              if (!(till > from)) die('The area must go from a smaller to a larger number.');
+              Object.assign(o, { from, till });
+            } else if (o.type === 'vector') {
+              const xy = [w, T[i++]].map(q => (typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN));
+              if (xy.some(Number.isNaN)) die('Write it like: turn v into 3 1');
+              [o.vx, o.vy] = xy;
+            } else if (w?.q !== undefined) {
               if (o.type === 'text') {
                 if (!w.q.trim()) die('Put the new words in quotes.');
                 if (o.math) equation(w.q, 84);
@@ -1095,7 +1087,10 @@ export function createEngine(canvas, options = {}) {
                 setPicture(o, w.q.trim());
                 setSize(o);
               } else if (o.type === 'bars') setBars(o, w.q);
-              else if (o.type === 'graph') {
+              else if (o.type === 'table') {
+                setTable(o, w.q);
+                setSize(o);
+              } else if (o.type === 'graph' || o.type === 'curve') {
                 try {
                   sample(o, w.q);
                 } catch {
@@ -1126,13 +1121,19 @@ export function createEngine(canvas, options = {}) {
             }
           } else if (v === 'cut') {
             const o = seenObj(word('a name'));
-            if (o.type !== 'circle') die('Only a circle can be cut into slices.');
             if (T[i] === 'into') i++;
-            const n = +word('a number');
-            if (T[i] === 'slices') i++;
-            if (!(n >= 6 && n <= 60 && n % 2 === 0)) die('Use an even number of slices from 6 to 60.');
-            o.n = n;
-            o.R = o.w / 2;
+            if (o.type === 'area') {
+              o.bars = +word('a number');
+              if (T[i] === 'bars') i++;
+              if (!(Number.isInteger(o.bars) && o.bars >= 1 && o.bars <= 200)) die('Use 1 to 200 bars, like: cut a into 30 bars');
+            } else {
+              if (o.type !== 'circle') die('Only a circle can be cut into slices, and only an area into bars.');
+              const n = +word('a number');
+              if (T[i] === 'slices') i++;
+              if (!(n >= 6 && n <= 60 && n % 2 === 0)) die('Use an even number of slices from 6 to 60.');
+              o.n = n;
+              o.R = o.w / 2;
+            }
             dur = 0.9;
           } else if (v === 'rearrange') {
             const o = seenObj(word('a name'));
@@ -1155,10 +1156,26 @@ export function createEngine(canvas, options = {}) {
             if (T[i] === 'to') i++;
             const z = +word('a number');
             if (!(z >= 0.3 && z <= 3)) die('Size must be from 0.3 to 3.');
-            if (isLine(o)) die('Resize the shapes it joins instead.');
+            if (isLine(o)) die('Resize what it belongs to instead.');
             if (o.n) die('Resize the circle before cutting it.');
             o.size = z;
             if (o.type !== 'text') setSize(o);
+          } else if (v === 'apply') {
+            const w = T[i++],
+              rows = w?.q?.split(';').map(q => q.trim().split(/[\s,]+/));
+            if (rows?.length !== 2 || rows.some(q => q.length !== 2)) die('A matrix has two rows, like: apply "1 1; 0 1" to p');
+            let m;
+            try {
+              m = rows.flat().map(q => formula(q)(0));
+            } catch {
+              die('A matrix holds four numbers, like: apply "1 1; 0 1" to p');
+            }
+            if (m.some(q => !Number.isFinite(q))) die('A matrix holds four numbers, like: apply "1 1; 0 1" to p');
+            if (T[i] === 'to') i++;
+            const o = seenObj(word('a name'));
+            if (o.type !== 'plane') die('A matrix is applied to a plane, like: apply "1 1; 0 1" to p');
+            o.m = times(m, o.m);
+            dur = 2.4;
           } else if (v === 'zoom') {
             const way = word('"in" or "out"');
             if (way === 'out') cam = null;
@@ -1231,6 +1248,13 @@ export function createEngine(canvas, options = {}) {
             const x = T[i];
             add(L, `Extra words ignored from "${x.q ?? x}".`);
           }
+          if (lasts) dur = lasts;
+          if (last) {
+            dur = Math.max(dur, last.dur);
+            hold = Math.max(hold, last.hold);
+            flash = flash || last.flash ? new Set([...(flash ?? []), ...(last.flash ?? [])]) : null;
+            orbit = orbit || last.orbit ? new Set([...(orbit ?? []), ...(last.orbit ?? [])]) : null;
+          }
           layout(b);
           const at = (t + dur).toFixed(1),
             V = [...b.values()].filter(o => o.alpha);
@@ -1254,7 +1278,20 @@ export function createEngine(canvas, options = {}) {
             for (const o of V)
               if (!a.get(o.id)?.alpha && (Math.abs(o.x - camB.x) * camB.z > W / 2 || Math.abs(o.y - camB.y) * camB.z > H / 2))
                 add(L, `${say(o)} is outside what the camera shows. Zoom out first.`);
-          steps.push({ t0: t, dur, a, b, line: L, text: line, v, flash, orbit, camA, camB });
+          steps.push({
+            t0: t,
+            dur,
+            hold,
+            a,
+            b,
+            line: pen,
+            text: last ? `${last.text}, ${line}` : line,
+            v,
+            flash,
+            orbit,
+            camA,
+            camB,
+          });
           t += dur + hold;
           st = b;
         } catch (e) {
@@ -1371,7 +1408,7 @@ export function createEngine(canvas, options = {}) {
     g.lineCap = g.lineJoin = 'round';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    const order = [...now.values()].sort((x, y) => (x.type === 'text') - (y.type === 'text'));
+    const order = [...now.values()].sort((x, y) => depth(x) - depth(y));
     for (const o of order) {
       const { a, b } = o;
       if (!a.alpha && !b.alpha) continue;
@@ -1408,7 +1445,17 @@ export function createEngine(canvas, options = {}) {
             g.font = font(fs);
             q.lines.forEach((t, i) => g.fillText(t, o.x, o.y + fs * 0.04 + (i - (q.lines.length - 1) / 2) * fs * 1.15));
           };
-        if (a.text !== b.text && a.alpha) {
+        if (b.num !== undefined && a.alpha && a.num !== b.num) {
+          const text = num(lerp(a.num, b.num, p), Math.max(a.dec, b.dec)) + (b.unit ?? '');
+          put({ ...b, fs: lerp(a.fs, b.fs, p), lines: [p === 1 ? b.text : text] }, 1);
+        } else if (a.text !== b.text && a.alpha && b.alpha && a.math && b.math) {
+          g.save();
+          g.translate(o.x, o.y);
+          g.textAlign = 'left';
+          g.textBaseline = 'alphabetic';
+          morph(a.text, a.fs, b.text, b.fs, p, al);
+          g.restore();
+        } else if (a.text !== b.text && a.alpha) {
           put(a, Math.max(0, 1 - p * 2));
           put(b, Math.max(0, p * 2 - 1));
         } else put(b, 1);
@@ -1449,47 +1496,18 @@ export function createEngine(canvas, options = {}) {
             g.fill();
           }
         }
-      } else if (b.type === 'graph') {
-        g.translate(o.x - o.w / 2, o.y - o.h / 2);
-        const L = k => lerp(a[k], b[k], p),
-          X = x => ((x - b.x0) / (b.x1 - b.x0)) * o.w,
-          Y = y => o.h - ((y - L('y0')) / (L('y1') - L('y0'))) * o.h;
-        g.strokeStyle = '#8a8a8a';
-        g.lineWidth = 3;
-        g.globalAlpha = al * Math.min(1, part * 3);
-        stroke(
-          [
-            [0, Y(0)],
-            [o.w, Y(0)],
-          ],
-          1,
-        );
-        if (b.x0 <= 0 && b.x1 >= 0)
-          stroke(
-            [
-              [X(0), 0],
-              [X(0), o.h],
-            ],
-            1,
-          );
-        g.globalAlpha = al;
-        g.strokeStyle = col;
-        g.lineWidth = 7;
-        g.beginPath();
-        let up = true;
-        const last = (b.ys.length - 1) * part;
-        b.ys.forEach((y, i) => {
-          if (i > last) return;
-          y = lerp(a.ys[i], y, p);
-          if (isNaN(y)) {
-            up = true;
-            return;
-          }
-          const q = [(i / (b.ys.length - 1)) * o.w, Y(y)];
-          up ? g.moveTo(...q) : g.lineTo(...q);
-          up = false;
-        });
-        g.stroke();
+      } else if (b.type === 'graph') plots.graph(o, part, al, col, p);
+      else if (b.type === 'plane') plots.plane(o, part, al, col, p);
+      else if (b.type === 'table') {
+        const old = a.alpha && b.alpha && a.rows !== b.rows;
+        if (old && p < 0.5) plots.table({ ...o, b: a }, 1, al * (1 - p * 2), col, p);
+        else plots.table(o, part, old ? al * (p * 2 - 1) : al, col, p);
+      } else if (b.type === 'vector') plots.vector(o, now.get(b.of), part, al, p);
+      else if (ON_GRAPH.includes(b.type)) {
+        const on = now.get(b.of),
+          host = on.type === 'curve' ? now.get(on.b.of) : on;
+        if (b.type === 'curve') plots.curve(o, host, part, al, col, p);
+        else plots[b.type](o, host, on.a.fn, on.b.fn, part, al, p);
       } else if (b.type === 'bars' || b.type === 'numberline' || b.type === 'dots') {
         g.translate(o.x, o.y);
         ({ bars: drawBars, numberline: drawNumbers, dots: drawDots })[b.type](o, a.alpha ? a : b, b, p, part, al, col);

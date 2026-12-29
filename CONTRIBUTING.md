@@ -23,6 +23,8 @@ The language stays small on purpose, because every word is one more thing an AI 
 
 Scripts must never need coordinates. If something lands in the wrong place, fix the layout.
 
+[ROADMAP.md](ROADMAP.md) lists what would help most.
+
 ## Add an icon
 
 Draw it on a 100 by 100 grid in `src/icons.js`. It has to be your own drawing, or one whose license allows it to be shared under MIT. Leave out logos and characters. Then run `npm run docs`.

@@ -6,7 +6,7 @@ The name comes from the Greek spirit of dew, which shows up overnight as if from
 
 **[Try it in your browser](https://charfeddinemohamedali.github.io/Ersa/)**
 
-![Three frames: gravity, 3D models of a rocket, a donut and a knot, and a solar panel charging a battery](docs/preview.png)
+![Three frames: a tangent on a graph, a matrix shearing a grid, and 3D models of a rocket, a donut and a knot](docs/preview.png)
 
 ```text
 text q "What is a square number?" at top
@@ -21,6 +21,23 @@ flash d
 ```
 
 You say what should happen. The engine decides where things go, keeps them from overlapping, and fits the same script to wide, tall and square video.
+
+## Explain math
+
+```text
+graph g "x^2 / 2" from -3 to 3, numbers
+tangent t on g at -2
+draw g and t
+turn t into 2 for 3
+
+equation e "\int_0^3 \frac{x^2}{2} \, dx = 4.5" below g
+show e
+```
+
+- **Equations** in LaTeX or a simpler way of writing. When one turns into another, the parts they share travel to their new places.
+- **Graphs** with numbered axes, several curves, moving points, tangents, and areas made of bars.
+- **Planes** that a matrix can stretch, turn and shear, with vectors that follow.
+- **Timing:** start a line with `with` to play it together with the one before, and end it with `for 3` to make it last 3 seconds.
 
 ## Move the camera
 
@@ -126,13 +143,9 @@ node bin/ersa.js check my-video.scene   # problems in all three formats
 
 The checker finds script and layout mistakes. It can't tell whether an explanation is true, so check the facts yourself.
 
-## What it can't do yet
+## Compared with Manim
 
-- Textures on 3D models, or animations inside them (shapes and plain colors are read)
-- One shared 3D world: each 3D thing has its own space, so they can't pass behind each other
-- Freehand drawing
-- Creating a spoken voice for the video (your own audio file works)
-- Exact control over timing and position, which is left out on purpose
+[Manim](https://www.manim.community) is older, larger and far more capable. Ersa is for explainers that a person or an AI can write in a minute, without placing anything by hand. If you need exact control, custom objects or real 3D scenes, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
 ## How the code is arranged
 
@@ -144,6 +157,8 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 | `src/models.js` | Reads and draws 3D model files |
 | `src/space.js` | The 3D view that shapes and models share |
 | `src/icons.js` | The built-in icons |
+| `src/equation.js` | Sets equations and moves their parts |
+| `src/plots.js` | Graphs, planes and what belongs to them |
 | `src/guide.js` | The language on one page |
 | `src/player.js` | Plays a script on a canvas |
 | `src/check.js` | Checks a script without a canvas |
