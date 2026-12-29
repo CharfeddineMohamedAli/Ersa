@@ -3,7 +3,7 @@
 This page is made from `src/guide.js` by `npm run docs`. The same text is what you give to an AI.
 
 ```text
-Write a scene script. One instruction per line. Never give coordinates: the engine does the layout. Use only the words below.
+Write a scene script. One instruction per line. The engine does the layout, so you rarely need exact places. Use only the words below.
 
 MAKE THINGS (hidden until drawn or shown)
 circle c            square s        rectangle b      triangle t

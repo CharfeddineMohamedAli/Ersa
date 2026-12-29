@@ -2,7 +2,7 @@ import { ICONS } from './icons.js';
 
 /* The whole language on one page. Give this to any AI, followed by a topic. */
 
-export const GUIDE = `Write a scene script. One instruction per line. Never give coordinates: the engine does the layout. Use only the words below.
+export const GUIDE = `Write a scene script. One instruction per line. The engine does the layout, so you rarely need exact places. Use only the words below.
 
 MAKE THINGS (hidden until drawn or shown)
 circle c            square s        rectangle b      triangle t
