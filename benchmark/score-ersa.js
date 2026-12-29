@@ -5,10 +5,12 @@ import { createEngine, FORMATS } from '../src/index.js';
 
 /* round 1 is in this folder; for the others, give the name of theirs, like: node benchmark/score-ersa.js round-2 */
 const here = path => new URL(`${process.argv[2] ? `${process.argv[2]}/` : ''}${path}`, import.meta.url);
+/* "node benchmark/score-ersa.js round-3 second" scores the second tries, in ersa-second. Scripts that were clean at first have none */
+const second = process.argv[3] === 'second' ? '-second' : '';
 const { w, h } = FORMATS.wide;
 const results = [];
 for (const { id, topic } of JSON.parse(readFileSync(here('topics.json'), 'utf8'))) {
-  const file = here(`ersa/${id}.scene`);
+  const file = here(`ersa${second}/${id}.scene`);
   if (!existsSync(file)) continue;
   const row = { id, topic, runs: false, offScreen: false, overlap: false, notes: [] };
   const film = createEngine(createCanvas(w, h), { Path2D }).compile(readFileSync(file, 'utf8'));
@@ -22,7 +24,7 @@ for (const { id, topic } of JSON.parse(readFileSync(here('topics.json'), 'utf8')
     const { z } = step.camB;
     if (z > 1.01) continue; // a close-up cuts things off on purpose
     const boxes = [...step.b.values()]
-      .filter(o => o.type === 'text' && o.alpha > 0)
+      .filter(o => (o.type === 'text' || o.type === 'code') && o.alpha > 0) // Manim's code blocks count as text too
       .map(o => ({ name: o.id, l: o.x - o.w / 2, r: o.x + o.w / 2, t: o.y - o.h / 2, b: o.y + o.h / 2 }));
     for (const q of boxes)
       if (q.l < -1 || q.t < -1 || q.r > w + 1 || q.b > h + 1)
@@ -39,7 +41,7 @@ for (const { id, topic } of JSON.parse(readFileSync(here('topics.json'), 'utf8')
   row.clean = row.runs && !row.offScreen && !row.overlap;
   results.push(row);
 }
-writeFileSync(here('results-ersa.json'), JSON.stringify(results, null, 2) + '\n');
+writeFileSync(here(`results-ersa${second}.json`), JSON.stringify(results, null, 2) + '\n');
 const count = key => results.filter(r => r[key]).length;
 console.log(
   `Ersa, ${results.length} scripts: ${count('runs')} run, ${count('offScreen')} off screen, ${count('overlap')} overlap, ${count('clean')} clean`,

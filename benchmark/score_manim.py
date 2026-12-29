@@ -7,6 +7,9 @@ from pathlib import Path
 # Round 1 is in this folder. For the others, give the name of theirs, like: python benchmark/score_manim.py round-2
 HERE = Path(__file__).parent / (sys.argv[1] if len(sys.argv) > 1 else "")
 
+# "python benchmark/score_manim.py round-3 second" scores the second tries, in manim-second
+SECOND = "-second" if len(sys.argv) > 2 and sys.argv[2] == "second" else ""
+
 # Runs in its own process, so that one broken script can't affect another.
 RUNNER = r'''
 import importlib.util, json, sys
@@ -73,11 +76,11 @@ json.dump(row, open(out, "w"))
 '''
 
 def main():
-    media = HERE / "media"
+    media = HERE / f"media{SECOND}"
     media.mkdir(exist_ok=True)
     results = []
     for item in json.loads((HERE / "topics.json").read_text()):
-        path = HERE / "manim" / f"{item['id']}.py"
+        path = HERE / f"manim{SECOND}" / f"{item['id']}.py"
         if not path.exists():
             continue
         out = media / f"{item['id']}.json"
@@ -92,7 +95,7 @@ def main():
         row["clean"] = row["runs"] and not row["offScreen"] and not row["overlap"]
         results.append(row)
         print(row["id"], "clean" if row["clean"] else row["notes"][:2], flush=True)
-    (HERE / "results-manim.json").write_text(json.dumps(results, indent=2) + "\n")
+    (HERE / f"results-manim{SECOND}.json").write_text(json.dumps(results, indent=2) + "\n")
     count = lambda key: sum(r[key] for r in results)
     print(f"Manim, {len(results)} scripts: {count('runs')} run, {count('offScreen')} off screen, {count('overlap')} overlap, {count('clean')} clean")
 

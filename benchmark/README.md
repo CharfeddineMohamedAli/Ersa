@@ -10,6 +10,15 @@ A small test of the claim Ersa was built on. The topics and the scoring were fix
 - **Ersa had no layout problems** in 40 scripts. Manim had two.
 - **When a line is wrong,** Ersa skips it and plays the rest, while Manim stops with an error. Both count as a failure here.
 
+## Round 3, 29 December 2026
+
+[20 new topics](round-3/topics.json) and Ersa 0.10.0, both fixed before any script was written. Same model, briefs and scoring as before, with two additions decided at the same time:
+
+- Blocks of code count as text in both tools, for overlaps and for leaving the picture.
+- Scripts that aren't clean get a second try. The model sees what the scoring found, once, and sends the whole script again. This is a separate score.
+
+Results will follow here.
+
 ## Round 2, 28 December 2026
 
 [20 new topics](round-2/topics.json) and Ersa 0.6.1, both fixed before any script was written. Same model, briefs and scoring as round 1.

@@ -1,0 +1,22 @@
+[
+  { "id": "01", "topic": "Why any number to the power of zero is one" },
+  { "id": "02", "topic": "What the slope of a line means" },
+  { "id": "03", "topic": "How to find the roots of x^2 - 5x + 6" },
+  { "id": "04", "topic": "How the sum of the first n numbers gets its formula" },
+  { "id": "05", "topic": "What a dot product tells you about two vectors" },
+  { "id": "06", "topic": "What pi is" },
+  { "id": "07", "topic": "How percentages work" },
+  { "id": "08", "topic": "What a for loop does in Python" },
+  { "id": "09", "topic": "How recursion works, using a factorial" },
+  { "id": "10", "topic": "How a hash table finds things quickly" },
+  { "id": "11", "topic": "Why ships float" },
+  { "id": "12", "topic": "What happens in a solar eclipse" },
+  { "id": "13", "topic": "How a magnet's field looks around it" },
+  { "id": "14", "topic": "How a lens focuses light" },
+  { "id": "15", "topic": "Why ice floats on water" },
+  { "id": "16", "topic": "How DNA stores information" },
+  { "id": "17", "topic": "How a neuron sends a signal" },
+  { "id": "18", "topic": "How interest on a loan works" },
+  { "id": "19", "topic": "What correlation does and doesn't tell you" },
+  { "id": "20", "topic": "How a plant grows from a seed" }
+]
