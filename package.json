@@ -1,0 +1,55 @@
+{
+  "name": "ersa",
+  "version": "0.4.0",
+  "description": "A small plain-language script for animated explainers, with automatic layout and a checker that people and AI can both use",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./node": {
+      "types": "./node/render.d.ts",
+      "default": "./node/render.js"
+    }
+  },
+  "types": "./src/index.d.ts",
+  "bin": {
+    "ersa": "bin/ersa.js"
+  },
+  "files": [
+    "src",
+    "node",
+    "bin",
+    "docs"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test",
+    "docs": "node scripts/docs.js",
+    "single": "node scripts/single.js"
+  },
+  "keywords": [
+    "animation",
+    "explainer",
+    "video",
+    "education",
+    "math",
+    "canvas",
+    "ai",
+    "manim-alternative"
+  ],
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^0.1.100"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CharfeddineMohamedAli/Ersa.git"
+  },
+  "bugs": "https://github.com/CharfeddineMohamedAli/Ersa/issues",
+  "homepage": "https://github.com/CharfeddineMohamedAli/Ersa#readme"
+}

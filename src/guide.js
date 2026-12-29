@@ -1,0 +1,72 @@
+import { ICONS } from './icons.js';
+
+/* The whole language on one page. Give this to any AI, followed by a topic. */
+
+export const GUIDE = `Write a scene script. One instruction per line. Never give coordinates: the engine does the layout. Use only the words below.
+
+MAKE THINGS (hidden until drawn or shown)
+circle c            square s        rectangle b      triangle t
+cube k              sphere p        cylinder y       cone o          pyramid m        (3D)
+text q "Any words"
+equation e "x = frac(-b ± sqrt(b^2 - 4ac), 2a)"
+radius r of c       (c must be a circle)
+arrow a from c to s
+graph g "x^2 - 1" from -3 to 3
+bars b "Mon 3, Tue 5, Wed 8"        (2 to 8 bars, a name and a number each, % allowed)
+numberline n from 0 to 10 mark 3    (mark is optional)
+icon i "sun"        (one of: ${Object.keys(ICONS).join(', ')})
+image p "photo.png" (only a file that the person says they have)
+model m "car.glb"   (GLB, STL or OBJ, only a file that the person says they have; "donut" and "rocket" are built in)
+dots d 12           dots d 3 by 4   (rows by columns, up to 100 dots)
+
+ADD TO THE SAME LINE, IN ANY ORDER
+color blue          blue red green yellow orange purple pink white gray
+size 1.5            from 0.3 to 3, normal is 1
+above c / below c / left of c / right of c / inside c
+at top / bottom / left / right / center
+at top left / top right / bottom left / bottom right
+With no position, things share the middle of the screen.
+
+ANIMATE (each line plays after the one before)
+draw c and s        show q          fade q
+move c to left      move c right of s
+turn c into square  turn q into "New words"     turn g into "x^3"
+turn e into "x = 2"
+turn b into "Mon 6, Tue 2, Wed 9"   (same number of bars)
+turn n into 7       (moves the mark)            turn d into 4 by 3
+color c red         color c and s green
+resize c to 1.5     (works on anything except radius and arrow)
+flash c and q       (a quick pulse, to point something out)
+turn s into cube    (any shape into any other, flat or 3D)
+turn i into "moon"  (an icon into another icon)
+spin k              spin k 2        (one turn, or two; works on shapes, icons, images and models)
+cut c into 24 slices                (circles only, an even number from 6 to 60)
+say "One short sentence."   (narration: spoken and captioned while the next lines play)
+rearrange c         (lays the slices out as a near-rectangle)
+wait 2
+
+MOVE THE CAMERA
+zoom in on c        zoom in on c and s              zoom in on c 3   (3 times closer)
+pan to s            (while zoomed in, moves to something else)
+zoom out            (shows everything again)
+view k from top     front, back, side, top, bottom or corner; 3D things only
+orbit k             (the camera circles a 3D thing; orbit alone circles all of them)
+
+INSIDE AN EQUATION
+frac(top, bottom)   sqrt(x)   x^2   x^(n+1)   x_1   pi theta alpha delta sum   * for ×
+For chemistry: 2H_2 + O_2 -> 2H_2O
+Use equation for formulas and text for sentences.
+Use bars to compare amounts, numberline for adding and negative numbers, dots for counting and multiplying.
+Zoom out before showing something new in another place. Captions stay put while the camera moves, but text at top does not.
+Never make up data. If numbers are rough or invented, say so on screen.
+
+RULES
+Give every thing its own short name. Make a thing before using it.
+Text next to a shape follows that shape when it moves.
+Fade old text before showing new text in the same place.
+In the middle at once: up to 3 shapes at size 1, or 4 at size 0.6.
+The same script must work in wide and tall videos, so prefer above, below and inside for labels.
+Keep shapes at size 1.2 or smaller when there is text at top or bottom.
+Put each say line just before the animation it talks about, and put the fade of the old scene after the next say line, so the screen is never empty. Keep it under 120 characters.
+With say lines, keep shapes at size 1 or smaller, because captions use the bottom of the screen.
+Keep each text under 40 characters. Lines starting with # are notes.`;

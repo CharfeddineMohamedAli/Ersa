@@ -1,0 +1,79 @@
+/* ---- formula reader, no eval ---- */
+/** Turns text such as "x^2 - 1" into a function of x. Throws if it can't be read. */
+export function formula(s) {
+  const t =
+    s
+      .toLowerCase()
+      .replace(/^\s*y\s*=/, '')
+      .match(/\d+\.?\d*|\.\d+|[a-z]+|\S/g) || [];
+  let i = 0;
+  const F = {
+    sin: Math.sin,
+    cos: Math.cos,
+    tan: Math.tan,
+    sqrt: Math.sqrt,
+    abs: Math.abs,
+    exp: Math.exp,
+    ln: Math.log,
+    log: Math.log10,
+  };
+  const sum = () => {
+    let a = mul();
+    while (t[i] === '+' || t[i] === '-') {
+      const o = t[i++],
+        l = a,
+        r = mul();
+      a = o === '+' ? x => l(x) + r(x) : x => l(x) - r(x);
+    }
+    return a;
+  };
+  const mul = () => {
+    let a = neg();
+    while (i < t.length && !'+-)'.includes(t[i])) {
+      const o = t[i];
+      if (o === '*' || o === '/') i++;
+      const l = a,
+        r = neg();
+      a = o === '/' ? x => l(x) / r(x) : x => l(x) * r(x);
+    }
+    return a;
+  };
+  const neg = () => {
+    if (t[i] === '-') {
+      i++;
+      const a = neg();
+      return x => -a(x);
+    }
+    return pow();
+  };
+  const pow = () => {
+    const a = atom();
+    if (t[i] === '^') {
+      i++;
+      const b = neg();
+      return x => Math.pow(a(x), b(x));
+    }
+    return a;
+  };
+  const atom = () => {
+    const k = t[i++];
+    if (k === '(') {
+      const a = sum();
+      if (t[i++] !== ')') throw 0;
+      return a;
+    }
+    if (k === 'x') return x => x;
+    if (k === 'pi' || k === 'π') return () => Math.PI;
+    if (k === 'e') return () => Math.E;
+    if (F[k]) {
+      if (t[i] !== '(') throw 0;
+      const a = atom();
+      return x => F[k](a(x));
+    }
+    if (k !== undefined && !isNaN(k)) return () => +k;
+    throw 0;
+  };
+  const f = sum();
+  if (i < t.length) throw 0;
+  return f;
+}

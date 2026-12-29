@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ersa player</title>
+  <canvas id="stage" style="display: block; width: 100%; max-width: 800px"></canvas>
+  <button id="toggle">Play or pause</button>
+  <script type="module">
+    import { createPlayer } from '../src/index.js';
+
+    const player = createPlayer(document.getElementById('stage'), {
+      autoplay: true,
+      script: `
+        circle c, color blue
+        text t "Hello" inside c
+        draw c
+        show t
+        turn c into square
+        flash t
+      `,
+    });
+    document.getElementById('toggle').onclick = () => (player.playing ? player.pause() : player.play());
+  </script>
+</html>

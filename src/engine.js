@@ -1,0 +1,1587 @@
+import { formula } from './formula.js';
+import { ICONS } from './icons.js';
+import { BUILT_IN_MODELS, builtInModel, paintModel } from './models.js';
+import { drawSolid, SOLIDS } from './solids.js';
+import { CORNER, VIEWS } from './space.js';
+import { COL, FORMATS, RESERVED, SHAPES, TYPES, VERBS } from './words.js';
+
+/**
+ * The engine reads a script, lays out every scene, checks it and draws it.
+ *
+ * compile(script) returns a "film": { steps, cues, total, probs }.
+ *   Each step holds the scene before (a) and after (b); render() blends between them,
+ *   so any moment can be drawn directly, in any order.
+ * setImages({ name: picture }) gives the pictures that image lines can use. Until it is called,
+ *   any name is accepted and drawn as an empty frame, so scripts can be checked without the files.
+ * setModels({ name: model }) does the same for 3D models, which come from readModel().
+ * render(film, time, { width, hold }) draws one moment.
+ *   width sets the canvas width in pixels. hold keeps one caption on screen.
+ */
+export function createEngine(canvas, options = {}) {
+  const g = canvas.getContext('2d');
+  let F = FORMATS.wide,
+    W = F.w,
+    H = F.h,
+    K = 1,
+    captions = options.captions ?? true;
+
+  function setFormat(name) {
+    if (!Object.hasOwn(FORMATS, name)) throw new Error(`Unknown format "${name}". Use ${Object.keys(FORMATS).join(', ')}.`);
+    F = FORMATS[name];
+    W = F.w;
+    H = F.h;
+  }
+  function setCaptions(on) {
+    captions = !!on;
+  }
+  /* names are matched without case, because phones like to change it */
+  let pictures = null;
+  function setImages(images) {
+    pictures = images && new Map(Object.entries(images).map(([name, picture]) => [name.toLowerCase(), picture]));
+  }
+  let models = null;
+  function setModels(files) {
+    models = files && new Map(Object.entries(files).map(([name, model]) => [name.toLowerCase(), model]));
+  }
+  if (options.models) setModels(options.models);
+  const makeCanvas =
+    options.createCanvas ??
+    ((w, h) =>
+      globalThis.document ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : new OffscreenCanvas(w, h));
+  const Path = options.Path2D ?? globalThis.Path2D;
+  const icons = new Map();
+  if (options.images) setImages(options.images);
+  if (options.format) setFormat(options.format);
+
+  /* ---- small helpers ---- */
+  const lerp = (a, b, p) => a + (b - a) * p,
+    ease = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const dist = (a, b) => {
+    let d = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) {
+      let q = [i];
+      for (let j = 1; j <= b.length; j++) q[j] = Math.min(d[j] + 1, q[j - 1] + 1, d[j - 1] + (a[i - 1] !== b[j - 1]));
+      d = q;
+    }
+    return d[b.length];
+  };
+  const near = (w, list) => {
+    const s = [...list].map(x => [dist(w, x), x]).sort((a, b) => a[0] - b[0])[0];
+    return s && s[0] <= 2 ? ` Did you mean "${s[1]}"?` : '';
+  };
+  const pretty = s => s.replace(/\^(\d)/g, (_, d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+  const font = s => `600 ${s}px Archivo, Helvetica, Arial, "Liberation Sans", sans-serif`;
+
+  /* ---- equation typesetting: every piece has a width, a height above and a depth below the line ---- */
+  const GREEK = {
+      pi: 'π',
+      theta: 'θ',
+      alpha: 'α',
+      beta: 'β',
+      gamma: 'γ',
+      delta: 'δ',
+      Delta: 'Δ',
+      lambda: 'λ',
+      mu: 'μ',
+      sigma: 'σ',
+      omega: 'ω',
+      phi: 'φ',
+      rho: 'ρ',
+      sum: 'Σ',
+      infinity: '∞',
+    },
+    UP = ['sin', 'cos', 'tan', 'log', 'ln', 'or', 'and', 'if', 'lim', 'max', 'min'];
+  function equation(src, size) {
+    src = src.replace(/->/g, '→');
+    const chem = src.includes('→');
+    let i = 0;
+    const glyph = (t, s, it, pad = 0) => {
+      it = it && !chem;
+      const f = `${it ? 'italic ' : ''}${s}px "STIX Two Text", "Times New Roman", Georgia, "Liberation Serif", serif`;
+      g.font = f;
+      return {
+        w: g.measureText(t).width + pad * 2,
+        up: s * 0.72,
+        dn: s * 0.22,
+        d: (x, y) => {
+          g.font = f;
+          g.fillText(t, x + pad, y);
+        },
+      };
+    };
+    const row = a => ({
+      w: a.reduce((q, b) => q + b.w, 0),
+      up: Math.max(0, ...a.map(b => b.up)),
+      dn: Math.max(0, ...a.map(b => b.dn)),
+      d: (x, y) =>
+        a.forEach(b => {
+          b.d(x, y);
+          x += b.w;
+        }),
+    });
+    const line = (s, ...p) => {
+      g.lineWidth = Math.max(2, s * 0.055);
+      g.beginPath();
+      p.forEach((q, k) => (k ? g.lineTo(...q) : g.moveTo(...q)));
+      g.stroke();
+    };
+    const need = c => {
+      while (src[i] === ' ') i++;
+      if (src[i] !== c) throw new Error(`The equation is missing "${c}".`);
+      i++;
+    };
+    const frac = (a, b, s) => {
+      const w = Math.max(a.w, b.w) + s * 0.3,
+        m = s * 0.27,
+        k = s * 0.16;
+      return {
+        w: w + s * 0.16,
+        up: m + k + a.dn + a.up,
+        dn: b.up + b.dn + k - m,
+        d: (x, y) => {
+          x += s * 0.08;
+          line(s, [x, y - m], [x + w, y - m]);
+          a.d(x + (w - a.w) / 2, y - m - k - a.dn);
+          b.d(x + (w - b.w) / 2, y - m + k + b.up);
+        },
+      };
+    };
+    const root = (a, s) => ({
+      w: a.w + s * 0.72,
+      up: a.up + s * 0.2,
+      dn: a.dn,
+      d: (x, y) => {
+        const t = y - a.up - s * 0.13;
+        line(
+          s,
+          [x + s * 0.05, y - s * 0.25],
+          [x + s * 0.18, y - s * 0.32],
+          [x + s * 0.34, y + a.dn],
+          [x + s * 0.55, t],
+          [x + a.w + s * 0.66, t],
+        );
+        a.d(x + s * 0.6, y);
+      },
+    });
+    const paren = (a, s) => {
+      if (a.up < s * 1.05 && a.dn < s * 0.5) return row([glyph('(', s), a, glyph(')', s)]);
+      const c = (x, y, k) => {
+        g.lineWidth = s * 0.055;
+        g.beginPath();
+        g.moveTo(x + k * s * 0.12, y - a.up);
+        g.quadraticCurveTo(x - k * s * 0.16, y + (a.dn - a.up) / 2, x + k * s * 0.12, y + a.dn);
+        g.stroke();
+      };
+      return {
+        w: a.w + s * 0.6,
+        up: a.up,
+        dn: a.dn,
+        d: (x, y) => {
+          c(x + s * 0.12, y, 1);
+          a.d(x + s * 0.3, y);
+          c(x + a.w + s * 0.48, y, -1);
+        },
+      };
+    };
+    const small = s => {
+      while (src[i] === ' ') i++;
+      if (src[i] === '(') {
+        i++;
+        const a = seq(s, ')');
+        need(')');
+        return a;
+      }
+      const m = src.slice(i).match(/^-?(\d+(\.\d+)?|[A-Za-z]+)/);
+      if (m) {
+        const w = GREEK[m[0]] ? m[0] : /[A-Za-z]/.test(m[0]) ? m[0].match(/^-?[A-Za-z]/)[0] : m[0];
+        i += w.length;
+        return glyph((GREEK[w] || w).replace('-', '−'), s, /[A-Za-z]/.test(w));
+      }
+      if (i >= src.length) throw new Error('The equation ends too early.');
+      return glyph(src[i++], s);
+    };
+    function seq(s, stop) {
+      const out = [];
+      let op = true;
+      while (i < src.length && !stop.includes(src[i])) {
+        const c = src[i];
+        let b;
+        if (c === ' ') {
+          i++;
+          continue;
+        }
+        if (c === ')') throw new Error('The equation has an extra ")".');
+        if (c === '^' || c === '_') {
+          const last = out.pop() || glyph('', s);
+          let hi = null,
+            lo = null;
+          while (src[i] === '^' || src[i] === '_') {
+            const k = src[i++];
+            if (k === '^') hi = small(s * 0.64);
+            else lo = small(s * 0.64);
+          }
+          const rise = Math.max(s * 0.38, last.up - s * 0.34),
+            drop = Math.max(s * 0.2, last.dn);
+          out.push({
+            w: last.w + Math.max(hi ? hi.w : 0, lo ? lo.w : 0) + s * 0.05,
+            up: Math.max(last.up, hi ? rise + hi.up : 0),
+            dn: Math.max(last.dn, lo ? drop + lo.dn : 0),
+            d: (x, y) => {
+              last.d(x, y);
+              hi && hi.d(x + last.w + s * 0.04, y - rise);
+              lo && lo.d(x + last.w, y + drop);
+            },
+          });
+          op = false;
+          continue;
+        }
+        if (c === '(') {
+          i++;
+          b = paren(seq(s, ')'), s);
+          need(')');
+          op = false;
+        } else if (/[A-Za-z]/.test(c)) {
+          const w = src.slice(i).match(/^[A-Za-z]+/)[0];
+          i += w.length;
+          const call = src[i] === '(';
+          if (w === 'frac' && call) {
+            i++;
+            const a = seq(s * 0.9, ',');
+            need(',');
+            const d = seq(s * 0.9, ')');
+            need(')');
+            b = frac(a, d, s);
+          } else if (w === 'sqrt' && call) {
+            i++;
+            const a = seq(s, ')');
+            need(')');
+            b = root(a, s);
+          } else if (GREEK[w]) b = glyph(GREEK[w], s);
+          else if (UP.includes(w)) b = glyph(w, s, false, ['or', 'and', 'if'].includes(w) ? s * 0.28 : s * 0.08);
+          else if (w.length > 3) b = glyph(w, s, false, s * 0.1);
+          else {
+            for (const q of w.slice(0, -1)) out.push(glyph(q, s, true));
+            b = glyph(w.slice(-1), s, true);
+          }
+          op = false;
+        } else if (/[\d.]/.test(c)) {
+          const n = src.slice(i).match(/^[\d.]+/)[0];
+          i += n.length;
+          b = glyph(n, s);
+          op = false;
+        } else if ('+-−*×·÷=<>≈≤≥≠±→'.includes(c)) {
+          i++;
+          b = glyph({ '-': '−', '*': '×' }[c] || c, s, false, op && c !== '=' ? s * 0.02 : s * 0.2);
+          op = true;
+        } else {
+          i++;
+          b = glyph(c, s, false, c === ',' ? s * 0.06 : 0);
+          op = c === ',' || c === '/';
+        }
+        out.push(b);
+      }
+      if (!out.length) throw new Error('Part of the equation is empty.');
+      return row(out);
+    }
+    const a = seq(size, '');
+    return a;
+  }
+
+  function sample(o, s) {
+    const f = formula(s),
+      n = 160,
+      ys = [];
+    for (let i = 0; i <= n; i++) {
+      const y = f(lerp(o.x0, o.x1, i / n));
+      ys.push(isFinite(y) ? Math.max(-50, Math.min(50, y)) : NaN);
+    }
+    const ok = ys.filter(y => !isNaN(y));
+    if (!ok.length) throw 0;
+    o.ys = ys;
+    o.y0 = Math.min(0, ...ok);
+    o.y1 = Math.max(0, ...ok);
+    if (o.y1 - o.y0 < 0.01) o.y1 = o.y0 + 1;
+  }
+
+  /* ---- bars, number lines and dots ---- */
+  const places = v => (String(v).split('.')[1] || '').length,
+    num = (v, d) => (Math.abs(v) < 1e-9 ? 0 : v).toFixed(d).replace('-', '−');
+  function setBars(o, text) {
+    const L = text.split(',').map(q => q.trim().match(/^(.*\S)\s+(-?\d+(?:\.\d+)?)(%?)$/));
+    if (L.some(m => !m)) throw new Error('Write each bar as a name and a number, like: "Mon 3, Tue 5"');
+    if (L.length < 2 || L.length > 8) throw new Error('Use 2 to 8 bars.');
+    if (L.some(m => +m[2] < 0)) throw new Error("Bars can't show numbers below zero.");
+    if (o.vals && o.vals.length !== L.length) throw new Error(`Keep the same number of bars (${o.vals.length}).`);
+    o.names = L.map(m => m[1]);
+    o.vals = L.map(m => +m[2]);
+    o.unit = L.map(m => m[3]);
+    o.dec = Math.max(...L.map(m => places(m[2])));
+  }
+  function setDots(o, T, i) {
+    const a = +T[i++];
+    let rows, cols;
+    if (T[i] === 'by') {
+      rows = a;
+      cols = +T[i + 1];
+      i += 2;
+    } else {
+      cols = Math.min(a, Math.ceil(Math.sqrt(a * 1.6)));
+      rows = Math.ceil(a / cols);
+    }
+    const n = T[i - 2] === 'by' ? rows * cols : a;
+    if (!(
+      Number.isInteger(rows) &&
+      Number.isInteger(cols) &&
+      Number.isInteger(n) &&
+      n >= 1 &&
+      n <= 100 &&
+      rows <= 20 &&
+      cols <= 20
+    ))
+      throw new Error('Use 1 to 100 dots, like: 12 or 3 by 4');
+    o.rows = rows;
+    o.cols = cols;
+    o.count = n;
+    return i;
+  }
+  function setMark(o, v) {
+    if (!(v >= o.x0 && v <= o.x1)) throw new Error(`The mark must be a number from ${o.x0} to ${o.x1}.`);
+    o.mark = v;
+    o.dec = places(v);
+  }
+  function setPicture(o, name) {
+    const picture = pictures?.get(name.toLowerCase());
+    if (pictures && !picture)
+      throw new Error(
+        `There is no image called "${name}".${near(name.toLowerCase(), pictures.keys()) || ' Add the file first.'}`,
+      );
+    o.name = name;
+    o.picture = picture;
+    o.ratio = picture ? (picture.naturalWidth || picture.width) / (picture.naturalHeight || picture.height) || 1 : 4 / 3;
+  }
+  function setModel(o, name) {
+    const key = name.toLowerCase(),
+      ready = BUILT_IN_MODELS.includes(key);
+    if (!ready && !/\.(glb|stl|obj)$/.test(key))
+      throw new Error(
+        `"${name}" isn't a 3D model. Use a GLB, STL or OBJ file, or one of: ${BUILT_IN_MODELS.join(', ')}.${near(key, BUILT_IN_MODELS)}`,
+      );
+    if (!ready && models && !models.has(key))
+      throw new Error(`There is no 3D model called "${name}".${near(key, models.keys()) || ' Add the file first.'}`);
+    o.name = name;
+    o.model = ready ? key : models?.get(key);
+  }
+  function setIcon(o, name) {
+    const key = name.trim().toLowerCase();
+    if (!Object.hasOwn(ICONS, key))
+      throw new Error(
+        `There is no icon called "${name}".${near(key, Object.keys(ICONS)) || ` Use ${Object.keys(ICONS).join(', ')}.`}`,
+      );
+    o.name = key;
+  }
+  const base = o =>
+    ({
+      image: o.ratio >= 1 ? [520, 520 / o.ratio] : [440 * o.ratio, 440],
+      icon: [260, 260],
+      model: [420, 420],
+      graph: [640, 420],
+      bars: [680, 440],
+      numberline: [960, 170],
+      rectangle: [576, 360],
+      dots: [o.cols * 64, o.rows * 64],
+    })[o.type] || [360, 360];
+  function setSize(o) {
+    const [w, h] = base(o),
+      z = Math.min(o.size * K, (W - 100) / w);
+    o.w = w * z;
+    o.h = h * z;
+  }
+  const fitText = (t, x, y, size, max) => {
+    g.font = font(size);
+    const w = g.measureText(t).width;
+    if (w > max) g.font = font((size * max) / w);
+    g.fillText(t, x, y);
+  };
+  function drawIcon(name, size, al, col, part) {
+    if (!icons.has(name))
+      icons.set(name, { area: ICONS[name].area.map(d => new Path(d)), line: ICONS[name].line.map(d => new Path(d)) });
+    const { area, line } = icons.get(name);
+    g.save();
+    g.scale(size / 100, size / 100);
+    g.translate(-50, -50);
+    g.fillStyle = g.strokeStyle = col;
+    g.globalAlpha = al * 0.22 * Math.max(0, part * 2 - 1);
+    for (const p of area) g.fill(p);
+    g.globalAlpha = al;
+    g.lineWidth = Math.max(3, 600 / size);
+    if (part < 1) g.setLineDash([400 * part, 400]);
+    if (part > 0.01) for (const p of [...area, ...line]) g.stroke(p);
+    g.restore();
+  }
+  /* a model is painted into its own small canvas, and painted again only when something about it changes */
+  const paintings = new Map();
+  function drawModel(q, size, yaw, tilt, rgb, al, part, scale, most) {
+    if (!q.model) return drawPicture({ name: q.name }, size, size, al);
+    const side = Math.max(16, Math.min(most, Math.round((size * 1.1 * scale * 2) / 8) * 8)),
+      key = [q.name, side, yaw.toFixed(4), tilt.toFixed(4), rgb].join();
+    let kept = paintings.get(q.id);
+    if (kept?.key !== key || kept.model !== q.model) {
+      const mesh = typeof q.model === 'string' ? builtInModel(q.model) : q.model;
+      if (kept?.canvas.width !== side) kept = { canvas: makeCanvas(side, side) };
+      const c = kept.canvas.getContext('2d'),
+        image = c.createImageData(side, side);
+      image.data.set(paintModel(mesh, side, yaw, tilt, rgb));
+      c.putImageData(image, 0, 0);
+      paintings.set(q.id, Object.assign(kept, { key, model: q.model }));
+    }
+    const s = size * 1.1;
+    g.save();
+    /* drawing a model reveals it from the ground up */
+    if (part < 1) {
+      g.beginPath();
+      g.rect(-s / 2, s / 2 - s * part, s, s * part);
+      g.clip();
+    }
+    g.globalAlpha = al;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(kept.canvas, -s / 2, -s / 2, s, s);
+    g.restore();
+  }
+  function drawPicture(q, w, h, al) {
+    g.save();
+    g.globalAlpha = al;
+    if (q.picture) g.drawImage(q.picture, -w / 2, -h / 2, w, h);
+    else {
+      g.strokeStyle = g.fillStyle = '#8a8a8a';
+      g.lineWidth = 4;
+      g.strokeRect(-w / 2, -h / 2, w, h);
+      fitText(q.name, 0, 0, 36, w * 0.9);
+    }
+    g.restore();
+  }
+  function drawBars(o, a, b, p, part, al, col) {
+    const v = b.vals.map((x, i) => lerp(a.vals[i], x, p)),
+      max = lerp(Math.max(...a.vals), Math.max(...b.vals), p) || 1,
+      n = v.length,
+      slot = o.w / n,
+      fs = Math.max(30, o.h * 0.085),
+      foot = fs * 1.5,
+      room = o.h - foot - fs * 1.4,
+      y0 = o.h / 2 - foot;
+    g.strokeStyle = '#8a8a8a';
+    g.lineWidth = 3;
+    stroke(
+      [
+        [-o.w / 2, y0],
+        [o.w / 2, y0],
+      ],
+      1,
+    );
+    v.forEach((x, i) => {
+      const grow = Math.max(0, Math.min(1, part * (1 + n * 0.15) - i * 0.15)),
+        h = (x / max) * room * grow,
+        cx = -o.w / 2 + slot * (i + 0.5);
+      g.fillStyle = col;
+      g.fillRect(cx - slot * 0.34, y0 - h, slot * 0.68, h);
+      g.fillStyle = '#fff';
+      fitText(num(x * grow, Math.max(a.dec, b.dec)) + b.unit[i], cx, y0 - h - fs * 0.65, fs, slot * 0.95);
+      if (a.names[i] !== b.names[i]) {
+        g.globalAlpha = al * Math.max(0, 1 - p * 2);
+        fitText(a.names[i], cx, y0 + fs * 0.85, fs, slot * 0.92);
+        g.globalAlpha = al * Math.max(0, p * 2 - 1);
+      }
+      fitText(b.names[i], cx, y0 + fs * 0.85, fs, slot * 0.92);
+      g.globalAlpha = al;
+    });
+  }
+  function drawNumbers(o, a, b, p, part, al, col) {
+    const span = b.x1 - b.x0,
+      mag = Math.pow(10, Math.floor(Math.log10(span / 10))),
+      step = [1, 2, 5, 10].map(m => m * mag).find(m => span / m <= 12.01),
+      fs = Math.max(36, o.h * 0.2),
+      half = o.w / 2 - 30,
+      X = v => -half + ((v - b.x0) / span) * half * 2,
+      y = o.h * 0.08,
+      d = Math.max(0, -Math.floor(Math.log10(step) + 1e-9)),
+      end = lerp(-half, half, part);
+    g.strokeStyle = g.fillStyle = '#c4c4c4';
+    g.lineWidth = 5;
+    stroke(
+      [
+        [-half, y],
+        [end, y],
+      ],
+      1,
+    );
+    for (let k = Math.ceil(b.x0 / step - 1e-9); k * step <= b.x1 + 1e-9; k++) {
+      const x = X(k * step);
+      if (x > end + 1) break;
+      stroke(
+        [
+          [x, y - 12],
+          [x, y + 12],
+        ],
+        1,
+      );
+      fitText(num(k * step, d), x, y + o.h * 0.3, fs, ((half * 2 * step) / span) * 0.9);
+    }
+    if (b.mark !== undefined && part > 0.98) {
+      const v = lerp(a.mark ?? b.mark, b.mark, p),
+        x = X(v);
+      g.fillStyle = col;
+      g.beginPath();
+      g.arc(x, y, 17, 0, 7);
+      g.fill();
+      fitText(num(v, Math.max(a.dec || 0, b.dec || 0)), x, y - o.h * 0.33, fs * 1.2, 200);
+    }
+  }
+  function drawDots(o, a, b, p, part, al, col) {
+    const at = (q, i) => {
+      const c = q.w / q.cols;
+      return [((i % q.cols) - (q.cols - 1) / 2) * c, (Math.floor(i / q.cols) - (q.rows - 1) / 2) * c, c * 0.34];
+    };
+    g.fillStyle = col;
+    for (let i = 0, n = Math.max(a.count, b.count); i < n; i++) {
+      const A = at(i < a.count ? a : b, i),
+        B = at(i < b.count ? b : a, i),
+        k = i >= a.count ? p : i >= b.count ? 1 - p : 1;
+      const pop = part < 1 ? Math.max(0, Math.min(1, (part * (n + 4)) / 4 - i / 4)) : 1;
+      g.globalAlpha = al * k;
+      g.beginPath();
+      g.arc(lerp(A[0], B[0], p), lerp(A[1], B[1], p), lerp(A[2], B[2], p) * pop, 0, 7);
+      g.fill();
+    }
+  }
+
+  /* ---- layout: decides where everything goes ---- */
+  let CAPS = false;
+  const MID = () => (CAPS ? F.capMid : F.mid),
+    FLOOR = () => (CAPS ? F.capFloor : F.floor),
+    EDGE = () => (CAPS ? F.capFloor + 20 : H);
+  const isLine = o => o.type === 'radius' || o.type === 'arrow';
+  const box = o => [o.x - o.w / 2, o.y - o.h / 2, o.x + o.w / 2, o.y + o.h / 2];
+  const inBox = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[2] <= b[2] + 1 && a[3] <= b[3] + 1;
+  function clash(a, b) {
+    if (isLine(a) || isLine(b)) return false;
+    const p = box(a),
+      q = box(b);
+    if (p[0] >= q[2] - 4 || q[0] >= p[2] - 4 || p[1] >= q[3] - 4 || q[1] >= p[3] - 4) return false;
+    if (a.type === 'text' && b.type === 'text') return true;
+    if ((a.rel?.k === 'inside' && a.rel.ref === b.id) || (b.rel?.k === 'inside' && b.rel.ref === a.id))
+      return !(inBox(p, q) || inBox(q, p));
+    const radial = (t, s) => t.type === 'text' && s.type === 'circle' && t.rel?.on === s.id && inBox(box(t), box(s));
+    return !(radial(a, b) || radial(b, a));
+  }
+  function layout(st) {
+    const all = [...st.values()],
+      vis = o => o.alpha > 0;
+    for (const o of all) {
+      if (o.type === 'text') {
+        let s = 64 * o.size;
+        const max = W - 120;
+        if (o.math) {
+          s = 84 * o.size;
+          let e = equation(o.text, s);
+          if (e.w > max) {
+            s *= max / e.w;
+            e = equation(o.text, s);
+          }
+          o.fs = s;
+          o.w = e.w;
+          o.h = e.up + e.dn + 8;
+        } else {
+          g.font = font(s);
+          const wide = t => g.measureText(t).width;
+          let L = [o.text];
+          if (wide(o.text) > max) {
+            const words = o.text.split(/\s+/),
+              n = Math.min(3, words.length, Math.ceil(wide(o.text) / max)),
+              aim = (wide(o.text) / n) * 1.08;
+            L = [''];
+            for (const q of words) {
+              const t = (L.at(-1) + ' ' + q).trim();
+              if (L.length < n && wide(t) > aim && L.at(-1)) L.push(q);
+              else L[L.length - 1] = t;
+            }
+          }
+          let w = Math.max(...L.map(wide));
+          if (w > max) {
+            s *= max / w;
+            w = max;
+          }
+          o.lines = L;
+          o.fs = s;
+          o.w = w;
+          o.h = s * 1.15 * L.length;
+        }
+      }
+      if (o.rel?.ref && st.get(o.rel.ref)?.type === 'radius') o.rel.on = st.get(o.rel.ref).of;
+    }
+    /* free things share the middle: side by side, or stacked when the stage is tall */
+    const tall = H > W,
+      ax = tall ? ['above', 'below', 'h', 18] : ['left', 'right', 'w', 24],
+      free = all.filter(o => !o.rel && !isLine(o) && vis(o));
+    const reach = (o, side) => {
+      let m = o[ax[2]] / 2;
+      for (const c of all)
+        if (vis(c) && c.rel?.ref === o.id && c.rel.k !== 'inside') {
+          if (c.rel.k === side) m = Math.max(m, o[ax[2]] / 2 + ax[3] + c[ax[2]]);
+          else if (!ax.includes(c.rel.k)) m = Math.max(m, c[ax[2]] / 2);
+        }
+      return m;
+    };
+    const ex = free.map(o => [reach(o, ax[0]), reach(o, ax[1])]),
+      used = ex.reduce((s, e) => s + e[0] + e[1], 0),
+      room = (tall ? FLOOR() - F.top - 120 : W - 120) - used;
+    const gap = Math.max(
+      all.some(o => o.type === 'arrow' && vis(o)) ? 110 : 50,
+      Math.min(170, room / Math.max(1, free.length - 1)),
+    );
+    let at = (tall ? MID() : W / 2) - (used + gap * (free.length - 1)) / 2;
+    if (free.length === 1) at = (tall ? MID() : W / 2) - ex[0][0];
+    const done = new Set(),
+      put = [];
+    free.forEach((o, i) => {
+      const c = at + ex[i][0];
+      o.x = tall ? W / 2 : c;
+      o.y = tall ? c : MID();
+      at += ex[i][0] + ex[i][1] + gap;
+      done.add(o.id);
+      put.push(o);
+    });
+    const place = o => {
+      if (done.has(o.id)) return;
+      done.add(o.id);
+      const r = o.rel;
+      if (o.type === 'radius') {
+        const c = st.get(o.of);
+        place(c);
+        Object.assign(o, { x: c.x + c.w / 4, y: c.y, w: c.w / 2, h: 8 });
+        return;
+      }
+      if (o.type === 'arrow') {
+        const a = st.get(o.from),
+          b = st.get(o.to);
+        place(a);
+        place(b);
+        /* a steep arrow starts and stops outside the labels in its way */
+        const label = (q, side) =>
+          all.reduce(
+            (m, c) => (vis(c) && c.rel?.ref === q.id && c.rel.k === side ? Math.max(m, c.h + (side === 'below' ? 24 : 18)) : m),
+            0,
+          );
+        const down = b.y > a.y;
+        o.pad = [label(a, down ? 'below' : 'above'), label(b, down ? 'above' : 'below')];
+        const e = ends(a, b, o.pad);
+        Object.assign(o, {
+          x: (e[0] + e[2]) / 2,
+          y: (e[1] + e[3]) / 2,
+          w: Math.abs(e[2] - e[0]) + 8,
+          h: Math.abs(e[3] - e[1]) + 8,
+        });
+        return;
+      }
+      let dx = 0,
+        dy = 0;
+      if (!r) {
+        o.x = W / 2;
+        o.y = MID();
+      } else if (r.ref) {
+        const b = st.get(r.ref);
+        place(b);
+        let k = r.k;
+        if (b.type === 'arrow' && b.h > b.w && (k === 'above' || k === 'below')) k = 'right';
+        const go = () => {
+          o.x = b.x;
+          o.y = b.y;
+          dx = dy = 0;
+          if (k === 'above') {
+            o.y -= b.h / 2 + 18 + o.h / 2;
+            dy = -1;
+          }
+          if (k === 'below') {
+            o.y += b.h / 2 + 24 + o.h / 2;
+            dy = 1;
+          }
+          if (k === 'left') {
+            o.x -= b.w / 2 + 28 + o.w / 2;
+            dx = -1;
+          }
+          if (k === 'right') {
+            o.x += b.w / 2 + 28 + o.w / 2;
+            dx = 1;
+          }
+        };
+        go();
+        if (dx && (o.x - o.w / 2 < 15 || o.x + o.w / 2 > W - 15)) {
+          k = k === 'left' ? 'above' : 'below';
+          go();
+        }
+        if (dy && o.w < W - 40) o.x = Math.max(20 + o.w / 2, Math.min(W - 20 - o.w / 2, o.x));
+      } else {
+        const p = r.at;
+        o.x = W / 2;
+        o.y = MID();
+        const corner = / /.test(p);
+        if (p.includes('left')) o.x = corner ? 60 + o.w / 2 : Math.max(W / 4, 60 + o.w / 2);
+        if (p.includes('right')) o.x = corner ? W - 60 - o.w / 2 : Math.min(W * 0.75, W - 60 - o.w / 2);
+        if (p.includes('top')) {
+          o.y = F.top + o.h / 2;
+          dy = 1;
+        }
+        if (p.includes('bottom')) {
+          o.y = FLOOR() - o.h / 2;
+          dy = -1;
+        }
+      }
+      if (vis(o)) {
+        if (dx || dy) {
+          const sx = o.x,
+            sy = o.y;
+          let k = 0;
+          const far = r.at ? (/ /.test(r.at) ? 13 : 6) : st.get(r.ref).type === 'arrow' ? 3 : 30;
+          while (k++ < far && put.some(q => clash(o, q))) {
+            o.x += dx * 16;
+            o.y += dy * 16;
+          }
+          if (k > 1) {
+            o.x += dx * 12;
+            o.y += dy * 12;
+          }
+          const b = box(o);
+          if (put.some(q => clash(o, q)) || b[0] < 0 || b[1] < 0 || b[2] > W || b[3] > EDGE()) {
+            o.x = sx;
+            o.y = sy;
+          }
+        }
+        put.push(o);
+      }
+    };
+    all.forEach(place);
+  }
+  const is3D = o => SOLIDS.includes(o.type) || o.type === 'model';
+  /* where the camera is: the point in the middle of the picture, and how much larger things look */
+  function view(st, cam) {
+    const things = (cam?.ids ?? []).map(id => st.get(id)).filter(Boolean);
+    if (!things.length) return { x: W / 2, y: MID(), z: 1 };
+    const all = things.map(box),
+      [x0, y0] = [0, 1].map(k => Math.min(...all.map(q => q[k]))),
+      [x1, y1] = [2, 3].map(k => Math.max(...all.map(q => q[k]))),
+      room = 2 * Math.min(MID() - 20, (CAPS ? F.capFloor : H - 20) - MID());
+    const z = cam.z ?? Math.max(1.15, Math.min(8, (W * 0.78) / (x1 - x0), (room * 0.82) / (y1 - y0)));
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z };
+  }
+  /* zooms toward one fixed point, so the picture never drifts on the way */
+  function between(a, b, p) {
+    const z = a.z * Math.pow(b.z / a.z, p);
+    if (Math.abs(b.z / a.z - 1) < 0.001) return { x: lerp(a.x, b.x, p), y: lerp(a.y, b.y, p), z };
+    const at = k => {
+      const still = (b[k] * b.z - a[k] * a.z) / (b.z - a.z);
+      return still + ((a[k] - still) * a.z) / z;
+    };
+    return { x: at('x'), y: at('y'), z };
+  }
+  function ends(a, b, pad = [0, 0]) {
+    const cut = (o, dx, dy, extra) => {
+      const l = Math.hypot(dx, dy) || 1,
+        u = dx / l,
+        v = dy / l,
+        r =
+          (o.type === 'circle' || o.type === 'sphere') && !o.n
+            ? o.w / 2
+            : Math.min(o.w / 2 / Math.max(Math.abs(u), 1e-6), o.h / 2 / Math.max(Math.abs(v), 1e-6));
+      const far = r + 16 + (Math.abs(dy) > Math.abs(dx) * 1.5 ? extra : 0);
+      return [o.x + u * far, o.y + v * far];
+    };
+    return [...cut(a, b.x - a.x, b.y - a.y, pad[0]), ...cut(b, a.x - b.x, a.y - b.y, pad[1])];
+  }
+
+  const CAP = () => {
+    g.font = '500 50px Archivo, Helvetica, Arial, "Liberation Sans", sans-serif';
+  };
+  function wrap(text) {
+    CAP();
+    const out = [''];
+    for (const w of text.split(/\s+/)) {
+      const q = (out.at(-1) + ' ' + w).trim();
+      if (g.measureText(q).width <= W - 160) out[out.length - 1] = q;
+      else out.push(w);
+    }
+    return out;
+  }
+  function caption(text) {
+    const L = wrap(text);
+    CAP();
+    g.globalAlpha = 1;
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    L.forEach((q, i) => g.fillText(q, W / 2, F.capY + (i - (L.length - 1) / 2) * 56));
+  }
+
+  /* ---- read the script, build the timeline, check it ---- */
+  /* try full size first, and shrink the shapes only if that solves layout problems */
+  function compile(src) {
+    let best = null;
+    for (K of [1, 0.85, 0.7, 0.55, 0.42]) {
+      const f = attempt(src);
+      if (!best || f.probs.length < best.probs.length) best = f;
+      if (!f.layout) break;
+    }
+    return best;
+  }
+  function attempt(src) {
+    const probs = [],
+      seen = new Set(),
+      steps = [],
+      cues = [];
+    /* what the camera follows: null for everything, or { ids, z } */
+    let cam = null;
+    CAPS = captions && /^\s*say\s/im.test(src);
+    let st = new Map(),
+      t = 0;
+    const add = (line, msg) => {
+      const key = line + msg.replace(/ at [\d.]+s/, '');
+      if (!seen.has(key)) {
+        seen.add(key);
+        probs.push({ line, msg });
+      }
+    };
+    const say = o => (o.math ? `equation ${o.id}` : o.type === 'text' ? `text ${o.id}` : `${o.type} ${o.id}`);
+    const clone = () => new Map([...st].map(([k, o]) => [k, { ...o, rel: o.rel && { ...o.rel } }]));
+    src
+      .replace(/[“”„]/g, '"')
+      .split('\n')
+      .forEach((raw, li) => {
+        const L = li + 1,
+          line = raw.trim();
+        if (!line || line[0] === '#') return;
+        const die = m => {
+          throw new Error(m);
+        };
+        try {
+          if ((line.match(/"/g) || []).length % 2) die('A quote mark is missing.');
+          const T = [...line.matchAll(/"([^"]*)"|[^\s,"]+/g)].map(m => (m[1] !== undefined ? { q: m[1] } : m[0].toLowerCase()));
+          let i = 0;
+          const word = what => {
+            const w = T[i++];
+            if (typeof w !== 'string') die(`Expected ${what}.`);
+            return w;
+          };
+          const known = (w, s = st) =>
+            s.get(w) || die(`Nothing is named "${w}" yet.${near(w, s.keys()) || ' Make it on an earlier line.'}`);
+          const position = () => {
+            let w = T[i];
+            if (w === 'to' || w === 'at') {
+              i++;
+              w = T[i];
+            }
+            if (['above', 'below', 'inside'].includes(w)) {
+              i++;
+              return { k: w, ref: known(word('a name')).id };
+            }
+            if ((w === 'left' || w === 'right') && T[i + 1] === 'of') {
+              i += 2;
+              return { k: w, ref: known(word('a name')).id };
+            }
+            if ((w === 'top' || w === 'bottom') && (T[i + 1] === 'left' || T[i + 1] === 'right')) {
+              i += 2;
+              return { at: w + ' ' + T[i - 1] };
+            }
+            if (['top', 'bottom', 'left', 'right', 'center'].includes(w)) {
+              i++;
+              return { at: w };
+            }
+            die('Position not understood. Try "at top" or "above c".');
+          };
+          let v = word('a word');
+          const eq = v === 'equation';
+          if (eq) v = 'text';
+          if (TYPES.includes(v)) {
+            const id = word('a name after ' + v);
+            if (RESERVED.includes(id)) die(`"${id}" is a word of the language. Pick another name.`);
+            if (st.has(id)) die(`The name "${id}" is already used.`);
+            const o = {
+              id,
+              type: v,
+              line: L,
+              size: 1,
+              color: v === 'arrow' ? 'gray' : 'white',
+              alpha: 0,
+              draw: 1,
+              rel: null,
+              n: 0,
+              u: 0,
+              math: eq,
+            };
+            let formulaText = null;
+            if (v === 'radius') {
+              if (word('"of"') !== 'of') die('Write it like: radius r of c');
+              o.of = known(word('a circle name')).id;
+              if (st.get(o.of).type !== 'circle') die('A radius needs a circle.');
+            }
+            if (v === 'arrow') {
+              if (word('"from"') !== 'from') die('Write it like: arrow a from c to s');
+              o.from = known(word('a name')).id;
+              if (word('"to"') !== 'to') die('Write it like: arrow a from c to s');
+              o.to = known(word('a name')).id;
+              if (isLine(st.get(o.from)) || isLine(st.get(o.to))) die('An arrow must join shapes, text or graphs.');
+            }
+            if (v === 'graph') {
+              o.x0 = -5;
+              o.x1 = 5;
+            }
+            if (v === 'numberline') {
+              o.x0 = 0;
+              o.x1 = 10;
+            }
+            if (v === 'dots') i = setDots(o, T, i);
+            if (v === 'model') {
+              const w = T[i++];
+              if (!w?.q?.trim()) die('A model needs a name in quotes, like: model m "car.glb"');
+              setModel(o, w.q.trim());
+            }
+            if (v === 'icon' || v === 'image') {
+              const w = T[i++];
+              if (!w?.q?.trim())
+                die(
+                  v === 'icon'
+                    ? 'An icon needs a name in quotes, like: icon i "sun"'
+                    : 'An image needs a file name in quotes, like: image p "photo.png"',
+                );
+              v === 'icon' ? setIcon(o, w.q) : setPicture(o, w.q.trim());
+            }
+            let mark;
+            while (i < T.length) {
+              const w = T[i];
+              if (w.q !== undefined && v === 'bars') {
+                i++;
+                setBars(o, w.q);
+              } else if (w === 'mark' && v === 'numberline') {
+                i++;
+                mark = +word('a number');
+              } else if (w.q !== undefined && (v === 'text' || v === 'graph')) {
+                i++;
+                if (v === 'text') o.text = eq ? w.q : pretty(w.q);
+                else formulaText = w.q;
+              } else if (w === 'color') {
+                i++;
+                const c = word('a color');
+                if (!COL[c]) die(`No color "${c}".${near(c, Object.keys(COL)) || ' Use ' + Object.keys(COL).join(', ') + '.'}`);
+                o.color = c;
+                o.painted = true;
+              } else if (w === 'size') {
+                i++;
+                const s = +word('a number');
+                if (!(s >= 0.3 && s <= 3)) die('Size must be from 0.3 to 3.');
+                o.size = s;
+              } else if (w === 'from' && (v === 'graph' || v === 'numberline')) {
+                i++;
+                const a = +word('a number');
+                if (word('"to"') !== 'to') die('Write it like: from -3 to 3');
+                const b = +word('a number');
+                if (!(b > a)) die('The range must go from a smaller to a larger number.');
+                o.x0 = a;
+                o.x1 = b;
+              } else if (['at', 'above', 'below', 'left', 'right', 'inside'].includes(w)) {
+                if (isLine(o)) die(`${v === 'arrow' ? 'An arrow' : 'A radius'} is placed by what it joins.`);
+                o.rel = position();
+              } else
+                die(
+                  `"${w.q ?? w}" doesn't fit here.${typeof w === 'string' ? near(w, ['color', 'size', 'mark', 'from', 'above', 'below', 'left', 'right', 'inside', 'at']) : ''}`,
+                );
+            }
+            if (v === 'text' && !o.text) die(eq ? 'An equation needs a formula in quotes.' : 'Text needs words in quotes.');
+            if (eq) equation(o.text, 84);
+            if (v === 'graph') {
+              if (!formulaText) die('A graph needs a formula in quotes, like "x^2".');
+              try {
+                sample(o, formulaText);
+              } catch {
+                die(`Can't read the formula "${formulaText}".`);
+              }
+            }
+            if (v === 'bars' && !o.vals) die('Bars need names and numbers in quotes, like: bars b "Mon 3, Tue 5"');
+            if (mark !== undefined) setMark(o, mark);
+            setSize(o);
+            st.set(id, o);
+            return;
+          }
+          if (!VERBS.includes(v)) die(`Unknown word "${v}".${near(v, [...TYPES, ...VERBS])}`);
+          if (v === 'say') {
+            const w = T[i++],
+              words = w?.q?.trim();
+            if (!words) die('Narration needs words in quotes, like: say "Hello"');
+            if (wrap(words).length > F.capLines) die('This narration is too long for the captions. Split it into two say lines.');
+            const c = cues.at(-1);
+            if (c && c.end > t) t = c.end;
+            cues.push({ t0: t, end: t + Math.max(1.4, words.length / 14 + 0.5), text: words, line: L });
+            if (T[i]) add(L, 'Extra words after the narration are ignored.');
+            return;
+          }
+          layout(st);
+          const a = st,
+            b = clone();
+          let dur = 1,
+            hold = 0.35,
+            flash = null,
+            orbit = null;
+          const camA = view(st, cam);
+          /* the named 3D things, or all that are on screen */
+          const solidsIn = ids => {
+            const list =
+              ids.length && !(ids.length === 1 && ids[0] === 'all')
+                ? ids.map(w => seenObj(w))
+                : [...b.values()].filter(o => o.alpha && is3D(o));
+            if (!list.length) die('There is nothing 3D on screen yet.');
+            const flat = list.find(o => !is3D(o));
+            if (flat) die(`${say(flat)} is flat. This works on 3D shapes and models.`);
+            return list;
+          };
+          const seenObj = id => {
+            const o = known(id, b);
+            if (!o.alpha) die(`${say(o)} isn't on screen yet. Draw or show it first.`);
+            return o;
+          };
+          if (v === 'wait') {
+            dur = T[i] === undefined ? 1 : +T[i++];
+            if (!(dur > 0 && dur <= 60)) die('Wait needs seconds, like: wait 2');
+            hold = 0;
+          } else if (['draw', 'show', 'fade'].includes(v)) {
+            const ids = T.slice(i).filter(w => w !== 'and');
+            i = T.length;
+            if (!ids.length) die(`Say what to ${v}.`);
+            let chars = 0;
+            for (const w of ids) {
+              if (w.q !== undefined) die('Use the name of the text, not its words.');
+              if (v === 'fade') seenObj(w).alpha = 0;
+              else {
+                const o = known(w, b);
+                if (o.alpha) add(L, `${say(o)} is already on screen.`);
+                for (const d of [o.of, o.from, o.to])
+                  if (d && !b.get(d).alpha && !ids.includes(d)) add(L, `${say(o)} needs ${say(b.get(d))} on screen first.`);
+                o.alpha = 1;
+                if (v === 'draw' && o.type !== 'text') o.pen = L;
+                chars += o.type === 'text' ? o.text.length : 0;
+              }
+            }
+            dur = v === 'draw' ? 1.2 : 0.7;
+            hold = v === 'fade' ? 0.1 : 0.35 + chars * 0.035;
+          } else if (v === 'move') {
+            const o = seenObj(word('a name'));
+            if (isLine(o)) die('Move the shapes it joins instead.');
+            o.rel = position();
+            for (let r = o.rel.ref, k = 0; r && k < 50; k++) {
+              if (r === o.id) die('That would place it next to itself.');
+              const q = b.get(r);
+              r = q.rel?.ref || q.of || (q.from === o.id || q.to === o.id ? o.id : null);
+            }
+            dur = 1.2;
+          } else if (v === 'turn') {
+            const o = seenObj(word('a name'));
+            if (word('"into"') !== 'into') die('Write it like: turn c into square');
+            const w = T[i++];
+            dur = 1.4;
+            if (w?.q !== undefined) {
+              if (o.type === 'text') {
+                if (!w.q.trim()) die('Put the new words in quotes.');
+                if (o.math) equation(w.q, 84);
+                o.text = o.math ? w.q : pretty(w.q);
+                dur = 0.8;
+                hold = 0.35 + w.q.length * 0.035;
+              } else if (o.type === 'icon') setIcon(o, w.q);
+              else if (o.type === 'model') setModel(o, w.q.trim());
+              else if (o.type === 'image') {
+                setPicture(o, w.q.trim());
+                setSize(o);
+              } else if (o.type === 'bars') setBars(o, w.q);
+              else if (o.type === 'graph') {
+                try {
+                  sample(o, w.q);
+                } catch {
+                  die(`Can't read the formula "${w.q}".`);
+                }
+              } else die('Only text, equations, graphs, bars, icons, images and models can turn into something in quotes.');
+            } else if (o.type === 'numberline') setMark(o, w === undefined ? NaN : +w);
+            else if (o.type === 'dots') {
+              i = setDots(o, T, i - 1);
+              setSize(o);
+            } else {
+              const forms = [...SHAPES, ...SOLIDS];
+              if (!forms.includes(o.type)) die('Only shapes can turn into shapes.');
+              const to = forms.includes(w) ? w : null;
+              if (!to) die(`Turn it into ${forms.join(', ')}.${near(w || '', forms)}`);
+              if ([...b.values()].some(q => q.of === o.id && q.alpha) && to !== 'circle') die('Fade its radius first.');
+              const s = 360 * Math.min(o.size * K, (W - 100) / (to === 'rectangle' ? 576 : 360));
+              if (o.u && to === 'rectangle') {
+                o.w = Math.PI * o.R;
+                o.h = o.R;
+              } else {
+                o.w = to === 'rectangle' ? s * 1.6 : s;
+                o.h = s;
+              }
+              o.type = to;
+              o.n = 0;
+              o.u = 0;
+            }
+          } else if (v === 'cut') {
+            const o = seenObj(word('a name'));
+            if (o.type !== 'circle') die('Only a circle can be cut into slices.');
+            if (T[i] === 'into') i++;
+            const n = +word('a number');
+            if (T[i] === 'slices') i++;
+            if (!(n >= 6 && n <= 60 && n % 2 === 0)) die('Use an even number of slices from 6 to 60.');
+            o.n = n;
+            o.R = o.w / 2;
+            dur = 0.9;
+          } else if (v === 'rearrange') {
+            const o = seenObj(word('a name'));
+            if (!o.n) die(`Cut ${say(o)} into slices first.`);
+            if ([...b.values()].some(q => q.of === o.id && q.alpha)) die('Fade its radius first.');
+            o.u = 1;
+            o.w = (o.n + 1) * o.R * Math.sin(Math.PI / o.n);
+            o.h = o.R;
+            dur = 2.4;
+          } else if (v === 'color') {
+            const ids = T.slice(i).filter(w => w !== 'and' && w !== 'to');
+            i = T.length;
+            const c = ids.pop();
+            if (!COL[c]) die(`End with a color, like: color c red.${typeof c === 'string' ? near(c, Object.keys(COL)) : ''}`);
+            if (!ids.length) die('Say what to color.');
+            for (const w of ids) Object.assign(seenObj(w), { color: c, painted: true });
+            dur = 0.8;
+          } else if (v === 'resize') {
+            const o = seenObj(word('a name'));
+            if (T[i] === 'to') i++;
+            const z = +word('a number');
+            if (!(z >= 0.3 && z <= 3)) die('Size must be from 0.3 to 3.');
+            if (isLine(o)) die('Resize the shapes it joins instead.');
+            if (o.n) die('Resize the circle before cutting it.');
+            o.size = z;
+            if (o.type !== 'text') setSize(o);
+          } else if (v === 'zoom') {
+            const way = word('"in" or "out"');
+            if (way === 'out') cam = null;
+            else if (way !== 'in') die('Write it like: zoom in on c, or: zoom out');
+            else {
+              if (T[i] === 'on' || T[i] === 'to') i++;
+              const ids = T.slice(i).filter(w => w !== 'and' && w !== 'to');
+              i = T.length;
+              let z = null;
+              if (ids.length > 1 && !Number.isNaN(+ids.at(-1)) && !b.has(ids.at(-1))) z = +ids.pop();
+              if (!ids.length) die('Say what to zoom in on, like: zoom in on c');
+              if (z !== null && !(z >= 1.1 && z <= 20)) die('Zoom from 1.1 to 20 times, like: zoom in on c 3');
+              for (const w of ids) seenObj(w);
+              cam = { ids, z };
+            }
+            dur = 1.6;
+          } else if (v === 'pan') {
+            if (T[i] === 'to') i++;
+            const ids = T.slice(i).filter(w => w !== 'and');
+            i = T.length;
+            if (!ids.length) die('Say what to move the camera to, like: pan to s');
+            if (!cam) die('Zoom in first. Then pan moves the camera to something else.');
+            for (const w of ids) seenObj(w);
+            /* stays as close as it was, but backs off if the new target wouldn't fit */
+            cam = { ids, z: Math.min(camA.z, view(b, { ids }).z) };
+            dur = 1.4;
+          } else if (v === 'view') {
+            const ids = T.slice(i).filter(w => w !== 'and' && w !== 'from');
+            i = T.length;
+            const name = ids.pop();
+            if (!Object.hasOwn(VIEWS, name ?? ''))
+              die(`End with a view, like: view k from top. Use ${Object.keys(VIEWS).join(', ')}.`);
+            for (const o of solidsIn(ids)) {
+              const to = VIEWS[name].yaw - CORNER.yaw,
+                now = o.yaw || 0,
+                whole = Math.PI * 2;
+              o.yaw = to + Math.round((now - to) / whole) * whole;
+              o.tilt = VIEWS[name].tilt;
+            }
+            dur = 1.4;
+          } else if (v === 'orbit') {
+            const ids = T.slice(i).filter(w => w !== 'and');
+            i = T.length;
+            const n = ids.length && !Number.isNaN(+ids.at(-1)) && !b.has(ids.at(-1)) ? +ids.pop() : 1;
+            if (!(n > 0 && n <= 10)) die('Say how many times around, from 0.25 to 10, like: orbit k 2');
+            const all = solidsIn(ids);
+            for (const o of all) o.yaw = (o.yaw || 0) - n * Math.PI * 2;
+            orbit = new Set(all.map(o => o.id));
+            dur = Math.max(1.5, 4 * n);
+          } else if (v === 'spin') {
+            const o = seenObj(word('a name'));
+            if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model'].includes(o.type))
+              die('Only shapes, icons, images and models can spin.');
+            if (o.n) die('Spin the circle before cutting it.');
+            const n = T[i] === undefined ? 1 : +T[i++];
+            if (T[i] === 'times' || T[i] === 'time') i++;
+            if (!(n > 0 && n <= 10)) die('Say how many turns, from 0.25 to 10, like: spin c 2');
+            if (!is3D(o) && n % 0.5) die('Flat things need whole or half turns, like: spin c 2');
+            o.yaw = (o.yaw || 0) + n * Math.PI * 2;
+            dur = Math.max(0.8, 2.4 * n);
+          } else if (v === 'flash') {
+            const ids = T.slice(i).filter(w => w !== 'and');
+            i = T.length;
+            if (!ids.length) die('Say what to flash.');
+            for (const w of ids) seenObj(w);
+            flash = new Set(ids);
+            dur = 1;
+          }
+          if (i < T.length) {
+            const x = T[i];
+            add(L, `Extra words ignored from "${x.q ?? x}".`);
+          }
+          layout(b);
+          const at = (t + dur).toFixed(1),
+            V = [...b.values()].filter(o => o.alpha);
+          for (const o of V) {
+            if (isLine(o)) continue;
+            const q = box(o),
+              s = q[0] < -1 ? 'left' : q[2] > W + 1 ? 'right' : q[1] < -1 ? 'top' : q[3] > EDGE() + 1 ? 'bottom' : '';
+            if (s)
+              add(
+                o.line,
+                `${say(o)} ${s === 'bottom' && CAPS ? 'runs into the captions' : `runs off the ${s} edge`} at ${at}s. Make it smaller or move it.`,
+              );
+          }
+          V.forEach((p, j) =>
+            V.slice(j + 1).forEach(q => {
+              if (clash(p, q)) add(q.line, `${say(q)} overlaps ${say(p)} at ${at}s. Move one, or fade the first.`);
+            }),
+          );
+          const camB = view(b, cam);
+          if (camB.z > 1.01 && (v === 'draw' || v === 'show'))
+            for (const o of V)
+              if (!a.get(o.id)?.alpha && (Math.abs(o.x - camB.x) * camB.z > W / 2 || Math.abs(o.y - camB.y) * camB.z > H / 2))
+                add(L, `${say(o)} is outside what the camera shows. Zoom out first.`);
+          steps.push({ t0: t, dur, a, b, line: L, text: line, v, flash, orbit, camA, camB });
+          t += dur + hold;
+          st = b;
+        } catch (e) {
+          add(L, e.message);
+        }
+      });
+    const shown = new Set(steps.flatMap(s => [...s.b.values()].filter(o => o.alpha).map(o => o.id)));
+    for (const o of st.values()) if (!shown.has(o.id)) add(o.line, `${say(o)} is made but never shown.`);
+    if (cues.length) t = Math.max(t, cues.at(-1).end + 0.3);
+    return {
+      layout: probs.some(p => / at [\d.]+s\./.test(p.msg)),
+      steps,
+      cues,
+      total: t,
+      probs: probs.sort((a, b) => a.line - b.line),
+    };
+  }
+
+  /* ---- drawing ---- */
+  const radial = {
+    circle: () => 0.5,
+    square: (c, s) => 0.5 / Math.max(Math.abs(c), Math.abs(s)),
+    triangle: (c, s) => Math.min(...[0.5 / s, 0.25 / (c - 0.5 * s), 0.25 / (-c - 0.5 * s)].filter(r => r > 0)),
+  };
+  radial.rectangle = radial.square;
+  const outline = (type, w, h) =>
+    Array.from({ length: 97 }, (_, i) => {
+      const a = (i / 96) * Math.PI * 2 - Math.PI / 2,
+        c = Math.cos(a),
+        s = Math.sin(a),
+        r = radial[type](c, s);
+      return [c * r * w, s * r * h];
+    });
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, p) => {
+    const x = rgb(COL[a]),
+      y = rgb(COL[b]);
+    return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], p)))})`;
+  };
+  function stroke(pts, part) {
+    let len = 0;
+    g.beginPath();
+    pts.forEach((p, i) => {
+      i ? g.lineTo(...p) : g.moveTo(...p);
+      if (i) len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]);
+    });
+    if (part < 1) g.setLineDash([len * part, len + 9]);
+    g.stroke();
+    g.setLineDash([]);
+  }
+  function slices(o, u, col) {
+    const n = o.n,
+      R = o.R,
+      d = (Math.PI * 2) / n,
+      half = n / 2;
+    for (let i = 0; i < n; i++) {
+      const low = i < half,
+        th = (i + 0.5) * d,
+        slot = low ? n - 2 - 2 * i : 2 * (i - half) + 1,
+        q = low ? Math.PI / 2 : Math.PI * 1.5;
+      const x = lerp(0, (slot - (n - 1) / 2) * R * Math.sin(d / 2), u),
+        y = lerp(0, low ? -R / 2 : R / 2, u),
+        a = lerp(th, q, u);
+      g.beginPath();
+      g.moveTo(x, y);
+      g.arc(x, y, R, a - d / 2, a + d / 2);
+      g.closePath();
+      const base = g.globalAlpha;
+      g.globalAlpha = base * (low ? 0.85 : 0.45);
+      g.fillStyle = col;
+      g.fill();
+      g.globalAlpha = base;
+      g.strokeStyle = '#0e0e0e';
+      g.lineWidth = 2;
+      g.stroke();
+    }
+  }
+  function render(film, time, { width, hold } = {}) {
+    const cv = g.canvas,
+      pw = Math.round(width || (cv.clientWidth || W) * Math.min(globalThis.devicePixelRatio || 1, 2)),
+      ph = Math.round((pw * H) / W);
+    if (cv.width !== pw || cv.height !== ph) {
+      cv.width = pw;
+      cv.height = ph;
+    }
+    g.setTransform(cv.width / W, 0, 0, cv.width / W, 0, 0);
+    g.globalAlpha = 1;
+    g.fillStyle = '#0e0e0e';
+    g.fillRect(0, 0, W, H);
+    let s = film.steps[0];
+    for (const x of film.steps) if (x.t0 <= time) s = x;
+    const cue = film.cues?.findLast(c => c.t0 <= time);
+    const words = captions && cue && (time < cue.end || hold === cue) ? cue.text : null;
+    if (!s) {
+      if (words) caption(words);
+      return null;
+    }
+    const raw = Math.max(0, Math.min(1, (time - s.t0) / s.dur)),
+      p = ease(raw),
+      now = new Map();
+    for (const [id, b] of s.b) {
+      const a = s.a.get(id) || b,
+        A = a.alpha ? a : b,
+        B = b.alpha ? b : a,
+        m = {};
+      for (const k of ['x', 'y', 'w', 'h']) m[k] = lerp(A[k], B[k], p);
+      now.set(id, { ...m, a, b, type: b.type, n: b.n });
+    }
+    const lens = between(s.camA, s.camB, p);
+    g.save();
+    g.translate(W / 2, MID());
+    g.scale(lens.z, lens.z);
+    g.translate(-lens.x, -lens.y);
+    g.lineCap = g.lineJoin = 'round';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const order = [...now.values()].sort((x, y) => (x.type === 'text') - (y.type === 'text'));
+    for (const o of order) {
+      const { a, b } = o;
+      if (!a.alpha && !b.alpha) continue;
+      const pen = !a.alpha && b.alpha && b.pen === s.line,
+        part = pen ? p : 1,
+        al = pen ? 1 : lerp(a.alpha, b.alpha, p),
+        col = mix(a.color, b.color, p);
+      g.globalAlpha = al;
+      g.strokeStyle = col;
+      g.fillStyle = col;
+      g.lineWidth = 7;
+      g.save();
+      if (s.flash?.has(b.id) && raw < 1) {
+        const z = 1 + Math.max(0.03, Math.min(0.14, (W - 20) / o.w - 1)) * Math.sin(raw * Math.PI * 2) ** 2;
+        g.translate(o.x, o.y);
+        g.scale(z, z);
+        g.translate(-o.x, -o.y);
+      }
+      if (b.type === 'text') {
+        const same = a.text === b.text && a.alpha && b.alpha,
+          put = (q, k) => {
+            if (k <= 0) return;
+            g.globalAlpha = al * k;
+            const fs = same ? lerp(a.fs, b.fs, p) : q.fs;
+            if (q.math) {
+              const e = equation(q.text, fs);
+              g.textAlign = 'left';
+              g.textBaseline = 'alphabetic';
+              e.d(o.x - e.w / 2, o.y + (e.up - e.dn) / 2);
+              g.textAlign = 'center';
+              g.textBaseline = 'middle';
+              return;
+            }
+            g.font = font(fs);
+            q.lines.forEach((t, i) => g.fillText(t, o.x, o.y + fs * 0.04 + (i - (q.lines.length - 1) / 2) * fs * 1.15));
+          };
+        if (a.text !== b.text && a.alpha) {
+          put(a, Math.max(0, 1 - p * 2));
+          put(b, Math.max(0, p * 2 - 1));
+        } else put(b, 1);
+      } else if (b.type === 'radius' || b.type === 'arrow') {
+        let e;
+        if (b.type === 'radius') {
+          const c = now.get(b.of);
+          e = [c.x, c.y, c.x + c.w / 2, c.y];
+        } else {
+          const from = (a.alpha ? a : b).pad ?? [0, 0],
+            to = (b.alpha ? b : a).pad ?? [0, 0];
+          e = ends(now.get(b.from), now.get(b.to), [lerp(from[0], to[0], p), lerp(from[1], to[1], p)]);
+        }
+        const x = lerp(e[0], e[2], part),
+          y = lerp(e[1], e[3], part);
+        if (part > 0.01) {
+          stroke(
+            [
+              [e[0], e[1]],
+              [x, y],
+            ],
+            1,
+          );
+          if (b.type === 'arrow') {
+            const t = Math.atan2(e[3] - e[1], e[2] - e[0]),
+              k = 26 * Math.min(1, part * 1.5);
+            stroke(
+              [
+                [x - k * Math.cos(t - 0.5), y - k * Math.sin(t - 0.5)],
+                [x, y],
+                [x - k * Math.cos(t + 0.5), y - k * Math.sin(t + 0.5)],
+              ],
+              1,
+            );
+          } else {
+            g.beginPath();
+            g.arc(e[0], e[1], 9, 0, 7);
+            g.fill();
+          }
+        }
+      } else if (b.type === 'graph') {
+        g.translate(o.x - o.w / 2, o.y - o.h / 2);
+        const L = k => lerp(a[k], b[k], p),
+          X = x => ((x - b.x0) / (b.x1 - b.x0)) * o.w,
+          Y = y => o.h - ((y - L('y0')) / (L('y1') - L('y0'))) * o.h;
+        g.strokeStyle = '#8a8a8a';
+        g.lineWidth = 3;
+        g.globalAlpha = al * Math.min(1, part * 3);
+        stroke(
+          [
+            [0, Y(0)],
+            [o.w, Y(0)],
+          ],
+          1,
+        );
+        if (b.x0 <= 0 && b.x1 >= 0)
+          stroke(
+            [
+              [X(0), 0],
+              [X(0), o.h],
+            ],
+            1,
+          );
+        g.globalAlpha = al;
+        g.strokeStyle = col;
+        g.lineWidth = 7;
+        g.beginPath();
+        let up = true;
+        const last = (b.ys.length - 1) * part;
+        b.ys.forEach((y, i) => {
+          if (i > last) return;
+          y = lerp(a.ys[i], y, p);
+          if (isNaN(y)) {
+            up = true;
+            return;
+          }
+          const q = [(i / (b.ys.length - 1)) * o.w, Y(y)];
+          up ? g.moveTo(...q) : g.lineTo(...q);
+          up = false;
+        });
+        g.stroke();
+      } else if (b.type === 'bars' || b.type === 'numberline' || b.type === 'dots') {
+        g.translate(o.x, o.y);
+        ({ bars: drawBars, numberline: drawNumbers, dots: drawDots })[b.type](o, a.alpha ? a : b, b, p, part, al, col);
+      } else {
+        g.translate(o.x, o.y);
+        const flat = q => !is3D(q),
+          from = a.yaw || 0,
+          to = b.yaw || 0,
+          yaw = from + (to - from) * (Math.abs(to - from) > 7 ? lerp(raw, p, 0.4) : p),
+          tilt =
+            lerp(a.tilt ?? CORNER.tilt, b.tilt ?? CORNER.tilt, p) +
+            (s.orbit?.has(b.id) ? 0.45 * Math.sin(raw * Math.PI) ** 2 : 0);
+        /* shapes that can't be blended point by point fade across instead */
+        if (b.type === 'icon' || b.type === 'image' || !flat(a) || !flat(b)) {
+          const one = (q, k) => {
+            if (k <= 0) return;
+            g.save();
+            if (flat(q)) g.rotate(yaw);
+            if (q.type === 'icon') drawIcon(q.name, o.w, al * k, col, part);
+            else if (q.type === 'image') drawPicture(q, o.w, o.h, al * k * part);
+            else if (q.type === 'model')
+              drawModel(
+                q,
+                o.h,
+                yaw + CORNER.yaw,
+                tilt,
+                q.painted ? col.match(/\d+/g).map(Number) : null,
+                al * k,
+                part,
+                (cv.width / W) * lens.z,
+                width ? 2000 : 1000,
+              );
+            else if (!flat(q)) drawSolid(g, q.type, o.h, yaw + CORNER.yaw, tilt, col.match(/\d+/g).map(Number), al * k, part);
+            else {
+              const P = outline(q.type, o.w, o.h);
+              g.globalAlpha = al * k * 0.22;
+              g.beginPath();
+              P.forEach((s, i) => (i ? g.lineTo(...s) : g.moveTo(...s)));
+              g.fill();
+              g.globalAlpha = al * k;
+              stroke(P, 1);
+            }
+            g.restore();
+          };
+          if (a.type === b.type && a.name === b.name) one(b, 1);
+          else {
+            one(a, 1 - p);
+            one(b, p);
+          }
+          g.restore();
+          continue;
+        }
+        g.rotate(yaw);
+        const solid = k => {
+          const A = outline(a.type, o.w, o.h),
+            B = outline(b.type, o.w, o.h),
+            P = A.map((q, i) => [lerp(q[0], B[i][0], p), lerp(q[1], B[i][1], p)]);
+          g.globalAlpha = al * k * 0.22 * (pen ? Math.max(0, p * 2 - 1) : 1);
+          g.beginPath();
+          P.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
+          g.fill();
+          g.globalAlpha = al * k;
+          if (part > 0.005) stroke(P, part);
+        };
+        if (a.n && b.n) slices(b, lerp(a.u, b.u, p), col);
+        else if (b.n) {
+          solid(1 - p);
+          g.globalAlpha = al * p;
+          slices(b, 0, col);
+        } else if (a.n) {
+          g.globalAlpha = al * (1 - p);
+          slices(a, a.u, col);
+          g.fillStyle = g.strokeStyle = col;
+          g.lineWidth = 7;
+          solid(p);
+        } else solid(1);
+      }
+      g.restore();
+    }
+    g.restore();
+    if (words) {
+      /* the camera never moves the captions, and close-ups must not hide them */
+      if (lens.z > 1.01) {
+        const top = F.capFloor + 15;
+        g.globalAlpha = Math.min(0.8, (lens.z - 1) * 2);
+        g.fillStyle = '#0e0e0e';
+        g.fillRect(0, top, W, (F.capY - top) * 2);
+      }
+      caption(words);
+    }
+    return s;
+  }
+
+  return { compile, render, setFormat, setCaptions, setImages, setModels };
+}

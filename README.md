@@ -1,0 +1,163 @@
+# Ersa
+
+**Write it, and it appears.** Ersa turns a short script in plain words into an animated explainer. No coordinates, and nothing to install to get started.
+
+The name comes from the Greek spirit of dew, which shows up overnight as if from nothing.
+
+![Three frames: gravity, 3D models of a rocket, a donut and a knot, and a solar panel charging a battery](docs/preview.png)
+
+```text
+text q "What is a square number?" at top
+dots d 3 by 3, color blue
+equation e "3^2 = 9" below d
+
+show q
+say "Three rows of three make a square."
+draw d
+show e
+flash d
+```
+
+You say what should happen. The engine decides where things go, keeps them from overlapping, and fits the same script to wide, tall and square video.
+
+## Move the camera
+
+```text
+model r "rocket"
+draw r
+zoom in on r
+orbit r
+view r from top
+zoom out
+```
+
+`zoom in on` works on anything: a label, a corner of a graph or a 3D model. The camera follows what it looks at, and captions stay in place.
+
+## Why
+
+AI is good at explaining an idea and bad at placing things on a screen it can't see. Animation libraries that need exact positions, such as Manim, make it do both. Ersa splits the work:
+
+- **A small language.** It fits on [one page](docs/language.md), so you can paste all of it into any AI.
+- **Automatic layout.** Scripts never contain coordinates.
+- **A checker.** Mistakes come back with a line number and a suggestion, so a person or an AI can fix them.
+
+## Try it
+
+```sh
+git clone https://github.com/CharfeddineMohamedAli/Ersa.git
+cd Ersa
+```
+
+You need Node 20.12 or later. The library and the editor have no dependencies.
+
+```sh
+npm start          # runs the editor at http://localhost:5173
+npm run single     # makes dist/editor.html, one file that opens with a double click
+```
+
+In the editor you can write a script, watch it, add images and an audio file, and save a video. Recording depends on the browser, and takes as long as the animation.
+
+## Make videos without a browser
+
+This needs one package and [FFmpeg](https://ffmpeg.org):
+
+```sh
+npm install        # adds @napi-rs/canvas
+node bin/ersa.js video my-video.scene -o my-video.mp4 --format tall --quality high
+node bin/ersa.js frame my-video.scene -o look.png --at 4.5
+```
+
+Add `--audio voice.mp3` for sound. Images and 3D models are read from the script's own folder, and files outside it are refused. Run it with `--help` to see every option.
+
+The same functions work from code:
+
+```js
+import { renderVideo } from './node/render.js';
+
+await renderVideo({ script, out: 'video.mp4', format: 'square', folder: './pictures' });
+```
+
+## Use it in a page
+
+```js
+import { createPlayer } from './src/index.js';
+
+const player = createPlayer(document.querySelector('canvas'), {
+  script: 'circle c\ndraw c\nturn c into square',
+  format: 'wide', // or 'tall' or 'square'
+  autoplay: true,
+});
+
+player.problems; // [{ line, message }]
+```
+
+For files, pass `images: { 'photo.png': '/photos/photo.png' }` or `models: { 'car.glb': '/models/car.glb' }`, using the names in the script. 3D models can be GLB, STL or OBJ files.
+
+The player has `play()`, `pause()`, `seek(seconds)`, `load(script)` and `setFormat(name)`. See [examples/player.html](examples/player.html).
+
+The text is drawn in Archivo and STIX Two Text if the page loads them, and in Arial and Times New Roman otherwise. For videos made without a browser, install those fonts or point `--fonts` at a folder that has them.
+
+## Let an AI write the script
+
+You choose how, and none of it is required:
+
+1. **Free, on your own computer.** Install [Ollama](https://ollama.com) and download a model. The editor finds it by itself. There is no key and no account with an AI service, and with a local model nothing leaves your computer. Small models make more mistakes than large ones.
+2. **With your own key.** Copy `.env.example` to `.env` and add a key for Claude, OpenAI or Gemini, or the address of any server that works like the OpenAI API. The service bills you for what you use. The key stays in the local server: the page can't read it, and git ignores the file.
+3. **With any AI chat.** Copy the guide from the editor, paste it into the chat with your topic, and paste the answer back.
+
+The first two also work from the command line:
+
+```sh
+node bin/ersa.js ai                                          # what you can use now
+node bin/ersa.js write "why the sky is blue" -o sky.scene    # uses Ollama
+node bin/ersa.js write "why the sky is blue" -o sky.scene --ai anthropic --model <name>
+```
+
+Each script is checked, and the AI gets one chance to fix what the checker finds. For your own agent, there are two more commands:
+
+```sh
+node bin/ersa.js guide                  # the text to give the AI
+node bin/ersa.js check my-video.scene   # problems in all three formats
+```
+
+`check` exits with 1 if it finds a problem, so an AI agent can write, check and fix in a loop. It can also look at its work with `frame`. Outside a browser it estimates text widths, so a very tight fit may be judged differently in the editor.
+
+The checker finds script and layout mistakes. It can't tell whether an explanation is true, so check the facts yourself.
+
+## What it can't do yet
+
+- Textures on 3D models, or animations inside them (shapes and plain colors are read)
+- One shared 3D world: each 3D thing has its own space, so they can't pass behind each other
+- Freehand drawing
+- Creating a spoken voice for the video (your own audio file works)
+- Exact control over timing and position, which is left out on purpose
+
+## How the code is arranged
+
+| File | What it does |
+| --- | --- |
+| `src/words.js` | The vocabulary, colors and video formats |
+| `src/engine.js` | Reads the script, lays it out, checks it and draws it |
+| `src/solids.js` | The 3D shapes |
+| `src/models.js` | Reads and draws 3D model files |
+| `src/space.js` | The 3D view that shapes and models share |
+| `src/icons.js` | The built-in icons |
+| `src/guide.js` | The language on one page |
+| `src/player.js` | Plays a script on a canvas |
+| `src/check.js` | Checks a script without a canvas |
+| `src/write.js` | Asks an AI for a script, checks it and has it fixed |
+| `node/ai.js` | Talks to Ollama and the AI services |
+| `node/server.js` | The editor's local server |
+| `node/render.js` | Makes videos and pictures without a browser |
+| `bin/ersa.js` | The command line |
+| `index.html` | The editor |
+
+The editor's AI box needs `npm start`, because the local server is what keeps keys private. On an ordinary website, or as a single file, the editor works without it and people copy the guide instead.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). The project is at an early stage, and the language may change before version 1.
+
+## License
+
+[MIT](LICENSE)

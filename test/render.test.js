@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { fileNames, loadFiles, renderFrame, renderVideo } from '../node/render.js';
+
+const canvas = await import('@napi-rs/canvas').catch(() => null);
+const skip = canvas ? false : 'the optional package @napi-rs/canvas is not installed';
+const noVideo = skip || (spawnSync('ffmpeg', ['-version']).error ? 'FFmpeg is not installed' : false);
+const folder = mkdtempSync(join(tmpdir(), 'ersa-'));
+after(() => rmSync(folder, { recursive: true, force: true }));
+
+test('finds the images a script uses', () => {
+  assert.deepEqual(fileNames('image p "a.png"\nshow p\nturn p into "b.png"\ntext t "x"\nturn t into "no.png"', 'image'), [
+    'a.png',
+    'b.png',
+  ]);
+});
+
+test('draws a frame in every format', { skip }, async () => {
+  for (const format of ['wide', 'tall', 'square']) {
+    const png = await renderFrame({ script: 'cube k\nicon i "sun"\nequation e "x^2" at top\ndraw k and i\nshow e', format });
+    assert.equal(png.subarray(1, 4).toString(), 'PNG');
+    assert.ok(png.length > 5000);
+  }
+});
+
+test('uses images in the folder and refuses the ones outside it', { skip }, async () => {
+  const picture = canvas.createCanvas(40, 20).toBuffer('image/png');
+  writeFileSync(join(folder, 'in.png'), picture);
+  assert.equal((await loadFiles('image p "in.png"', folder)).images['in.png'].width, 40);
+  assert.deepEqual(await loadFiles('image p "missing.png"', folder), { images: {}, models: {} });
+  await assert.rejects(loadFiles('image p "../../../../../../../etc/hostname"', folder), /outside/);
+});
+
+test('makes a video', { skip: noVideo }, async () => {
+  for (const name of ['v.mp4', 'v.webm']) {
+    const out = join(folder, name);
+    const video = await renderVideo({ script: 'circle c\ndraw c', out, fps: 10 });
+    assert.equal(video.width, 1280);
+    assert.ok(statSync(out).size > 1000);
+  }
+});
+
+test('reports a bad audio file instead of hanging', { skip: noVideo }, async () => {
+  const audio = join(folder, 'bad.mp3');
+  writeFileSync(audio, 'not audio');
+  await assert.rejects(renderVideo({ script: 'circle c\ndraw c\nwait 20', out: join(folder, 'x.mp4'), audio }), /FFmpeg stopped/);
+});
