@@ -39,4 +39,4 @@ The npm package is called `ersa-motion`, because `ersa` belongs to another proje
 
 The first version has to be published by hand, from the project folder: `npm login`, then `npm publish`. After that, add a trusted publisher in the package's settings on npmjs.com, with this repository and the workflow `publish.yml`.
 
-For each later version, change `version` in `package.json`, then publish a release on GitHub. The workflow runs the tests and publishes to npm.
+For each later version, change `version` in `package.json`, publish a release on GitHub, then open the Actions tab, choose `publish` and select **Run workflow**. It runs the tests and publishes to npm.

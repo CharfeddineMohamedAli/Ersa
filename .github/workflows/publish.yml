@@ -1,9 +1,8 @@
-# Publishes a new version to npm when a GitHub release is published. It uses npm trusted publishing,
+# Publishes a new version to npm. Start it by hand, from the Actions tab on GitHub. It uses npm trusted publishing,
 # so there is no npm token to store or leak. See "Release a version" in CONTRIBUTING.md.
 name: publish
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 permissions:
   contents: read
   id-token: write
