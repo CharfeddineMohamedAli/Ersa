@@ -1,0 +1,17 @@
+# Why the sky is blue
+icon s "sun" yellow at top left
+dots d 3 by 4 gray at center
+icon e "eye" right of d
+text q "Sunlight has every color" above d
+say "Sunlight holds every color mixed together."
+draw s and d and e
+arrow a from s to d yellow
+say "Air is full of tiny specks that scatter light."
+draw a
+arrow g from d to e blue
+say "Blue light scatters the most, so the sky looks blue."
+draw g
+turn q into "Blue light scatters most"
+flash g
+wait 2
+fade q

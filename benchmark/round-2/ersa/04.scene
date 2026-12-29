@@ -1,0 +1,11 @@
+# What an integral means
+text t "Integral = area under a curve" at top
+graph g "x^2" from -1 to 3 y 0 to 9
+draw g
+say "Fill the area under x squared from 0 to 2 with 8 bars."
+area a under g from 0 to 2 in 8 bars
+say "More and thinner bars give a closer total."
+cut a into 30 bars
+say "The integral writes this total as one symbol."
+equation e "\int_0^2 x^2 \, dx = \frac{8}{3}" at bottom
+show e

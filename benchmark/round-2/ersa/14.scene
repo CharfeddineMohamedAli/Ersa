@@ -1,0 +1,21 @@
+# What an atom is made of
+circle n gray size 0.6
+circle p1 red size 0.2 inside n
+circle p2 red size 0.2 right of p1
+circle u1 gray size 0.2 left of p1
+text tn "Nucleus: protons and neutrons" below n
+text te "Electrons: negative, outside" below n
+say "An atom has a dense center called the nucleus."
+draw n and p1 and p2 and u1 and tn
+say "Protons have positive charge. Neutrons have no charge."
+flash p1 and p2
+flash u1
+circle e1 blue size 0.2 above n
+say "Electrons are negative and move outside the nucleus."
+draw e1
+move e1 right of n
+move e1 below n
+move e1 left of n
+fade tn
+show te
+wait 2

@@ -1,0 +1,14 @@
+# Why the area of a circle is pi times the radius squared
+circle c blue
+radius r of c
+draw c
+draw r
+say "Cut the circle into thin slices."
+cut c into 24 slices
+fade r
+say "Rearrange the slices into a near-rectangle."
+rearrange c
+wait 1
+say "The width is half the edge, about pi times r. The height is r."
+equation e "A = pi * r^2" at top
+show e

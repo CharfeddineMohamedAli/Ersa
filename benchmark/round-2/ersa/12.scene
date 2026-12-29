@@ -1,0 +1,23 @@
+# How the heart pumps blood
+icon h "heart" red
+rectangle l blue left of h
+rectangle o red right of h
+text cl "Lungs" below l
+text cb "Body" below o
+icon dr "drop" blue above h
+say "The heart pumps blood in a loop: lungs, then body."
+draw h and l and o and cl and cb and dr
+say "Oxygen-poor blood goes to the lungs, shown in blue."
+arrow a from h to l blue
+draw a
+move dr inside l
+say "In the lungs, blood picks up oxygen and turns red."
+color dr red
+arrow b from l to h red
+draw b
+move dr inside h
+say "The left side pumps red blood to the whole body."
+arrow c from h to o red
+draw c
+move dr inside o
+wait 2

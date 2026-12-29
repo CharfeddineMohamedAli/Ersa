@@ -1,0 +1,17 @@
+# 08 How bubble sort works
+bars b "A 5, B 2, C 4, D 1"
+draw b
+say "Compare two neighbors. Swap them if the left is taller."
+wait 2
+turn b into "B 2, A 5, C 4, D 1"
+say "Next pair: A and C. A is taller, so swap."
+wait 2
+turn b into "B 2, C 4, A 5, D 1"
+say "Next pair: A and D. A is taller, so swap."
+wait 2
+turn b into "B 2, C 4, D 1, A 5"
+say "The tallest bar has reached the end."
+wait 2
+say "Repeat the passes. Each pass fixes one more bar."
+wait 2
+fade b

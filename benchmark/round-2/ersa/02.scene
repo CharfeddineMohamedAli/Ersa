@@ -1,0 +1,11 @@
+# What a prime number is
+text t "Prime: only 1 and itself divide it" at top
+dots d 6 blue
+say "Six dots fit a 2 by 3 rectangle, so 6 is not prime."
+draw d
+turn d into 2 by 3
+wait 1
+say "Seven dots fit only one row, so 7 is prime."
+fade d
+dots e 7 red
+draw e

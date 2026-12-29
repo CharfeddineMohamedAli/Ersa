@@ -1,0 +1,15 @@
+# 06 Why negative times negative is positive
+say "Multiply -2 by a number, one row at a time."
+table t "Times, Result; 2, -4; 1, -2; 0, 0; -1, 2; -2, 4"
+draw t
+wait 2
+say "Going down a row, the result rises by 2."
+wait 2
+say "So the pattern says -2 times -1 must be 2."
+equation e "-2 times -1 = 2"
+draw e below t
+wait 2
+say "A negative times a negative gives a positive."
+wait 2
+fade t
+fade e

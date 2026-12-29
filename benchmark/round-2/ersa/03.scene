@@ -1,0 +1,14 @@
+# How to complete the square
+text t "Solve by completing the square" at top
+say "Start with this equation."
+equation e "x^2 + 6x + 5 = 0"
+show e
+say "Move the 5 to the other side."
+turn e into "x^2 + 6x = -5"
+say "Add 9 to both sides. The left is now a square."
+turn e into "x^2 + 6x + 9 = 4"
+say "The left side is (x + 3) squared."
+turn e into "(x + 3)^2 = 4"
+say "Take the square root of both sides."
+turn e into "x = -3 ± 2"
+say "So x = -1 or x = -5."

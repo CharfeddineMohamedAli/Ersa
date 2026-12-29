@@ -1,0 +1,19 @@
+# Speed vs acceleration
+graph g "x^2" from 0 to 3 y -1 to 10
+text q "Slope of the curve = speed" above g
+say "Here x is time. On a position graph, the slope is the speed."
+draw g and q
+point p on g at 1
+tangent t on g at 1
+draw p and t
+say "At x equals 1 the slope is 2, so the speed is 2."
+flash t
+point u on g at 2.5
+tangent v on g at 2.5 red
+say "At x equals 2.5 the slope is 5, so the speed is faster."
+draw u and v
+fade q
+text r "Acceleration: speed grows 2 each second" above g
+say "Acceleration is how fast the speed changes; here it is 2 each second."
+show r
+wait 2

@@ -1,0 +1,9 @@
+# How a 2 by 2 matrix rotates a vector
+text t "This matrix turns vectors 90 degrees" at top
+plane p from -4 to 4
+vector v 2 1 on p
+draw p
+draw v
+say "The vector starts at (2, 1)."
+apply "0 -1; 1 0" to p
+say "After the matrix, the vector is at (-1, 2)."

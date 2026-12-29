@@ -1,0 +1,18 @@
+# How sound travels through air
+rectangle s gray
+text sp "Speaker" below s
+dots d 3 by 10 gray right of s
+graph g "sin(x)" from -6 to 6 above d
+say "A speaker pushes on the air next to it."
+draw s and sp and d
+flash s
+arrow a from s to d blue
+say "Sound is a wave of squeezed and spread-out air."
+draw a and g
+turn g into "sin(x - 2)"
+turn g into "sin(x - 4)"
+say "Each bit of air mostly stays put; the wave moves on."
+text sv "About 343 meters per second" above g
+say "In air at 20 degrees Celsius, sound moves about 343 meters per second."
+draw sv
+wait 2

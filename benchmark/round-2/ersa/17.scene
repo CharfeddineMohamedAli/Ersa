@@ -1,0 +1,13 @@
+# How inflation changes what money can buy
+say "Inflation means prices rise over time."
+text n "Example prices, not real data" at top
+show n
+bars b "Y1 10, Y2 12, Y3 14"
+draw b
+say "The same basket costs more each year."
+number m 100 "%" below b
+draw m
+say "With prices at 12, 10 buys about 83% of the Y1 basket."
+turn m into 83
+say "With prices at 14, 10 buys about 71% of it."
+turn m into 71

@@ -1,0 +1,17 @@
+# How a lever makes lifting easier
+say "A lever is a bar that turns around a pivot."
+rectangle b blue
+triangle t red below b
+draw b and t
+say "The load sits on the short side. Your push goes on the long side."
+square w gray left of b
+draw w
+say "A small push on the long side lifts the load."
+circle f green right of b
+draw f
+arrow a from f to b
+draw a
+say "The long side moves far, so the push can be small."
+text m "Small push, big lift" above b
+show m
+flash f and b

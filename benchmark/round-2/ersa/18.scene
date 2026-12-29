@@ -1,0 +1,20 @@
+# How a password is kept safe with hashing
+say "A hash turns a password into a scrambled code."
+square p blue
+text pl "Password" below p
+rectangle h orange right of p
+text hl "Hash function" above h
+square c green right of h
+text cl "Stored hash, not the password" below c
+arrow a1 from p to h
+arrow a2 from h to c
+draw p and h
+show pl
+show hl
+say "Only the scrambled code is kept on the server."
+draw c
+show cl
+draw a1 and a2
+say "Each hash is one way: the code cannot be reversed."
+flash c
+say "At login, the typed password is hashed and compared."

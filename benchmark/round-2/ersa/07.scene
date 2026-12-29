@@ -1,0 +1,15 @@
+# 07 What a logarithm is
+say "A logarithm asks: how many times do we multiply?"
+equation f "2^3 = 8"
+draw f
+wait 2
+say "Two multiplied by itself three times makes eight."
+wait 2
+fade f
+equation g "\log_2 8 = 3"
+draw g
+say "The logarithm reads the power back: log base 2 of 8 is 3."
+wait 2
+say "It is the inverse of raising a number to a power."
+wait 2
+fade g

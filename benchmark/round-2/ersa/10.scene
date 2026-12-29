@@ -1,0 +1,16 @@
+# 10 Why the Moon has phases
+icon s "sun"
+icon e "globe"
+icon m "moon"
+draw s and e
+say "Sunlight always lights half of the Moon."
+wait 2
+draw m right of e
+say "The lit half always faces the Sun."
+wait 2
+say "We see more or less of the lit half as the Moon orbits Earth."
+move m to right
+wait 2
+fade s
+fade e
+fade m

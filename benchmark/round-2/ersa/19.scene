@@ -1,0 +1,24 @@
+# How a food chain works
+say "The sun gives energy that plants use."
+icon s "sun" at top left
+draw s
+icon p "leaf"
+text pl "Plant" below p
+draw p
+show pl
+say "A rabbit eats the plant, and energy moves along the arrow."
+circle r orange right of p
+text rl "Rabbit" below r
+arrow a1 from p to r
+draw r
+show rl
+draw a1
+say "A fox eats the rabbit, so energy moves on again."
+triangle f purple right of r
+text fl "Fox" below f
+arrow a2 from r to f
+draw f
+show fl
+draw a2
+say "Energy is lost as heat at each step, so chains stay short."
+flash a1 and a2

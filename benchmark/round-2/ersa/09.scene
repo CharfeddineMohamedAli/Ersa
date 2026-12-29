@@ -1,0 +1,16 @@
+# 09 How a stack differs from a queue
+say "A stack: the last item added leaves first."
+text q "Stack: last in, first out"
+show q
+wait 2
+fade q
+say "A queue: the first item added leaves first."
+text r "Queue: first in, first out"
+show r
+wait 2
+fade r
+say "A stack works like a pile of plates: take from the top."
+icon s "book"
+draw s
+wait 2
+fade s

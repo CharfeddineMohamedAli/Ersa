@@ -1,0 +1,16 @@
+# What standard deviation measures
+say "Standard deviation measures how spread out numbers are."
+text n "Example numbers, not real data" at top
+show n
+bars b "A 4, B 5, C 5, D 6"
+draw b
+text s1 "Small spread around 5" above b
+show s1
+say "These four numbers stay close to their average of 5."
+flash b
+fade s1
+say "Now the numbers have the same average, but are far apart."
+turn b into "A 1, B 3, C 7, D 9"
+text s2 "Large spread around 5" above b
+show s2
+say "Standard deviation is bigger for numbers that spread out more."
