@@ -1,0 +1,15 @@
+# 04 What the derivative of x squared means
+say "This is the graph of y = x squared."
+graph g "x^2" from -3 to 3 y 0 to 9
+draw g
+say "The derivative tells us the slope of the curve at a point."
+point p on g at 1
+tangent t on g at 1
+draw p and t
+say "Slide the point along the curve and watch the slope change."
+turn p into 2
+with turn t into 2
+wait 1
+text q "Derivative of x^2 is 2x" at bottom
+show q
+say "So at x = 2 the slope is 4: steeper, as the curve shows."

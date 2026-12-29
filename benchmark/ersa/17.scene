@@ -1,0 +1,24 @@
+# How a web page reaches your browser
+icon you "computer" at left
+icon srv "house" at right
+text t "1. Find the server" at top
+show t
+draw you and srv
+text d "DNS finds the address" below srv
+say "The browser asks DNS for the server's address."
+show d
+say "Then the browser sends a request to that address."
+fade t
+with fade d
+text u "2. Ask for the page" at top
+arrow req from you to srv
+draw req
+show u
+say "The server sends the page back, in small pieces."
+fade u
+with fade req
+text v "3. Page comes back" at top
+arrow reply from srv to you color red
+draw reply
+show v
+say "The browser draws the page on your screen."

@@ -1,0 +1,13 @@
+# Binary: the number 13
+text q "Binary uses only 0 and 1" at top
+table t "Place, 8, 4, 2, 1; Bit, 1, 1, 0, 1"
+text n "Each place to the left is double" below t
+equation e "8 + 4 + 1 = 13" below n
+show q
+say "Each place is worth double the one on its right."
+draw t
+show n
+say "A 1 means use that place. A 0 means skip it."
+flash t
+say "Add the places with a 1: 8 + 4 + 1 is 13."
+show e

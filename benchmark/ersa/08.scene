@@ -1,0 +1,27 @@
+# Binary search: find 11 in sorted 0 to 16
+text q "Find 11 in a sorted list" at top
+numberline n from 0 to 16 mark 8
+text r "Middle is 8. Too small, go right." below n
+text r2 "Range is 9 to 16. Middle is 12." below n
+text r3 "12 is too big. Range is 9 to 11." below n
+text r4 "Middle is 10. Too small, go right." below n
+text r5 "Only 11 is left. Found it." below n
+show q
+draw n
+say "Start at the middle, 8. It is too small, so go right."
+show r
+fade r
+say "Now 9 to 16 is left. The middle is 12."
+show r2
+turn n into 12
+fade r2
+say "12 is too big, so drop the right half."
+show r3
+fade r3
+say "Now 9 to 11 is left. The middle is 10."
+show r4
+turn n into 10
+fade r4
+show r5
+turn n into 11
+say "Binary search finds 11 in just four checks."

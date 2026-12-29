@@ -1,0 +1,14 @@
+# 02 Why triangle angles add to 180
+say "Any triangle has three corners, and each corner has an angle."
+triangle t
+draw t
+text lx "Example angles: 60, 70, 50" at top
+show lx
+say "Example values, not measured. Add the three angles."
+number s 0 at bottom
+draw s
+say "60 plus 70 plus 50 is 180 degrees."
+turn s into 180
+wait 1
+fade t and lx and s
+say "Pushed together, the three corners form a straight line, 180 degrees."

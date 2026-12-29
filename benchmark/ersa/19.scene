@@ -1,0 +1,28 @@
+# The water cycle
+icon sea "drop" at bottom left size 0.6
+icon cloud "cloud" at top left size 0.6
+icon rain "rain" at top right size 0.6
+icon sun "sun" at bottom right size 0.6
+say "The sun heats the sea, and water turns into vapor."
+text t "1. Evaporation" at top
+draw sun and sea and cloud
+show t
+arrow up from sea to cloud
+draw up
+say "Vapor cools and gathers as tiny drops in clouds."
+fade t
+with fade up
+text u "2. Condensation" at top
+flash cloud
+show u
+say "Drops fall as rain, and rain runs back into the sea."
+fade u
+text v "3. Precipitation and runoff" at top
+draw rain
+arrow down from cloud to rain
+draw down
+arrow back from rain to sea
+draw back
+show v
+say "Then the cycle starts again."
+flash sea

@@ -1,0 +1,15 @@
+# 01 The Pythagorean theorem
+triangle t
+text la "a" below t
+text lb "b" right of t
+text lc "c" above t
+say "A right triangle has two short sides, a and b."
+draw t and la and lb
+say "The long side, opposite the right angle, is c."
+draw lc
+say "The rule: a squared plus b squared equals c squared."
+equation e "a^2 + b^2 = c^2" at bottom
+draw e
+wait 2
+fade e and la and lb and lc
+say "This works for every right triangle."

@@ -1,0 +1,29 @@
+# Rainbow: sunlight splits inside a raindrop
+icon s "sun" at left size 0.8
+circle d at center
+square r red size 0.5 at top right
+square g green size 0.5 at right
+square b purple size 0.5 at bottom right
+arrow ain from s to d
+arrow ar from d to r red
+arrow ag from d to g green
+arrow ab from d to b purple
+text u "Sunlight enters a raindrop" at top size 0.6
+text v "Light bends and splits into colors" at top size 0.6
+text w "Red bends least. Purple bends most." at top size 0.6
+say "A rainbow forms when sunlight enters a raindrop."
+draw s and d
+show u
+say "Light bends as it enters the drop."
+fade u
+show v
+draw ain
+say "Each color bends by a different amount."
+draw r and g
+with draw b
+draw ar and ag
+with draw ab
+say "Red bends least. Purple bends most."
+fade v
+show w
+wait 2

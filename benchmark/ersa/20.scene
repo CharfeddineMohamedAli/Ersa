@@ -1,0 +1,18 @@
+# What a sine wave has to do with a circle
+say "Watch a point go around a circle."
+plane p from -3 to 3
+path h "2cos(t), 2sin(t)" on p from 0 to 2pi
+draw p and h
+point q on h at 0
+draw q
+turn q into 5
+say "The point's height above the middle is 2 sin(t)."
+fade h
+with fade p
+with fade q
+say "Plot that height against the angle, and you get a wave."
+graph g "sin(x)" from 0 to 7 y -2 to 2
+draw g
+point s on g at 0
+draw s
+turn s into 5

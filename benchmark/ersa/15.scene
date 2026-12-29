@@ -1,0 +1,17 @@
+# Chance of a total of 7 with two dice
+text q "36 equal outcomes" at top size 0.6
+dots d 6 by 6 size 0.6
+table t "Die 1, Die 2; 1, 6; 2, 5; 3, 4; 4, 3; 5, 2; 6, 1" at right size 0.6
+bars b "Seven 6, Other 30" at left size 0.6
+text r "6 of 36 = 1/6, about 17%" at top size 0.6
+say "Two dice make 36 equally likely pairs."
+show q
+draw d
+say "Six of these pairs add up to 7."
+draw t
+say "Compare the 6 with the 30 other pairs."
+fade q
+show r
+draw b
+say "So the chance of a total of 7 is 1 in 6."
+wait 2

@@ -1,0 +1,20 @@
+# Mean and median of 2, 3, 4, 5, 30
+text x "Example numbers, not real data" at top size 0.6
+bars b "Ana 2, Ben 3, Cy 4, Dee 5, Eve 30"
+numberline n from 0 to 30 mark 4 below b
+text md "Median: middle value = 4" at top size 0.6
+text mn "Mean: 44 / 5 = 8.8" at top size 0.6
+say "The mean and the median each give a typical value."
+show x
+draw b
+say "Median: take the middle of the sorted numbers."
+fade x
+show md
+draw n
+say "The big 30 does not change the median."
+say "Mean: add all the numbers, then divide by 5."
+fade md
+show mn
+turn n into 8.8
+say "The 30 pulls the mean up to 8.8."
+wait 2

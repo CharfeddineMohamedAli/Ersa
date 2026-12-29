@@ -1,0 +1,17 @@
+# Supply and demand
+say "Supply shows how much sellers offer at each price."
+graph g "x + 1" from 0 to 6 y 0 to 8
+text t "Supply rises with price" at top
+show t
+draw g
+say "Demand shows how much buyers want at each price."
+curve d "7 - x" on g
+color d red
+draw d
+fade t
+text u "Demand falls as price rises" at top
+show u
+say "The market price is where supply meets demand."
+point p on g at 3
+draw p
+say "At this price, the amount offered equals the amount wanted."

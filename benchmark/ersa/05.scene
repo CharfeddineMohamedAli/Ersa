@@ -1,0 +1,10 @@
+# 05 How compound interest grows money over time
+text q "Example: $1000 at 5% a year (rounded)" at top
+show q
+say "Interest is paid on your balance, and that interest earns more too."
+bars b "Year 0 1000, Year 1 1050, Year 2 1103, Year 3 1158, Year 4 1216" size 0.8
+draw b
+say "Each year the balance grows by 5 percent, so the steps get bigger."
+wait 2
+fade b and q
+say "The longer the money stays in, the faster it grows."

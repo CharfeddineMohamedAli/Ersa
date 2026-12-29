@@ -1,0 +1,19 @@
+# A battery powers a bulb
+icon b "battery" at left size 0.9
+icon l "bulb" at right size 0.9
+text t "Battery stores chemical energy" below b size 0.5
+text n "Bulb: electricity to light and heat" below l size 0.5
+circle e blue size 0.3 at center
+arrow w from b to l yellow
+say "A battery pushes electrons around a circuit."
+draw b and l
+show t
+say "Electrons flow through the wire toward the bulb."
+draw w
+draw e
+move e right of l
+say "In the bulb, electrical energy becomes light and heat."
+fade t
+show n
+flash l
+wait 2

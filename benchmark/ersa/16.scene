@@ -1,0 +1,21 @@
+# How vaccines train the immune system
+say "A vaccine gives your body a harmless copy of a germ."
+text t "1. A harmless copy" at top
+dots g 3 by 4 color green
+show t
+draw g
+say "Immune cells learn the copy and make antibodies."
+fade t
+with fade g
+text u "2. Antibodies stick to it" at top
+triangle a color blue
+draw a
+show u
+say "Antibodies stick to germs so the body can clear them."
+fade u
+with fade a
+text v "3. Memory cells stay ready" at top
+circle c color red
+draw c
+show v
+say "Memory cells stay ready if the real germ arrives later."

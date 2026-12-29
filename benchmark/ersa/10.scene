@@ -1,0 +1,17 @@
+# Seasons come from axial tilt
+text q "Seasons come from Earth's tilt" at top
+plane p from -4 to 4
+path h "3cos(t), 3sin(t)" on p from 0 to 2pi
+icon s "sun"
+point e on h at 0
+show q
+draw p
+draw h
+draw s
+draw e
+say "Earth travels around the Sun once every year."
+turn e into 1.57
+say "Earth's axis tilts 23.5 degrees and keeps the same tilt."
+turn e into 3.14
+turn e into 4.71
+say "A hemisphere tilted toward the Sun gets more direct light."

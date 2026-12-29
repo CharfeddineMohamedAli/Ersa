@@ -1,0 +1,14 @@
+# 03 Solving 3x - 5 = 10 step by step
+equation e "3x - 5 = 10"
+draw e
+say "Goal: find the x that makes this true."
+wait 2
+say "Add 5 to both sides to cancel the minus 5."
+turn e into "3x = 15"
+wait 1
+say "Divide both sides by 3 to get x alone."
+turn e into "x = 5"
+wait 1
+say "Check it: 3 * 5 - 5 is 10, so x = 5 is right."
+text q "Check: 3 * 5 - 5 = 10" at bottom
+show q

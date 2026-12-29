@@ -1,0 +1,27 @@
+# Photosynthesis
+text q "Plants make sugar from light" at top
+icon l "leaf"
+icon s "sun" left of l
+icon w "drop" right of l
+text a "Light" below s
+text b "Water" below w
+text c "Air" below l
+show q
+draw l
+with draw s
+with draw w
+say "Plants use light, water and air to make sugar."
+show a
+show b
+show c
+say "Light, water and air go in."
+fade a
+with fade b
+with fade c
+with fade s
+with fade w
+fade l
+fade q
+equation e "6CO_2 + 6H_2O -> C_6H_12O_6 + 6O_2"
+say "Oxygen is released into the air."
+show e

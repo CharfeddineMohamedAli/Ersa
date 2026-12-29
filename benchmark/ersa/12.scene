@@ -1,0 +1,18 @@
+# Newton's second law: F = m * a
+equation e "F = m * a" at top size 0.8
+square s size 1 at center
+circle p size 0.5 left of s
+arrow f from p to s red
+text t "Bigger force, bigger acceleration" below s size 0.6
+text u "Double the mass: half the acceleration" below s size 0.6
+say "Newton's second law: force equals mass times acceleration."
+show e
+draw s and p
+draw f
+say "A bigger force makes the object speed up more."
+show t
+flash f
+fade t
+say "Double the mass and the same force gives half the acceleration."
+show u
+wait 2
