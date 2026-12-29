@@ -80,6 +80,20 @@ const MESHES = {
 };
 export const SOLIDS = Object.keys(MESHES);
 
+/** The triangles of a solid, all facing out, as one flat list of numbers. */
+export const solidPoints = type =>
+  MESHES[type].faces.flatMap(face =>
+    face.slice(2).flatMap((c, i) => {
+      const [a, b] = [face[0], face[i + 1]],
+        out =
+          dot(
+            cross(minus(b, a), minus(c, a)),
+            [0, 1, 2].map(k => a[k] + b[k] + c[k]),
+          ) > 0;
+      return (out ? [a, b, c] : [a, c, b]).flat();
+    }),
+  );
+
 const minus = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

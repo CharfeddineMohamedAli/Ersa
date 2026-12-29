@@ -8,7 +8,8 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 - Graphs with numbered axes, extra curves, points, tangents, areas and bars
 - Matrices applied to a plane with vectors
 - Shapes, arrows, tables, counters, bar charts, number lines, dots, icons and images
-- A 3D space with surfaces, paths, points and arrows that hide each other correctly
+- A 3D space with numbered axes, where surfaces, paths, arrows, shapes and model files hide each other correctly
+- See-through surfaces and shapes, and 3D things that follow a path or turn around any axis
 - Paths that points move along, on graphs, planes and in 3D
 - 3D shapes and model files, seen from any side
 - A camera that zooms, pans and orbits
@@ -18,13 +19,12 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 
 ## Next
 
-1. **Solids and models inside a 3D space,** see-through surfaces and numbers on 3D axes
-2. **Vector fields**
-3. **Pointing at parts of an equation** with arrows and braces
-4. **Code blocks** with highlighted lines
-5. **Geometry:** angles, line segments with lengths, polygons with any number of sides
-6. **A spoken voice in the video,** from a free local voice or a service with your own key
-7. **More LaTeX:** the commands people report as missing
+1. **Vector fields**
+2. **Pointing at parts of an equation** with arrows and braces
+3. **Code blocks** with highlighted lines
+4. **Geometry:** angles, line segments with lengths, polygons with any number of sides
+5. **A spoken voice in the video,** from a free local voice or a service with your own key
+6. **More LaTeX:** the commands people report as missing
 
 ## Left out on purpose
 

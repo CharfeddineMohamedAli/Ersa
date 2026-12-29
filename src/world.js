@@ -10,6 +10,29 @@ export const toUnit = (space, [x, y, z]) => {
   const half = (space.z1 - space.z0) / 2;
   return [(x / space.x1) * REACH, ((z - space.z0 - half) / half) * REACH * TALL, (-y / space.x1) * REACH];
 };
+/** How long 1 on the x axis is in unit space. */
+export const unitOf = space => REACH / space.x1;
+/** Turns a list of [axis, angle] into one matrix. The axes are those of the space, so x stays x. */
+export const turning = list =>
+  list.reduce(
+    (m, [axis, angle]) => {
+      const [x, y, z] = { x: [1, 0, 0], y: [0, 0, -1], z: [0, 1, 0] }[axis],
+        c = Math.cos(angle),
+        s = Math.sin(angle),
+        k = 1 - c;
+      const r = [
+        [c + x * x * k, x * y * k - z * s, x * z * k + y * s],
+        [y * x * k + z * s, c + y * y * k, y * z * k - x * s],
+        [z * x * k - y * s, z * y * k + x * s, c + z * z * k],
+      ];
+      return r.map(row => [0, 1, 2].map(j => row[0] * m[0][j] + row[1] * m[1][j] + row[2] * m[2][j]));
+    },
+    [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1],
+    ],
+  );
 /** Where a point in unit space lands on the stage, from the middle of the space's box. */
 export function project(point, yaw, tilt, size) {
   const [x, y, z] = turner(yaw, tilt)(point),
@@ -29,7 +52,9 @@ const unit = v => {
 export function builder() {
   const points = [],
     normals = [],
-    colors = [];
+    colors = [],
+    clear = [];
+  let solid = 1;
   const triangle = (corners, facing, rgb) => {
     /* the painter expects corners to go around the same way that the surface faces */
     const [a, b, c] = corners,
@@ -41,6 +66,7 @@ export function builder() {
     points.push(...corners.flat());
     normals.push(...facing.flat());
     colors.push(...rgb);
+    clear.push(solid);
   };
   const quad = ([a, b, c, d], [na, nb, nc, nd], rgb) => {
     triangle([a, b, c], [na, nb, nc], rgb);
@@ -79,6 +105,28 @@ export function builder() {
       }
   };
   return {
+    /* how much the next things cover what is behind them: 1 is solid, 0.3 is mostly see-through */
+    cover(k) {
+      solid = k;
+    },
+    /* a ready model, turned by a matrix, scaled and put in its place. Without rgb it keeps its own colors */
+    model({ points: P, normals: N, colors: C }, middle, scale, m, rgb, flash) {
+      const turned = (list, i) => m.map(r => r[0] * list[i] + r[1] * list[i + 1] + r[2] * list[i + 2]);
+      for (let i = 0; i < P.length; i += 3) {
+        const p = turned(P, i),
+          n = turned(N, i);
+        for (let k = 0; k < 3; k++) {
+          points.push(middle[k] + p[k] * scale);
+          normals.push(n[k]);
+        }
+        if (i % 9) continue;
+        for (let k = 0; k < 3; k++) {
+          const own = rgb ? rgb[k] : C ? C[i / 3 + k] : 210;
+          colors.push(rgb ? own : own + (255 - own) * flash);
+        }
+        clear.push(solid);
+      }
+    },
     tube,
     arrow(from, to, radius, rgb) {
       const way = minus(to, from),
@@ -150,6 +198,7 @@ export function builder() {
       points: Float32Array.from(points),
       normals: Float32Array.from(normals),
       colors: Uint8ClampedArray.from(colors),
+      clear: clear.some(k => k < 1) ? Float32Array.from(clear) : null,
     }),
   };
 }

@@ -232,6 +232,27 @@ orbit w`,
     next: 'Turn f into "(x^2 - y^2) / 6" on a new last line.',
   },
   {
+    id: 'world',
+    title: 'Put things in a 3D space',
+    text: [
+      'Say "on w at" to put a shape or a model in a space. With two numbers it stands on the floor. With three, the last one is the height.',
+      'Dim a thing to see through it.',
+    ],
+    script: `space w from -3 to 3, z 0 to 6, size 1.2
+cube k on w at -1 -1, size 1.5, orange
+model r "rocket" on w at 1 1, size 2
+sphere s on w at -1 -1 1, size 3, blue
+
+draw w
+draw k and r
+draw s
+dim s to 30%
+spin k
+move r to 1 1 4
+orbit w`,
+    next: 'Move the rocket to 2 -2, and it lands on the floor.',
+  },
+  {
     part: 'Take full control',
     id: 'exact',
     title: 'Say exactly where, when and how',

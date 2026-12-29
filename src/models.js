@@ -1,5 +1,6 @@
 /* Reads 3D model files and draws them. A model is a plain object:
    { points: Float32Array (9 numbers for each triangle), normals: the same, colors: 3 numbers for each triangle, or null } */
+import { solidPoints, SOLIDS } from './solids.js';
 import { DISTANCE, LIGHT, turner } from './space.js';
 
 const MOST = 400000;
@@ -291,13 +292,31 @@ const MAKERS = { donut, rocket },
   made = {};
 export const BUILT_IN_MODELS = Object.keys(MAKERS);
 export const builtInModel = name => (made[name] ??= MAKERS[name]());
+/** A cube, sphere, cylinder, cone or pyramid as a model. */
+export const solidModel = type => (SOLIDS.includes(type) ? (made[type] ??= finish({ points: solidPoints(type) })) : null);
+
+const measured = new WeakMap();
+/** How large a model is: its longest side, and its height. */
+export function extent(model) {
+  if (!measured.has(model)) {
+    const low = [Infinity, Infinity, Infinity],
+      high = [-Infinity, -Infinity, -Infinity];
+    model.points.forEach((v, i) => {
+      if (v < low[i % 3]) low[i % 3] = v;
+      if (v > high[i % 3]) high[i % 3] = v;
+    });
+    const sides = high.map((v, k) => v - low[k]);
+    measured.set(model, { longest: Math.max(...sides), tall: sides[1] });
+  }
+  return measured.get(model);
+}
 
 /**
  * Draws a model into pixels, with a depth for each one, so parts can overlap in any way.
  * Returns RGBA data for a square of size by size. The model fills 1 / 1.1 of it.
  */
 export function paintModel(model, size, yaw, tilt, rgb) {
-  const { points, normals, colors } = model,
+  const { points, normals, colors, clear } = model,
     pixels = new Uint8ClampedArray(size * size * 4),
     depth = new Float32Array(size * size),
     turn = turner(yaw, tilt),
@@ -307,7 +326,9 @@ export function paintModel(model, size, yaw, tilt, rgb) {
     Y = [0, 0, 0],
     D = [0, 0, 0],
     S = [0, 0, 0];
-  for (let i = 0, t = 0; i < points.length; i += 9, t += 3) {
+  /* paints one triangle. "solid" is how much it covers what is behind it, from 0 to 1 */
+  const paint = (i, solid) => {
+    const t = i / 3;
     for (let c = 0; c < 3; c++) {
       const p = turn([points[i + c * 3], points[i + c * 3 + 1], points[i + c * 3 + 2]]),
         k = DISTANCE / (DISTANCE - p[2]);
@@ -316,7 +337,7 @@ export function paintModel(model, size, yaw, tilt, rgb) {
       D[c] = k;
     }
     const area = (X[1] - X[0]) * (Y[2] - Y[0]) - (X[2] - X[0]) * (Y[1] - Y[0]);
-    if (!area) continue;
+    if (!area) return;
     const away = area > 0 ? -1 : 1; // on screen y goes down, so a face toward the viewer has a negative area
     for (let c = 0; c < 3; c++) {
       const n = turn([normals[i + c * 3], normals[i + c * 3 + 1], normals[i + c * 3 + 2]]);
@@ -340,13 +361,33 @@ export function paintModel(model, size, yaw, tilt, rgb) {
         const z = u * D[0] + v * D[1] + w * D[2],
           at = y * size + x;
         if (z <= depth[at]) continue;
-        depth[at] = z;
         const s = u * S[0] + v * S[1] + w * S[2];
+        if (solid < 1) {
+          const o = at * 4,
+            under = (pixels[o + 3] / 255) * (1 - solid),
+            all = solid + under;
+          pixels[o] = (r * s * solid + pixels[o] * under) / all;
+          pixels[o + 1] = (g * s * solid + pixels[o + 1] * under) / all;
+          pixels[o + 2] = (b * s * solid + pixels[o + 2] * under) / all;
+          pixels[o + 3] = all * 255;
+          continue;
+        }
+        depth[at] = z;
         pixels[at * 4] = r * s;
         pixels[at * 4 + 1] = g * s;
         pixels[at * 4 + 2] = b * s;
         pixels[at * 4 + 3] = 255;
       }
+  };
+  const later = [];
+  for (let i = 0; i < points.length; i += 9) {
+    const solid = clear ? clear[i / 9] : 1;
+    if (solid >= 1) paint(i, 1);
+    else if (solid > 0) later.push(i);
   }
-  return pixels;
+  /* see-through triangles come last, from the farthest to the nearest */
+  const near = i => [0, 3, 6].reduce((sum, c) => sum + turn([points[i + c], points[i + c + 1], points[i + c + 2]])[2], 0);
+  for (const [, i] of later.map(i => [near(i), i]).sort((p, q) => p[0] - q[0])) paint(i, clear[i / 9]);
+  /* so that labels can tell whether something is in front of them */
+  return Object.assign(pixels, { depth });
 }

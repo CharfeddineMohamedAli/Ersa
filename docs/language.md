@@ -21,9 +21,11 @@ area a under g from 0 to 2          area a under g from 0 to 2 in 8 bars
 plane p from -4 to 4                (a grid that matrices can change)
 vector v 2 1 on p
 path h "2cos(t), 2sin(t)" on p from 0 to 2pi        (a curve through x and y; works on a graph, a plane or a space)
-space w from -3 to 3                (a 3D graph; add z -1 to 5 to set the height)
+space w from -3 to 3                (a 3D graph; add z -1 to 5 to set the height, and numbers to label the axes)
 surface f "x^2 - y^2" on w          path h "cos(t), sin(t), t / 4" on w from 0 to 4pi
 point p on w at 1 2 0               vector v 1 2 2 on w              (three numbers in a space)
+cube k on w at 1 2                  (any 3D shape or model; two numbers: it stands on the floor)
+sphere s on w at 0 0 2, size 1.5    (three numbers: exactly there; size is measured on the x axis)
 point p on h at 0                   (a point on a path, at a value of t)
 bars b "Mon 3, Tue 5, Wed 8"        (2 to 8 bars, a name and a number each, % allowed)
 numberline n from 0 to 10 mark 3    (mark is optional)
@@ -87,6 +89,12 @@ repeat 5 as i       (repeats the lines down to a line that says end; write with 
   circle c{i} at {i * 15}% 50%, size 0.3
   with draw c{i}
 end                 ({i} counts 1, 2, 3 and can be part of a sum)
+
+INSIDE A SPACE
+move k to 1 -2      move s to 0 0 1             move s along h   (h is a path in the same space)
+rotate k 45         rotate k 90 around x        (around x, y or z; z when you don't say)
+spin, resize, color, turn into, flash and labels work as usual. Use view and orbit on the space, not on what is in it.
+dim f to 40%        (makes a surface or shape see-through, to show what is behind or inside it)
 
 INSIDE AN EQUATION
 When an equation turns into another, the parts they share travel to their new places. So solve step by step, one turn per step.

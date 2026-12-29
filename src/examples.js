@@ -182,6 +182,31 @@ say "Change the formula, and the surface changes with it."
 fade a and b and m
 turn f into "3cos(x) * cos(y)" for 3
 wait 1`,
+  'Solids in 3D': `# Shapes and models that share one 3D space
+text q "How high does it go?" at top
+space w from -3 to 3, z 0 to 6, size 1.2, numbers
+cube k on w at -2 -2, size 1, orange
+model r "rocket" on w at 0 0, size 1.4
+path h "2.4 * t, 1.8 * t, 5 - 5 * (t - 1)^2" on w from 0 to 1, yellow
+
+show q
+draw w
+draw k and r
+draw h
+move r along h for 3
+with rotate r 40 around y for 3
+flash r
+orbit w
+
+fade h and r and k
+turn q into "What is inside?"
+sphere s on w at 0 0 3, size 4, blue
+cube c on w at 0 0 3, size 1.6, red
+draw c
+draw s
+dim s to 30%
+rotate c 180 for 3
+wait 1`,
   'Exact control': `# Every movement, exactly as you want it
 text q "The same trip, six ways" at top
 show q

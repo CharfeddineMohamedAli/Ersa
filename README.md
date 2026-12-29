@@ -44,7 +44,7 @@ show e
 - **Equations** in LaTeX or a simpler way of writing. When one turns into another, the parts they share travel to their new places.
 - **Graphs** with numbered axes, several curves, moving points, tangents, and areas made of bars.
 - **Planes** that a matrix can stretch, turn and shear, with vectors that follow.
-- **3D graphs** with surfaces, springs and arrows. The camera can circle them, and near things hide far ones.
+- **A 3D space** for surfaces, springs, arrows, shapes and model files, solid or see-through. The camera can circle them, and near things hide far ones.
 - **Timing:** start a line with `with` to play it together with the one before, and end it with `for 3` to make it last 3 seconds.
 
 ## Take exact control, if you want it
@@ -166,7 +166,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 ## Compared with Manim
 
-[Manim](https://www.manim.community) is older and larger, and can do more. Ersa is for explainers that a person or an AI can write in a minute, without having to place anything by hand. If you need objects of your own, detailed 3D scenes or a full programming language, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
+[Manim](https://www.manim.community) is older and larger, and can do more. Ersa is for explainers that a person or an AI can write in a minute, without having to place anything by hand. If you need objects of your own, lights and materials in 3D, or a full programming language, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
 Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md), no. On the first try, 31 of 40 scripts were clean with Ersa, and 36 of 40 with Manim. Ersa had no layout problems, but more lines that weren't understood. We publish every result, good or bad.
 
