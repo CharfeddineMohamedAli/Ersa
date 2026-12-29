@@ -1,8 +1,8 @@
 # Ersa
 
-**Make an explainer video in your browser, in plain words. No coding, and nothing to install.**
+**Make an explainer video in your browser, in plain words. No Python, and nothing to install.**
 
-### [▶ Try it now](https://drosofray.github.io/Ersa/) · [Learn it step by step](https://drosofray.github.io/Ersa/learn/)
+### [▶ Try it now](https://drosofray.github.io/Ersa/) · [Learn it step by step](https://drosofray.github.io/Ersa/learn/) · [Every command](docs/language.md)
 
 ![A short animation: twelve pendulums that start together and end in chaos, a rocket flying over a 3D surface, an equation being solved, and three robots turning](docs/demo.gif)
 
@@ -224,7 +224,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 ## What it is for
 
-Ersa is for explainers that a person or an AI can write in a minute, in a browser, without code and without having to place anything by hand. It can't make a kind of animation that nobody has built into it yet. If your video needs its own calculations, a program can [write an Ersa script](docs/programs.md) for you. [ROADMAP.md](ROADMAP.md) lists what is still missing.
+Ersa is for explainers that a person or an AI can write in a minute, in a browser, without Python and without having to place anything by hand. It can't make a kind of animation that nobody has built into it yet. If your video needs its own calculations, a program can [write an Ersa script](docs/programs.md) for you. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
 How well does AI write it? On the first try, a small model that had only read the guide got [48 of 60 scripts](test/scripts/README.md) clean. The usual problem was a line that Ersa didn't understand, not the layout.
 
