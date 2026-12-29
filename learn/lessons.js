@@ -1,0 +1,267 @@
+/* The lessons on the "Learn Ersa" page. Every script is tested in wide, tall and square. */
+export const LESSONS = [
+  {
+    part: 'The basics',
+    id: 'first',
+    title: 'Your first animation',
+    text: [
+      'The first line makes a circle and names it c. The second line draws it.',
+      'Things stay hidden until you draw or show them.',
+    ],
+    script: `circle c
+draw c`,
+    next: 'Change circle to square, triangle or cube.',
+  },
+  {
+    id: 'look',
+    title: 'Color, size and place',
+    text: [
+      'Add a color, a size and a place to the same line, in any order. Normal size is 1.',
+      'You rarely need more than a word for the place. Ersa does the spacing.',
+    ],
+    script: `circle c, color blue, size 0.8
+square s right of c, color red, size 0.5
+triangle t left of c, color yellow, size 0.5
+
+draw c
+draw s and t`,
+    next: 'Put the square above c, or make the circle green.',
+  },
+  {
+    id: 'words',
+    title: 'Words and labels',
+    text: [
+      'Put the words of a text in quotes. Place it at the top for a title, or next to a thing for a label.',
+      'A label follows its thing when it moves.',
+    ],
+    script: `text q "The Moon goes around us" at top
+circle e, color blue, size 0.8
+text a "Earth" inside e
+circle m right of e, color gray, size 0.3
+text b "Moon" below m
+
+show q
+draw e
+show a
+draw m
+show b`,
+    next: 'Change the title, or put the label above m.',
+  },
+  {
+    id: 'change',
+    title: 'Move and change things',
+    text: [
+      'Each line plays after the one before it.',
+      'Turn is the most useful word in Ersa. It turns a shape into another shape, words into other words, and a number into a new number.',
+    ],
+    script: `circle c, color blue
+text q "I am a circle" at top
+
+draw c
+show q
+move c to left
+resize c to 0.6
+turn c into square
+turn q into "Now I am a square"
+color c yellow
+flash c
+fade c and q`,
+    next: 'Turn c into cube. It goes from flat to 3D.',
+  },
+  {
+    id: 'time',
+    title: 'Set the timing',
+    text: [
+      'Start a line with "with" to play it together with the line above it.',
+      'End a line with "for" and a number of seconds to set how long it takes. Use "wait" to stop for a moment.',
+    ],
+    script: `circle a at left, color blue, size 0.6
+square b at right, color orange, size 0.6
+
+draw a
+with draw b
+wait 1
+move a above b for 3
+with turn b into triangle for 3`,
+    next: 'Take away one "with" and see what changes.',
+  },
+  {
+    id: 'mistakes',
+    title: 'Fix a mistake',
+    text: [
+      'One word in this script is wrong. Ersa skips that line, plays the rest and tells you what to fix. One mistake can cause two messages.',
+      'It also tells you when things overlap or leave the picture.',
+    ],
+    script: `circle c, color green
+square s right of c
+draw c
+drow s`,
+    next: 'Read the message under the script and fix the line.',
+    broken: true,
+  },
+  {
+    part: 'Explain an idea',
+    id: 'arrows',
+    title: 'Connect things with arrows',
+    text: [
+      'An arrow goes from one thing to another, and stays attached when they move.',
+      'There are small pictures too, called icons.',
+    ],
+    script: `icon s "sun" at left, size 0.8
+icon f "leaf" at right, color green, size 0.8
+arrow a from s to f
+text q "Plants run on sunlight" at top
+
+draw s and f
+draw a
+show q
+flash f`,
+    next: 'Swap an icon: try "drop", "bulb", "book" or "rocket".',
+  },
+  {
+    id: 'count',
+    title: 'Count and compare',
+    text: [
+      'Use dots for counting and multiplying, and bars for comparing amounts.',
+      'These bars are invented numbers, so the title says so.',
+    ],
+    script: `text q "3 rows of 4 make 12" at top
+dots d 3 by 4, color blue
+show q
+draw d
+turn d into 4 by 3
+wait 1
+fade d
+
+turn q into "Hours of sleep (example)"
+bars b "Ana 8, Rui 6, Wei 7"
+draw b
+turn b into "Ana 7, Rui 9, Wei 8"`,
+    next: 'Put your own names and numbers in the bars.',
+  },
+  {
+    id: 'equations',
+    title: 'Solve an equation step by step',
+    text: [
+      'Write one turn for each step. The parts that two steps share travel to their new places.',
+      'Color a part to point it out. If you know LaTeX, you can use that too.',
+    ],
+    script: `equation e "2x + 6 = 10" size 1.4
+show e
+turn e into "2x = 10 - 6"
+turn e into "2x = 4"
+turn e into "x = frac(4, 2)"
+turn e into "x = 2"
+color e "2" yellow
+flash e`,
+    next: 'Start from "3x + 6 = 12" and write its steps.',
+  },
+  {
+    id: 'graphs',
+    title: 'Draw a graph',
+    text: [
+      'Give a graph its formula and where x starts and ends. Add "numbers" to label the axes.',
+      'A tangent, a point or an area belongs to its graph. Turn a tangent into a new x, and it slides along the curve.',
+    ],
+    script: `graph g "x^2 / 2" from -3 to 3, numbers
+tangent t on g at -2, color yellow
+area a under g from 0 to 2
+
+draw g
+draw t
+turn t into 2 for 3
+fade t
+draw a
+turn a into 0 to 3`,
+    next: 'Change the formula to "sin(x)".',
+  },
+  {
+    part: 'Make a video',
+    id: 'say',
+    title: 'Tell the story',
+    text: [
+      'A say line is spoken in the editor and shown as a caption, while the lines after it play. Put it just before the animation it talks about.',
+      'This page shows the captions but has no sound.',
+    ],
+    script: `dots d 3 by 3, color blue, size 0.9
+equation e "3^2 = 9" at top
+
+say "Three rows of three make a square."
+draw d
+say "That is why we call nine a square number."
+show e
+flash d`,
+    next: 'Write your own first sentence.',
+  },
+  {
+    id: 'camera',
+    title: 'Move the camera',
+    text: ['Zoom in to show a detail, pan to go to another thing, and zoom out to see everything again.'],
+    script: `circle a at left, color blue, size 0.7
+text x "Start" inside a
+square b at right, color orange, size 0.7
+text y "End" inside b
+arrow w from a to b
+
+draw a and b
+show x and y
+draw w
+zoom in on a
+pan to b
+zoom out`,
+    next: 'Zoom in on x 4, to go 4 times closer.',
+  },
+  {
+    id: 'solid',
+    title: 'Go 3D',
+    text: [
+      'A cube, a sphere, a cylinder, a cone and a pyramid work like flat shapes. You can also spin them, or circle them with the camera.',
+      'A space holds 3D graphs.',
+    ],
+    script: `cube k, color blue
+draw k
+spin k
+turn k into sphere
+fade k
+
+space w from -3 to 3, size 1.2
+surface f "sin(x) * cos(y)" on w
+draw w
+draw f
+orbit w`,
+    next: 'Turn f into "(x^2 - y^2) / 6" on a new last line.',
+  },
+  {
+    part: 'Take full control',
+    id: 'exact',
+    title: 'Say exactly where, when and how',
+    text: [
+      'You can skip this lesson: Ersa places and times everything by itself. When you want to decide, use percentages of the picture. "at 25% 60%" is 25% from the left and 60% from the top.',
+      'Add "after" to start later, and a word like bounce, spring or linear to set how it moves.',
+    ],
+    script: `circle a at 20% 30%, size 0.4
+circle b at 20% 60%, size 0.4
+draw a and b
+
+move a by 60% 0% for 2 bounce
+with move b by 60% 0% for 2 spring after 0.5
+dim a to 30%`,
+    next: 'Change bounce to linear, or 60% to 40%.',
+  },
+  {
+    id: 'repeat',
+    title: 'Repeat lines',
+    text: [
+      'The lines between "repeat" and "end" run once for each number. {i} is 1, then 2, then 3, and it can be part of a sum.',
+    ],
+    script: `repeat 6 as i
+  circle c{i} at {i * 14}% 50%, size {0.1 + i * 0.05}
+  with draw c{i} after {i * 0.15}
+end
+
+repeat 6 as i
+  with move c{i} by 0% -20% for 1 spring after {i * 0.1}
+end`,
+    next: 'Change 14 to 10, or -20% to 20%.',
+  },
+];

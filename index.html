@@ -448,6 +448,7 @@
       </section>
       <section>
         <h2><label for="src">Script</label></h2>
+        <p id="linked" hidden>This script came from a link. <button id="mine">Go back to my script</button></p>
         <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
         <h2 id="ptitle" aria-live="polite">Checking</h2>
         <ul id="probs"></ul>
@@ -468,6 +469,9 @@
         margin: 0 0 14px;
         max-width: 65ch;
       }
+      #linked {
+        margin: 0 0 8px;
+      }
       .guide .end {
         margin: 18px 0 0;
       }
@@ -486,7 +490,10 @@
         <h2>The whole language</h2>
         <button id="cguide">Copy guide for AI</button>
       </div>
-      <p>Paste this into any AI with your topic, then paste its script above.</p>
+      <p>
+        New here? <a href="https://charfeddinemohamedali.github.io/Ersa/learn/">Learn Ersa step by step</a>, with animations you
+        can change. To use an AI, paste this guide into any chat with your topic, then paste its script above.
+      </p>
       <pre id="guide"></pre>
       <p class="end">
         Ersa is open source. See the code, report a problem or help out on
@@ -1220,7 +1227,24 @@
       try {
         saved = localStorage.getItem('scene-script');
       } catch {}
-      load(saved || EX['Gravity']);
+      /* a link can carry a script: #script=... The script that was here before is kept */
+      let linked = '';
+      try {
+        linked = decodeURIComponent(/^#script=(.+)/s.exec(location.hash)?.[1] ?? '').slice(0, 20000);
+      } catch {}
+      if (linked && saved && saved !== linked) {
+        const before = saved;
+        $('linked').hidden = false;
+        $('mine').onclick = () => {
+          $('linked').hidden = true;
+          load(before);
+        };
+        try {
+          localStorage.setItem('scene-script-before', before);
+        } catch {}
+      }
+      if (linked) history.replaceState(null, '', location.pathname + location.search);
+      load(linked || saved || EX['Gravity']);
       Promise.all(['600 64px Archivo', '84px "STIX Two Text"', 'italic 84px "STIX Two Text"'].map(f => document.fonts.load(f)))
         .then(() => {
           if (!rec) build();

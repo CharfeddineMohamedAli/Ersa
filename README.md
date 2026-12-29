@@ -2,7 +2,7 @@
 
 **Make an explainer video in your browser, in plain words. No coding, and nothing to install.**
 
-### [▶ Try it now](https://charfeddinemohamedali.github.io/Ersa/)
+### [▶ Try it now](https://charfeddinemohamedali.github.io/Ersa/) · [Learn it step by step](https://charfeddinemohamedali.github.io/Ersa/learn/)
 
 ![A short animation: dots rearranging, a tangent sliding along a graph, and a 3D surface turning](docs/demo.gif)
 
@@ -183,6 +183,7 @@ Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md),
 | `src/equation.js` | Sets equations and moves their parts |
 | `src/plots.js` | Graphs, planes and what belongs to them |
 | `src/world.js` | The 3D space |
+| `learn/` | The lessons on the "Learn Ersa" page |
 | `src/motion.js` | How movements feel, and repeated lines |
 | `src/guide.js` | The language on one page |
 | `src/player.js` | Plays a script on a canvas |
