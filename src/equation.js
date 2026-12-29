@@ -635,24 +635,50 @@ export function typesetter(g) {
     return { to, used };
   }
 
+  /* colors the pieces that spell out a part, wherever that part appears */
+  function tinted(src, size, tints) {
+    const { glyphs } = pieces(src, size),
+      colors = glyphs.map(() => null);
+    for (const { part, color } of tints ?? []) {
+      const want = pieces(part, size).glyphs.map(q => q.text);
+      for (let i = 0; want.length && i + want.length <= glyphs.length; i++)
+        if (want.every((t, k) => glyphs[i + k].text === t)) want.forEach((_, k) => (colors[i + k] = color));
+    }
+    return colors;
+  }
+
   return {
+    /** Whether a part appears in an equation. */
+    has: (src, part) => tinted(src, 80, [{ part, color: 'x' }]).includes('x'),
     /** Measures an equation, and draws it with d(x, y) from its left end on the line. */
     equation: box,
     /** Draws the way from one equation to another, centered on 0, 0. Shared pieces travel; the others fade. */
-    morph(from, fromSize, to, toSize, p, alpha) {
+    morph(from, fromSize, to, toSize, p, alpha, { tints = [], base, blend } = {}) {
       const a = pieces(from, fromSize),
         b = pieces(to, toSize),
         mix = (x, y) => x + (y - x) * p,
         { to: match, used } = pairs(a.glyphs, b.glyphs);
       const out = alpha * Math.max(0, 1 - p * 2.2),
         inn = alpha * Math.max(0, p * 2.2 - 1.2);
-      const put = (q, k) => k > 0 && ((g.globalAlpha = k), canvasPen.glyph(q.text, q.x, q.y, q.size, q.look));
+      const colors = [tinted(from, fromSize, tints[0]), tinted(to, toSize, tints[1])];
+      const put = (q, k, color) => {
+        if (k <= 0) return;
+        g.globalAlpha = k;
+        if (base) g.fillStyle = color ?? base;
+        canvasPen.glyph(q.text, q.x, q.y, q.size, q.look);
+      };
       a.glyphs.forEach((q, i) => {
         const r = b.glyphs[match.get(i)];
-        if (!r) return put(q, out);
-        put({ ...q, x: mix(q.x, r.x), y: mix(q.y, r.y), size: mix(q.size, r.size), look: p < 0.5 ? q.look : r.look }, alpha);
+        if (!r) return put(q, out, colors[0][i]);
+        const [one, two] = [colors[0][i], colors[1][match.get(i)]];
+        put(
+          { ...q, x: mix(q.x, r.x), y: mix(q.y, r.y), size: mix(q.size, r.size), look: p < 0.5 ? q.look : r.look },
+          alpha,
+          one || two ? blend(one ?? base, two ?? base, p) : null,
+        );
       });
-      b.glyphs.forEach((q, j) => used.has(j) || put(q, inn));
+      b.glyphs.forEach((q, j) => used.has(j) || put(q, inn, colors[1][j]));
+      if (base) g.fillStyle = base;
       const same = a.lines.length === b.lines.length && a.lines.every((q, i) => q.points.length === b.lines[i].points.length);
       const stroke = (q, k) => k > 0 && ((g.globalAlpha = k), canvasPen.line(q.width, q.points));
       if (same)

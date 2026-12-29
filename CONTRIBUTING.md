@@ -21,7 +21,7 @@ The language stays small on purpose, because every word is one more thing an AI 
 3. Describe it in `src/guide.js`, then run `npm run docs`.
 4. Add an example or a test. Examples are tested in all three formats.
 
-Scripts must never need coordinates. If something lands in the wrong place, fix the layout.
+Scripts must never need exact places. They are there for people who want them. If something lands in the wrong place, fix the layout.
 
 [ROADMAP.md](ROADMAP.md) lists what would help most.
 

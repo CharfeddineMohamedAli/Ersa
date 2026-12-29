@@ -29,7 +29,9 @@ export const times = (a, b) => [
 
 export function plotter({ g, stroke, fitText, lerp, num }) {
   /* turns graph numbers into places on the stage, part of the way from one graph to the next */
-  const frame = (o, p) => {
+  const frame = (o, given) => {
+    /* a graph and the things on it can move at different times */
+    const p = o.p ?? given;
     const { a, b } = o,
       y0 = lerp(a.y0, b.y0, p),
       y1 = lerp(a.y1, b.y1, p);
@@ -248,7 +250,7 @@ export function plotter({ g, stroke, fitText, lerp, num }) {
     },
     vector(o, host, part, al, p) {
       const { a, b } = o,
-        m = host.a.m.map((v, i) => lerp(v, host.b.m[i], p)),
+        m = host.a.m.map((v, i) => lerp(v, host.b.m[i], host.p ?? p)),
         unit = host.w / (host.b.x1 - host.b.x0),
         x = lerp(a.vx, b.vx, p),
         y = lerp(a.vy, b.vy, p),

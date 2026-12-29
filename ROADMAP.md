@@ -12,23 +12,23 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 - Paths that points move along, on graphs, planes and in 3D
 - 3D shapes and model files, seen from any side
 - A camera that zooms, pans and orbits
-- Several animations at once, and set durations
+- Exact places, distances, rotation and paths, with a separate clock and easing for every object
+- Groups, repeated lines and coloring part of an equation
 - Narration with captions, tall, wide and square video, and export with or without a browser
 
 ## Next
 
 1. **Solids and models inside a 3D space,** see-through surfaces and numbers on 3D axes
-2. **Vector fields,** and any object moving along a path
-3. **Coloring and pointing at parts of an equation**
-4. **Groups** that move, fade and grow as one, and simple repetition
-5. **Code blocks** with highlighted lines
-6. **Geometry:** angles, line segments with lengths, polygons with any number of sides
-7. **A spoken voice in the video,** from a free local voice or a service with your own key
-8. **More LaTeX:** the commands people report as missing
+2. **Vector fields**
+3. **Pointing at parts of an equation** with arrows and braces
+4. **Code blocks** with highlighted lines
+5. **Geometry:** angles, line segments with lengths, polygons with any number of sides
+6. **A spoken voice in the video,** from a free local voice or a service with your own key
+7. **More LaTeX:** the commands people report as missing
 
 ## Left out on purpose
 
-- Coordinates in scripts
+- Having to give positions. You can, but no script needs them.
 - Running code from a script, so that scripts from other people are safe to open
 
 ## Still to be proven

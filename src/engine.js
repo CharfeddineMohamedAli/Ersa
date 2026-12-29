@@ -1,6 +1,7 @@
 import { typesetter } from './equation.js';
 import { formula } from './formula.js';
 import { ICON_COLORS, ICONS } from './icons.js';
+import { EASES, unroll } from './motion.js';
 import { BUILT_IN_MODELS, builtInModel, paintModel } from './models.js';
 import { drawSolid, SOLIDS } from './solids.js';
 import { inner, ON_GRAPH, plotter, times } from './plots.js';
@@ -57,8 +58,7 @@ export function createEngine(canvas, options = {}) {
   if (options.format) setFormat(options.format);
 
   /* ---- small helpers ---- */
-  const lerp = (a, b, p) => a + (b - a) * p,
-    ease = p => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const lerp = (a, b, p) => a + (b - a) * p;
   const dist = (a, b) => {
     let d = [...Array(b.length + 1).keys()];
     for (let i = 1; i <= a.length; i++) {
@@ -75,7 +75,7 @@ export function createEngine(canvas, options = {}) {
   const pretty = s => s.replace(/\^(\d)/g, (_, d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
   const font = s => `600 ${s}px Archivo, Helvetica, Arial, "Liberation Sans", sans-serif`;
 
-  const { equation, morph } = typesetter(g);
+  const { equation, morph, has } = typesetter(g);
 
   function sample(o, s) {
     const f = formula(s),
@@ -284,14 +284,17 @@ export function createEngine(canvas, options = {}) {
     g.restore();
   }
   /* everything in a space is built as one mesh, so that near things hide far ones */
-  function drawSpace(o, space, things, s, p, raw, scale, most) {
+  function drawSpace(o, space, things, s, scale, most) {
     const state = q => {
+      const { raw } = q,
+        p = Math.max(0, Math.min(1, q.p));
       const pen = !q.a.alpha && q.b.alpha && q.b.pen === s.line,
         flash = s.flash?.has(q.b.id) ? 0.7 * Math.sin(raw * Math.PI * 2) ** 2 : 0;
       return {
         q,
+        p,
         part: pen ? p : 1,
-        al: pen ? 1 : lerp(q.a.alpha, q.b.alpha, p),
+        al: pen ? 1 : Math.max(0, Math.min(1, lerp(q.a.alpha, q.b.alpha, p))),
         flash,
         rgb: mix(q.a.color, q.b.color, p)
           .match(/\d+/g)
@@ -322,7 +325,7 @@ export function createEngine(canvas, options = {}) {
           e.q.b.vx,
           e.q.b.vy,
           e.q.b.vz,
-          e.moving || inside.some(f => f.moving && f.q.b.id === e.q.b.of) ? p : '',
+          e.moving || inside.some(f => f.moving && f.q.b.id === e.q.b.of) ? e.p : '',
         ].join(),
       )
       .join('|');
@@ -330,7 +333,7 @@ export function createEngine(canvas, options = {}) {
     if (!kept || kept.shape !== key || kept.film !== s.b) {
       const build = builder();
       axes(build, space, own.part, fade(1));
-      for (const { q, part, al, rgb } of inside) {
+      for (const { q, p, part, al, rgb } of inside) {
         const { a, b } = q,
           tint = fade(al)(rgb),
           at = v => toUnit(space, v),
@@ -540,6 +543,8 @@ export function createEngine(canvas, options = {}) {
       q = box(b);
     if (p[0] >= q[2] - 4 || q[0] >= p[2] - 4 || p[1] >= q[3] - 4 || q[1] >= p[3] - 4) return false;
     if (a.type === 'text' && b.type === 'text') return true;
+    /* things with an exact place may cover others on purpose */
+    if ([a, b].some(o => o.rel?.xy || o.rel?.along)) return false;
     if ((a.rel?.k === 'inside' && a.rel.ref === b.id) || (b.rel?.k === 'inside' && b.rel.ref === a.id))
       return !(inBox(p, q) || inBox(q, p));
     const radial = (t, s) =>
@@ -723,6 +728,14 @@ export function createEngine(canvas, options = {}) {
           go();
         }
         if (dy && o.w < W - 40) o.x = Math.max(20 + o.w / 2, Math.min(W - 20 - o.w / 2, o.x));
+      } else if (r.xy) {
+        o.x = r.xy[0] * W;
+        o.y = r.xy[1] * H;
+      } else if (r.along) {
+        const h = st.get(r.along),
+          c = hostOf(st, h);
+        place(c);
+        [o.x, o.y] = onStage(c, h.pos(r.back ? h.from : h.till));
       } else {
         const p = r.at;
         o.x = W / 2;
@@ -867,713 +880,832 @@ export function createEngine(canvas, options = {}) {
             ? `text ${o.id}`
             : `${o.type} ${o.id}`;
     const clone = () => new Map([...st].map(([k, o]) => [k, { ...o, rel: o.rel && { ...o.rel } }]));
-    src
-      .replace(/[“”„]/g, '"')
-      .split('\n')
-      .forEach((raw, li) => {
-        const L = li + 1,
-          line = raw.trim();
-        if (!line || line[0] === '#') return;
-        const die = m => {
-          throw new Error(m);
+    const groups = new Map();
+    const run = (line, L) => {
+      if (!line || line[0] === '#') return;
+      const die = m => {
+        throw new Error(m);
+      };
+      try {
+        if ((line.match(/"/g) || []).length % 2) die('A quote mark is missing.');
+        const T = [...line.matchAll(/"([^"]*)"|[^\s,"]+/g)].map(m => (m[1] !== undefined ? { q: m[1] } : m[0].toLowerCase()));
+        let i = 0;
+        const word = what => {
+          const w = T[i++];
+          if (typeof w !== 'string') die(`Expected ${what}.`);
+          return w;
         };
-        try {
-          if ((line.match(/"/g) || []).length % 2) die('A quote mark is missing.');
-          const T = [...line.matchAll(/"([^"]*)"|[^\s,"]+/g)].map(m => (m[1] !== undefined ? { q: m[1] } : m[0].toLowerCase()));
-          let i = 0;
-          const word = what => {
-            const w = T[i++];
-            if (typeof w !== 'string') die(`Expected ${what}.`);
-            return w;
-          };
-          const known = (w, s = st) =>
-            s.get(w) || die(`Nothing is named "${w}" yet.${near(w, s.keys()) || ' Make it on an earlier line.'}`);
-          const position = () => {
-            let w = T[i];
-            if (w === 'to' || w === 'at') {
-              i++;
-              w = T[i];
-            }
-            if (['above', 'below', 'inside'].includes(w)) {
-              i++;
-              return { k: w, ref: known(word('a name')).id };
-            }
-            if ((w === 'left' || w === 'right') && T[i + 1] === 'of') {
-              i += 2;
-              return { k: w, ref: known(word('a name')).id };
-            }
-            if ((w === 'top' || w === 'bottom') && (T[i + 1] === 'left' || T[i + 1] === 'right')) {
-              i += 2;
-              return { at: w + ' ' + T[i - 1] };
-            }
-            if (['top', 'bottom', 'left', 'right', 'center'].includes(w)) {
-              i++;
-              return { at: w };
-            }
-            die('Position not understood. Try "at top" or "above c".');
-          };
-          let v = word('a word');
-          /* "with" plays a line together with the one before it */
-          const together = v === 'with';
-          if (together) v = word('an action after "with"');
-          const eq = v === 'equation',
-            counts = v === 'number';
-          if (together && TYPES.includes(v)) die('"with" goes before an action, like: with draw c');
-          if (eq || counts) v = 'text';
-          /* "for 3" at the end sets how long an action takes */
-          let lasts = null;
-          if (VERBS.includes(v) && v !== 'say' && v !== 'wait') {
-            const end = /^(s|seconds?)$/.test(T.at(-1)) ? T.length - 1 : T.length;
-            if (T[end - 2] === 'for' && !Number.isNaN(+T[end - 1])) {
-              lasts = +T[end - 1];
+        const known = (w, s = st) =>
+          s.get(w) || die(`Nothing is named "${w}" yet.${near(w, s.keys()) || ' Make it on an earlier line.'}`);
+        const position = () => {
+          let w = T[i];
+          if (w === 'to' || w === 'at') {
+            i++;
+            w = T[i];
+          }
+          if (['above', 'below', 'inside'].includes(w)) {
+            i++;
+            return { k: w, ref: known(word('a name')).id };
+          }
+          if ((w === 'left' || w === 'right') && T[i + 1] === 'of') {
+            i += 2;
+            return { k: w, ref: known(word('a name')).id };
+          }
+          if ((w === 'top' || w === 'bottom') && (T[i + 1] === 'left' || T[i + 1] === 'right')) {
+            i += 2;
+            return { at: w + ' ' + T[i - 1] };
+          }
+          if (['top', 'bottom', 'left', 'right', 'center'].includes(w)) {
+            i++;
+            return { at: w };
+          }
+          /* an exact place, measured from the top left corner of the picture */
+          if (typeof w === 'string' && /^-?[\d.]+%$/.test(w)) {
+            const xy = [w, T[i + 1]].map(q => (/^-?[\d.]+%$/.test(q) ? parseFloat(q) / 100 : NaN));
+            if (xy.some(Number.isNaN)) die('An exact place needs two percentages, like: at 25% 60%');
+            i += 2;
+            return { xy };
+          }
+          die('Position not understood. Try "at top", "above c" or "at 25% 60%".');
+        };
+        let v = word('a word');
+        /* "with" plays a line together with the one before it */
+        const together = v === 'with';
+        if (together) v = word('an action after "with"');
+        const eq = v === 'equation',
+          counts = v === 'number';
+        if (together && TYPES.includes(v)) die('"with" goes before an action, like: with draw c');
+        if (eq || counts) v = 'text';
+        /* the end of a line can say how long an action takes, when it starts and how it moves: "for 3", "after 0.5", "bounce" */
+        let lasts = null,
+          delay = 0,
+          feel = 'smooth';
+        if (VERBS.includes(v) && v !== 'say' && v !== 'wait')
+          for (let more = true; more;) {
+            more = false;
+            const end = /^(s|seconds?)$/.test(T.at(-1)) ? T.length - 1 : T.length,
+              n = +T[end - 1];
+            if (T[end - 2] === 'for' && !Number.isNaN(n)) {
+              lasts = n;
               if (!(lasts >= 0.1 && lasts <= 60)) die('An action can last from 0.1 to 60 seconds.');
               T.length = end - 2;
+              more = true;
+            } else if (T[end - 2] === 'after' && !Number.isNaN(n)) {
+              if (!together) die('"after" needs "with" at the start, like: with draw s after 0.5');
+              if (!(n >= 0 && n <= 60)) die('An action can start from 0 to 60 seconds after the one before.');
+              delay = n;
+              T.length = end - 2;
+              more = true;
+            } else {
+              const two = T.slice(-2).join(' '),
+                one = T.at(-1);
+              if (T.length > 2 && EASES[two]) {
+                feel = two;
+                T.length -= 2;
+                more = true;
+              } else if (T.length > 1 && typeof one === 'string' && Object.hasOwn(EASES, one) && !st.has(one)) {
+                feel = one;
+                T.length -= 1;
+                more = true;
+              }
             }
           }
-          if (TYPES.includes(v)) {
-            const id = word('a name after ' + (counts ? 'number' : v));
-            if (RESERVED.includes(id)) die(`"${id}" is a word of the language. Pick another name.`);
-            if (st.has(id)) die(`The name "${id}" is already used.`);
-            const o = {
-              id,
-              type: v,
-              line: L,
-              size: 1,
-              color: v === 'arrow' ? 'gray' : COLORED.includes(v) ? PALETTE[made++ % PALETTE.length] : 'white',
-              alpha: 0,
-              draw: 1,
-              rel: null,
-              n: 0,
-              u: 0,
-              math: eq,
-            };
-            let formulaText = null;
-            if (v === 'radius') {
-              if (word('"of"') !== 'of') die('Write it like: radius r of c');
-              o.of = known(word('a circle name')).id;
-              if (st.get(o.of).type !== 'circle') die('A radius needs a circle.');
+        if (v === 'group') {
+          const name = word('a name after group'),
+            ids = T.slice(i).filter(w => w !== 'and');
+          if (st.has(name) || groups.has(name)) die(`The name "${name}" is already used.`);
+          if (RESERVED.includes(name)) die(`"${name}" is a word of the language. Pick another name.`);
+          if (!ids.length) die('Say what is in the group, like: group k c and s');
+          groups.set(
+            name,
+            ids.flatMap(w => groups.get(w) ?? [known(w).id]),
+          );
+          return;
+        }
+        /* actions on a group are done to everything in it, at the same time */
+        const team = VERBS.includes(v) && T.slice(i).find(w => typeof w === 'string' && groups.has(w));
+        if (team) {
+          const members = groups.get(team);
+          if (['draw', 'show', 'fade', 'color', 'flash', 'zoom', 'pan', 'orbit', 'view'].includes(v))
+            T.splice(T.indexOf(team, i), 1, ...members);
+          else {
+            if (v === 'move' && T[i + 1] !== 'by') die(`Move a group by a distance, like: move ${team} by 20% 0%`);
+            if (!['move', 'resize', 'rotate', 'spin', 'dim'].includes(v))
+              die(`"${v}" works on one thing at a time, not on a group.`);
+            const swap = name =>
+              line.replace(/^with\s+/i, '').replace(/"[^"]*"|[^\s,"]+/g, w => (w.toLowerCase() === team ? name : w));
+            members.forEach((name, k) => run((k || together ? 'with ' : '') + swap(name), L));
+            return;
+          }
+        }
+        if (TYPES.includes(v)) {
+          const id = word('a name after ' + (counts ? 'number' : v));
+          if (RESERVED.includes(id)) die(`"${id}" is a word of the language. Pick another name.`);
+          if (st.has(id) || groups.has(id)) die(`The name "${id}" is already used.`);
+          const o = {
+            id,
+            type: v,
+            line: L,
+            size: 1,
+            color: v === 'arrow' ? 'gray' : COLORED.includes(v) ? PALETTE[made++ % PALETTE.length] : 'white',
+            alpha: 0,
+            draw: 1,
+            rel: null,
+            n: 0,
+            u: 0,
+            math: eq,
+          };
+          let formulaText = null;
+          if (v === 'radius') {
+            if (word('"of"') !== 'of') die('Write it like: radius r of c');
+            o.of = known(word('a circle name')).id;
+            if (st.get(o.of).type !== 'circle') die('A radius needs a circle.');
+          }
+          if (v === 'arrow') {
+            if (word('"from"') !== 'from') die('Write it like: arrow a from c to s');
+            o.from = known(word('a name')).id;
+            if (word('"to"') !== 'to') die('Write it like: arrow a from c to s');
+            o.to = known(word('a name')).id;
+            if (isLine(st.get(o.from)) || isLine(st.get(o.to))) die('An arrow must join shapes, text or graphs.');
+          }
+          if (v === 'space') Object.assign(o, { x0: -3, x1: 3, z0: null, z1: null });
+          if (v === 'graph' || v === 'plane') {
+            o.x0 = -5;
+            o.x1 = 5;
+          }
+          if (v === 'plane') {
+            o.m = [1, 0, 0, 1];
+            if (!T.some(q => q === 'color' || COL[q])) o.color = 'blue';
+          }
+          if (counts) setNumber(o, T[i++]);
+          /* the things that belong to a graph or a plane */
+          const host = (kinds, ...links) => {
+            if (!links.includes(word(`"${links[0]}"`))) die(`Write it like: ${kinds.like}`);
+            const h = known(word('a name'));
+            if (!kinds.of.includes(h.type)) die(`${say(h)} can't hold a ${v}. Write it like: ${kinds.like}`);
+            o.of = h.id;
+            return h.type === 'curve' ? st.get(h.of) : h;
+          };
+          /* a number that can be written like 2pi */
+          const amount = () => {
+            const w = word('a number');
+            try {
+              return formula(w, [])(0);
+            } catch {
+              return die(`Expected a number, not "${w}".`);
             }
-            if (v === 'arrow') {
-              if (word('"from"') !== 'from') die('Write it like: arrow a from c to s');
-              o.from = known(word('a name')).id;
-              if (word('"to"') !== 'to') die('Write it like: arrow a from c to s');
-              o.to = known(word('a name')).id;
-              if (isLine(st.get(o.from)) || isLine(st.get(o.to))) die('An arrow must join shapes, text or graphs.');
+          };
+          const three = what => {
+            const xyz = [T[i++], T[i++], T[i++]].map(w => (typeof w === 'string' ? +w.replace(/[()]/g, '') : NaN));
+            if (xyz.some(Number.isNaN)) die(`In a space, a ${v} needs three numbers, like: ${what}`);
+            return xyz;
+          };
+          if (v === 'surface') {
+            const w = T[i++];
+            if (!w?.q) die('A surface needs a formula in quotes, like: surface f "x^2 - y^2" on w');
+            host({ of: ['space'], like: 'surface f "x^2 - y^2" on w' }, 'on');
+            setSurface(o, w.q);
+            if (!T.some(q => q === 'color' || COL[q])) o.color = 'blue';
+          }
+          if (v === 'path') {
+            const w = T[i++];
+            if (!w?.q) die('A path needs formulas in quotes, like: path h "2cos(t), 2sin(t)" on p');
+            const c = host({ of: ['space', 'plane', 'graph'], like: 'path h "2cos(t), 2sin(t)" on p' }, 'on');
+            setPath(o, w.q, c.type === 'space' ? 3 : 2);
+            Object.assign(o, { from: 0, till: Math.PI * 2 });
+            if (T[i] === 'from') {
+              i++;
+              o.from = amount();
+              if (word('"to"') !== 'to') die('Write it like: from 0 to 2pi');
+              o.till = amount();
+              if (!(o.till > o.from)) die('A path must go from a smaller to a larger number.');
             }
-            if (v === 'space') Object.assign(o, { x0: -3, x1: 3, z0: null, z1: null });
-            if (v === 'graph' || v === 'plane') {
-              o.x0 = -5;
-              o.x1 = 5;
+            if (!T.some(q => q === 'color' || COL[q])) o.color = 'yellow';
+          }
+          const spot = c => {
+            const x = +word('a number');
+            if (!(x >= c.x0 && x <= c.x1)) die(`Use a number from ${c.x0} to ${c.x1}, because that is what the graph shows.`);
+            return x;
+          };
+          if (v === 'curve') {
+            const w = T[i++];
+            if (!w?.q) die('A curve needs a formula in quotes, like: curve k "x + 1" on g');
+            const c = host({ of: ['graph'], like: 'curve k "x + 1" on g' }, 'on');
+            Object.assign(o, { x0: c.x0, x1: c.x1, fixed: true });
+            try {
+              sample(o, w.q);
+            } catch {
+              die(`Can't read the formula "${w.q}".`);
             }
-            if (v === 'plane') {
-              o.m = [1, 0, 0, 1];
-              if (!T.some(q => q === 'color' || COL[q])) o.color = 'blue';
+          }
+          if (v === 'point' || v === 'tangent') {
+            const c = host(
+              { of: v === 'point' ? ['graph', 'curve', 'space', 'path'] : ['graph', 'curve'], like: `${v} p on g at 1` },
+              'on',
+              'to',
+              'of',
+            );
+            if (word('"at"') !== 'at') die(`Write it like: ${v} p on g at 1`);
+            if (c.type === 'space') o.xyz = three('point p on w at 1 2 0');
+            else if (c.type === 'path') {
+              o.at = amount();
+              if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
+                die(`Use a number from ${+c.from.toFixed(2)} to ${+c.till.toFixed(2)}, because that is where the path goes.`);
+            } else o.at = spot(c);
+            if (!T.some(q => q === 'color' || COL[q])) o.color = c.type === 'path' ? 'red' : 'yellow';
+          }
+          if (v === 'area') {
+            const c = host({ of: ['graph', 'curve'], like: 'area a under g from 0 to 2' }, 'under', 'of');
+            if (word('"from"') !== 'from') die('Write it like: area a under g from 0 to 2');
+            o.from = spot(c);
+            if (word('"to"') !== 'to') die('Write it like: area a under g from 0 to 2');
+            o.till = spot(c);
+            if (!(o.till > o.from)) die('The area must go from a smaller to a larger number.');
+            o.bars = 0;
+            if (T[i] === 'in') {
+              i++;
+              o.bars = +word('a number');
+              if (T[i] === 'bars') i++;
+              if (!(Number.isInteger(o.bars) && o.bars >= 1 && o.bars <= 200))
+                die('Use 1 to 200 bars, like: area a under g from 0 to 2 in 8 bars');
             }
-            if (counts) setNumber(o, T[i++]);
-            /* the things that belong to a graph or a plane */
-            const host = (kinds, ...links) => {
-              if (!links.includes(word(`"${links[0]}"`))) die(`Write it like: ${kinds.like}`);
-              const h = known(word('a name'));
-              if (!kinds.of.includes(h.type)) die(`${say(h)} can't hold a ${v}. Write it like: ${kinds.like}`);
-              o.of = h.id;
-              return h.type === 'curve' ? st.get(h.of) : h;
-            };
-            /* a number that can be written like 2pi */
-            const amount = () => {
-              const w = word('a number');
-              try {
-                return formula(w, [])(0);
-              } catch {
-                return die(`Expected a number, not "${w}".`);
-              }
-            };
-            const three = what => {
-              const xyz = [T[i++], T[i++], T[i++]].map(w => (typeof w === 'string' ? +w.replace(/[()]/g, '') : NaN));
-              if (xyz.some(Number.isNaN)) die(`In a space, a ${v} needs three numbers, like: ${what}`);
-              return xyz;
-            };
-            if (v === 'surface') {
-              const w = T[i++];
-              if (!w?.q) die('A surface needs a formula in quotes, like: surface f "x^2 - y^2" on w');
-              host({ of: ['space'], like: 'surface f "x^2 - y^2" on w' }, 'on');
-              setSurface(o, w.q);
-              if (!T.some(q => q === 'color' || COL[q])) o.color = 'blue';
+            if (!T.some(q => q === 'color' || COL[q])) o.color = 'green';
+          }
+          if (v === 'vector') {
+            const xy = [];
+            while (typeof T[i] === 'string' && T[i] !== 'on' && xy.length < 3) xy.push(+T[i++].replace(/[()]/g, ''));
+            if (xy.length < 2 || xy.some(Number.isNaN)) die('A vector needs its numbers first, like: vector v 2 1 on p');
+            [o.vx, o.vy, o.vz] = xy;
+            const c = host({ of: ['plane', 'space'], like: 'vector v 2 1 on p' }, 'on');
+            if (xy.length !== (c.type === 'space' ? 3 : 2))
+              die(
+                c.type === 'space'
+                  ? 'In a space, a vector needs three numbers, like: vector v 1 2 2 on w'
+                  : 'On a plane, a vector needs two numbers, like: vector v 2 1 on p',
+              );
+            if (!T.some(q => q === 'color' || COL[q])) o.color = 'yellow';
+          }
+          if (v === 'numberline') {
+            o.x0 = 0;
+            o.x1 = 10;
+          }
+          if (v === 'dots') i = setDots(o, T, i);
+          if (v === 'model') {
+            const w = T[i++];
+            if (!w?.q?.trim()) die('A model needs a name in quotes, like: model m "car.glb"');
+            setModel(o, w.q.trim());
+          }
+          if (v === 'icon' || v === 'image') {
+            const w = T[i++];
+            if (!w?.q?.trim())
+              die(
+                v === 'icon'
+                  ? 'An icon needs a name in quotes, like: icon i "sun"'
+                  : 'An image needs a file name in quotes, like: image p "photo.png"',
+              );
+            v === 'icon' ? setIcon(o, w.q) : setPicture(o, w.q.trim());
+            if (v === 'icon' && ICON_COLORS[o.name]) o.color = ICON_COLORS[o.name];
+          }
+          let mark;
+          while (i < T.length) {
+            const w = T[i];
+            if (typeof w === 'string' && COL[w]) {
+              /* "square s red" means the same as "square s, color red" */
+              i++;
+              o.color = w;
+              o.painted = true;
+            } else if (w === 'numbers' && v === 'graph') {
+              i++;
+              o.numbers = true;
+            } else if (w === 'z' && v === 'space') {
+              i++;
+              if (T[i] === 'from') i++;
+              o.z0 = +word('a number');
+              if (word('"to"') !== 'to') die('Write it like: z -1 to 5');
+              o.z1 = +word('a number');
+              if (!(o.z1 > o.z0)) die('The z range must go from a smaller to a larger number.');
+            } else if (w === 'y' && v === 'graph') {
+              i++;
+              if (T[i] === 'from') i++;
+              const low = +word('a number');
+              if (word('"to"') !== 'to') die('Write it like: y -2 to 6');
+              const high = +word('a number');
+              if (!(high > low)) die('The y range must go from a smaller to a larger number.');
+              Object.assign(o, { y0: low, y1: high, fixed: true });
+            } else if (w.q !== undefined && v === 'table') {
+              i++;
+              setTable(o, w.q);
+            } else if (w.q !== undefined && counts) {
+              i++;
+              o.unit = w.q;
+              o.text += w.q;
+            } else if (w.q !== undefined && v === 'bars') {
+              i++;
+              setBars(o, w.q);
+            } else if (w === 'mark' && v === 'numberline') {
+              i++;
+              mark = +word('a number');
+            } else if (w.q !== undefined && (v === 'text' || v === 'graph')) {
+              i++;
+              if (v === 'text') o.text = eq ? w.q : pretty(w.q);
+              else formulaText = w.q;
+            } else if (w === 'color') {
+              i++;
+              const c = word('a color');
+              if (!COL[c]) die(`No color "${c}".${near(c, Object.keys(COL)) || ' Use ' + Object.keys(COL).join(', ') + '.'}`);
+              o.color = c;
+              o.painted = true;
+            } else if (w === 'size') {
+              i++;
+              const s = +word('a number');
+              if (!(s >= 0.1 && s <= 5)) die('Size must be from 0.1 to 5.');
+              o.size = s;
+            } else if (w === 'from' && (v === 'graph' || v === 'numberline' || v === 'plane' || v === 'space')) {
+              i++;
+              const a = +word('a number');
+              if (word('"to"') !== 'to') die('Write it like: from -3 to 3');
+              const b = +word('a number');
+              if (!(b > a)) die('The range must go from a smaller to a larger number.');
+              o.x0 = a;
+              o.x1 = b;
+            } else if (['at', 'above', 'below', 'left', 'right', 'inside'].includes(w)) {
+              if (isLine(o))
+                die(`${/^[aeiou]/.test(v) ? 'An' : 'A'} ${v} has no place of its own. It goes with what it belongs to.`);
+              o.rel = position();
+            } else
+              die(
+                `"${w.q ?? w}" doesn't fit here.${typeof w === 'string' ? near(w, ['color', 'size', 'mark', 'from', 'above', 'below', 'left', 'right', 'inside', 'at']) : ''}`,
+              );
+          }
+          if (v === 'text' && !o.text) die(eq ? 'An equation needs a formula in quotes.' : 'Text needs words in quotes.');
+          if (eq) equation(o.text, 84);
+          if (v === 'graph') {
+            if (!formulaText) die('A graph needs a formula in quotes, like "x^2".');
+            try {
+              sample(o, formulaText);
+            } catch {
+              die(`Can't read the formula "${formulaText}".`);
             }
-            if (v === 'path') {
-              const w = T[i++];
-              if (!w?.q) die('A path needs formulas in quotes, like: path h "2cos(t), 2sin(t)" on p');
-              const c = host({ of: ['space', 'plane', 'graph'], like: 'path h "2cos(t), 2sin(t)" on p' }, 'on');
-              setPath(o, w.q, c.type === 'space' ? 3 : 2);
-              Object.assign(o, { from: 0, till: Math.PI * 2 });
-              if (T[i] === 'from') {
-                i++;
-                o.from = amount();
-                if (word('"to"') !== 'to') die('Write it like: from 0 to 2pi');
-                o.till = amount();
-                if (!(o.till > o.from)) die('A path must go from a smaller to a larger number.');
-              }
-              if (!T.some(q => q === 'color' || COL[q])) o.color = 'yellow';
+          }
+          if (v === 'space') {
+            if (!(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 50))
+              die('A space goes the same way in both directions, like: from -3 to 3. Set the height with: z -1 to 5');
+            if (o.z0 === null) Object.assign(o, { z0: o.x0, z1: o.x1 });
+          }
+          if (v === 'plane' && !(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 20))
+            die('A plane goes the same way in both directions, up to 20, like: from -4 to 4');
+          if (v === 'table' && !o.rows) die('A table needs its contents in quotes, like: table t "Name, Age; Ana, 30"');
+          if (v === 'bars' && !o.vals) die('Bars need names and numbers in quotes, like: bars b "Mon 3, Tue 5"');
+          if (mark !== undefined) setMark(o, mark);
+          setSize(o);
+          st.set(id, o);
+          return;
+        }
+        if (!VERBS.includes(v)) die(`Unknown word "${v}".${near(v, [...TYPES, ...VERBS])}`);
+        if (v === 'say') {
+          const w = T[i++],
+            words = w?.q?.trim();
+          if (!words) die('Narration needs words in quotes, like: say "Hello"');
+          if (wrap(words).length > F.capLines) die('This narration is too long for the captions. Split it into two say lines.');
+          const c = cues.at(-1);
+          if (c && c.end > t) t = c.end;
+          cues.push({ t0: t, end: t + Math.max(1.4, words.length / 14 + 0.5), text: words, line: L });
+          if (T[i]) add(L, 'Extra words after the narration are ignored.');
+          return;
+        }
+        layout(st);
+        const last =
+          together && steps.length && steps.at(-1).v !== 'wait' && (cues.at(-1)?.t0 ?? 0) <= steps.at(-1).t0 ? steps.pop() : null;
+        if (last) t = last.t0;
+        const a = last ? last.a : st,
+          b = clone(),
+          pen = last ? last.line : L;
+        let dur = 1,
+          hold = 0.35,
+          flash = null,
+          orbit = null;
+        const camA = last ? last.camA : view(st, cam);
+        /* the named 3D things, or all that are on screen */
+        const solidsIn = ids => {
+          const list =
+            ids.length && !(ids.length === 1 && ids[0] === 'all')
+              ? ids.map(w => seenObj(w))
+              : [...b.values()].filter(o => o.alpha && is3D(o));
+          if (!list.length) die('There is nothing 3D on screen yet.');
+          const flat = list.find(o => !is3D(o));
+          if (flat) die(`${say(flat)} is flat. This works on 3D shapes and models.`);
+          return list;
+        };
+        /* a thing that changes before it was shown simply appears, along with what it belongs to */
+        const seenObj = id => {
+          const o = known(id, b);
+          for (let q = o; q; q = b.get(q.of)) if (!q.alpha) Object.assign(q, { alpha: 1, sudden: pen });
+          for (const end of o.type === 'arrow' ? [o.from, o.to] : []) b.get(end).alpha = 1;
+          return o;
+        };
+        if (v === 'wait') {
+          dur = T[i] === undefined ? 1 : +T[i++];
+          if (!(dur > 0 && dur <= 60)) die('Wait needs seconds, like: wait 2');
+          hold = 0;
+        } else if (['draw', 'show', 'fade'].includes(v)) {
+          /* "draw c below t" gives a place while drawing */
+          const at =
+              v === 'fade'
+                ? -1
+                : T.findIndex(
+                    (w, k) => k > i && !b.has(w) && ['at', 'above', 'below', 'left', 'right', 'inside', 'to'].includes(w),
+                  ),
+            ids = T.slice(i, at < 0 ? T.length : at).filter(w => w !== 'and');
+          i = T.length;
+          if (!ids.length) die(`Say what to ${v}.`);
+          if (at > 0) {
+            const o = known(ids.at(-1), b);
+            i = at;
+            if (isLine(o)) die(`${say(o)} has no place of its own. It goes with what it belongs to.`);
+            o.rel = position();
+            if (o.rel.ref === o.id) die('That would place it next to itself.');
+          }
+          let chars = 0;
+          for (const w of ids) {
+            if (w.q !== undefined) die('Use the name of the text, not its words.');
+            if (v === 'fade') {
+              const o = known(w, b);
+              o.alpha = 0;
+              /* what belongs to a graph or a plane leaves with it */
+              if (o.type !== 'circle')
+                for (let k = 0; k < 3; k++)
+                  for (const q of b.values())
+                    if (
+                      (q.of && !b.get(q.of).alpha && q.type !== 'radius') ||
+                      (q.type === 'text' &&
+                        q.alpha &&
+                        b.get(q.rel?.ref)?.of &&
+                        !b.get(q.rel.ref).alpha &&
+                        b.get(q.rel.ref).type !== 'radius')
+                    )
+                      q.alpha = 0;
+            } else {
+              const o = known(w, b);
+              if (o.alpha === 1) add(L, `${say(o)} is already on screen.`);
+              for (const d of o.type === 'arrow' ? [o.from, o.to] : [o.of])
+                if (d && !b.get(d).alpha && !ids.includes(d)) add(L, `${say(o)} needs ${say(b.get(d))} on screen first.`);
+              o.alpha = 1;
+              if (v === 'draw' && o.type !== 'text') o.pen = pen;
+              chars += o.type === 'text' ? o.text.length : 0;
             }
-            const spot = c => {
-              const x = +word('a number');
-              if (!(x >= c.x0 && x <= c.x1)) die(`Use a number from ${c.x0} to ${c.x1}, because that is what the graph shows.`);
-              return x;
-            };
-            if (v === 'curve') {
-              const w = T[i++];
-              if (!w?.q) die('A curve needs a formula in quotes, like: curve k "x + 1" on g');
-              const c = host({ of: ['graph'], like: 'curve k "x + 1" on g' }, 'on');
-              Object.assign(o, { x0: c.x0, x1: c.x1, fixed: true });
+          }
+          dur = v === 'draw' ? 1.2 : 0.7;
+          hold = v === 'fade' ? 0.1 : 0.35 + chars * 0.035;
+        } else if (v === 'move') {
+          const o = seenObj(word('a name'));
+          if (isLine(o))
+            die(
+              o.of
+                ? 'It moves with what it belongs to. To slide it along, use: turn p into 3'
+                : 'Move the shapes it joins instead.',
+            );
+          if (T[i] === 'by') {
+            /* a distance from where it is now */
+            i++;
+            const by = [T[i++], T[i++]].map(q => (/^-?[\d.]+%$/.test(q) ? parseFloat(q) / 100 : NaN));
+            if (by.some(Number.isNaN)) die('A distance needs two percentages, right and down, like: move c by 20% -10%');
+            const from = a.get(o.id)?.alpha ? a.get(o.id) : o;
+            o.rel = { xy: [from.x / W + by[0], from.y / H + by[1]] };
+          } else if (T[i] === 'along' || (T[i] === 'back' && T[i + 1] === 'along')) {
+            const back = T[i++] === 'back';
+            if (back) i++;
+            const h = known(word('the name of a path'), b);
+            if (h.type !== 'path') die('Things move along a path, like: move c along h');
+            o.rel = { along: h.id, back };
+          } else o.rel = position();
+          for (let r = o.rel.ref, k = 0; r && k < 50; k++) {
+            if (r === o.id) die('That would place it next to itself.');
+            const q = b.get(r);
+            r = q.rel?.ref || q.of || (q.from === o.id || q.to === o.id ? o.id : null);
+          }
+          dur = 1.2;
+        } else if (v === 'turn') {
+          const o = seenObj(word('a name'));
+          if (word('"into"') !== 'into') die('Write it like: turn c into square');
+          const w = T[i++];
+          dur = 1.4;
+          const range = () => {
+            const c = hostOf(b, o);
+            return x =>
+              x >= c.x0 && x <= c.x1 ? x : die(`Use a number from ${c.x0} to ${c.x1}, because that is what the graph shows.`);
+          };
+          if (o.num !== undefined) {
+            setNumber(o, w);
+            dur = 1.6;
+          } else if (o.type === 'point' && o.xyz) {
+            o.xyz = [w, T[i++], T[i++]].map(q => (typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN));
+            if (o.xyz.some(Number.isNaN)) die('Write it like: turn p into 1 2 0');
+            dur = 1.6;
+          } else if (o.type === 'point' && b.get(o.of).type === 'path') {
+            const c = b.get(o.of);
+            try {
+              o.at = formula(String(w), [])(0);
+            } catch {
+              die('Write it like: turn p into 3');
+            }
+            if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
+              die(`Use a number from ${+c.from.toFixed(2)} to ${+c.till.toFixed(2)}, because that is where the path goes.`);
+            dur = 2.4;
+          } else if (o.type === 'point' || o.type === 'tangent') {
+            o.at = range()(+w);
+            dur = 2;
+          } else if (o.type === 'area') {
+            const ok = range(),
+              from = ok(+w);
+            if (T[i++] !== 'to') die('Write it like: turn a into 0 to 3');
+            const till = ok(+T[i++]);
+            if (!(till > from)) die('The area must go from a smaller to a larger number.');
+            Object.assign(o, { from, till });
+          } else if (o.type === 'vector') {
+            const xy = [w, T[i++], ...(o.vz === undefined ? [] : [T[i++]])].map(q =>
+              typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN,
+            );
+            if (xy.some(Number.isNaN)) die(`Write it like: turn v into ${o.vz === undefined ? '3 1' : '3 1 2'}`);
+            [o.vx, o.vy, o.vz] = xy;
+          } else if (w?.q !== undefined) {
+            if (o.type === 'text') {
+              if (!w.q.trim()) die('Put the new words in quotes.');
+              if (o.math) equation(w.q, 84);
+              o.text = o.math ? w.q : pretty(w.q);
+              dur = 0.8;
+              hold = 0.35 + w.q.length * 0.035;
+            } else if (o.type === 'icon') setIcon(o, w.q);
+            else if (o.type === 'model') setModel(o, w.q.trim());
+            else if (o.type === 'image') {
+              setPicture(o, w.q.trim());
+              setSize(o);
+            } else if (o.type === 'bars') setBars(o, w.q);
+            else if (o.type === 'table') {
+              setTable(o, w.q);
+              setSize(o);
+            } else if (o.type === 'surface') setSurface(o, w.q);
+            else if (o.type === 'path') setPath(o, w.q, hostOf(b, o).type === 'space' ? 3 : 2);
+            else if (o.type === 'graph' || o.type === 'curve') {
               try {
                 sample(o, w.q);
               } catch {
                 die(`Can't read the formula "${w.q}".`);
               }
-            }
-            if (v === 'point' || v === 'tangent') {
-              const c = host(
-                { of: v === 'point' ? ['graph', 'curve', 'space', 'path'] : ['graph', 'curve'], like: `${v} p on g at 1` },
-                'on',
-                'to',
-                'of',
-              );
-              if (word('"at"') !== 'at') die(`Write it like: ${v} p on g at 1`);
-              if (c.type === 'space') o.xyz = three('point p on w at 1 2 0');
-              else if (c.type === 'path') {
-                o.at = amount();
-                if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
-                  die(`Use a number from ${+c.from.toFixed(2)} to ${+c.till.toFixed(2)}, because that is where the path goes.`);
-              } else o.at = spot(c);
-              if (!T.some(q => q === 'color' || COL[q])) o.color = c.type === 'path' ? 'red' : 'yellow';
-            }
-            if (v === 'area') {
-              const c = host({ of: ['graph', 'curve'], like: 'area a under g from 0 to 2' }, 'under', 'of');
-              if (word('"from"') !== 'from') die('Write it like: area a under g from 0 to 2');
-              o.from = spot(c);
-              if (word('"to"') !== 'to') die('Write it like: area a under g from 0 to 2');
-              o.till = spot(c);
-              if (!(o.till > o.from)) die('The area must go from a smaller to a larger number.');
-              o.bars = 0;
-              if (T[i] === 'in') {
-                i++;
-                o.bars = +word('a number');
-                if (T[i] === 'bars') i++;
-                if (!(Number.isInteger(o.bars) && o.bars >= 1 && o.bars <= 200))
-                  die('Use 1 to 200 bars, like: area a under g from 0 to 2 in 8 bars');
-              }
-              if (!T.some(q => q === 'color' || COL[q])) o.color = 'green';
-            }
-            if (v === 'vector') {
-              const xy = [];
-              while (typeof T[i] === 'string' && T[i] !== 'on' && xy.length < 3) xy.push(+T[i++].replace(/[()]/g, ''));
-              if (xy.length < 2 || xy.some(Number.isNaN)) die('A vector needs its numbers first, like: vector v 2 1 on p');
-              [o.vx, o.vy, o.vz] = xy;
-              const c = host({ of: ['plane', 'space'], like: 'vector v 2 1 on p' }, 'on');
-              if (xy.length !== (c.type === 'space' ? 3 : 2))
-                die(
-                  c.type === 'space'
-                    ? 'In a space, a vector needs three numbers, like: vector v 1 2 2 on w'
-                    : 'On a plane, a vector needs two numbers, like: vector v 2 1 on p',
-                );
-              if (!T.some(q => q === 'color' || COL[q])) o.color = 'yellow';
-            }
-            if (v === 'numberline') {
-              o.x0 = 0;
-              o.x1 = 10;
-            }
-            if (v === 'dots') i = setDots(o, T, i);
-            if (v === 'model') {
-              const w = T[i++];
-              if (!w?.q?.trim()) die('A model needs a name in quotes, like: model m "car.glb"');
-              setModel(o, w.q.trim());
-            }
-            if (v === 'icon' || v === 'image') {
-              const w = T[i++];
-              if (!w?.q?.trim())
-                die(
-                  v === 'icon'
-                    ? 'An icon needs a name in quotes, like: icon i "sun"'
-                    : 'An image needs a file name in quotes, like: image p "photo.png"',
-                );
-              v === 'icon' ? setIcon(o, w.q) : setPicture(o, w.q.trim());
-              if (v === 'icon' && ICON_COLORS[o.name]) o.color = ICON_COLORS[o.name];
-            }
-            let mark;
-            while (i < T.length) {
-              const w = T[i];
-              if (typeof w === 'string' && COL[w]) {
-                /* "square s red" means the same as "square s, color red" */
-                i++;
-                o.color = w;
-                o.painted = true;
-              } else if (w === 'numbers' && v === 'graph') {
-                i++;
-                o.numbers = true;
-              } else if (w === 'z' && v === 'space') {
-                i++;
-                if (T[i] === 'from') i++;
-                o.z0 = +word('a number');
-                if (word('"to"') !== 'to') die('Write it like: z -1 to 5');
-                o.z1 = +word('a number');
-                if (!(o.z1 > o.z0)) die('The z range must go from a smaller to a larger number.');
-              } else if (w === 'y' && v === 'graph') {
-                i++;
-                if (T[i] === 'from') i++;
-                const low = +word('a number');
-                if (word('"to"') !== 'to') die('Write it like: y -2 to 6');
-                const high = +word('a number');
-                if (!(high > low)) die('The y range must go from a smaller to a larger number.');
-                Object.assign(o, { y0: low, y1: high, fixed: true });
-              } else if (w.q !== undefined && v === 'table') {
-                i++;
-                setTable(o, w.q);
-              } else if (w.q !== undefined && counts) {
-                i++;
-                o.unit = w.q;
-                o.text += w.q;
-              } else if (w.q !== undefined && v === 'bars') {
-                i++;
-                setBars(o, w.q);
-              } else if (w === 'mark' && v === 'numberline') {
-                i++;
-                mark = +word('a number');
-              } else if (w.q !== undefined && (v === 'text' || v === 'graph')) {
-                i++;
-                if (v === 'text') o.text = eq ? w.q : pretty(w.q);
-                else formulaText = w.q;
-              } else if (w === 'color') {
-                i++;
-                const c = word('a color');
-                if (!COL[c]) die(`No color "${c}".${near(c, Object.keys(COL)) || ' Use ' + Object.keys(COL).join(', ') + '.'}`);
-                o.color = c;
-                o.painted = true;
-              } else if (w === 'size') {
-                i++;
-                const s = +word('a number');
-                if (!(s >= 0.1 && s <= 5)) die('Size must be from 0.1 to 5.');
-                o.size = s;
-              } else if (w === 'from' && (v === 'graph' || v === 'numberline' || v === 'plane' || v === 'space')) {
-                i++;
-                const a = +word('a number');
-                if (word('"to"') !== 'to') die('Write it like: from -3 to 3');
-                const b = +word('a number');
-                if (!(b > a)) die('The range must go from a smaller to a larger number.');
-                o.x0 = a;
-                o.x1 = b;
-              } else if (['at', 'above', 'below', 'left', 'right', 'inside'].includes(w)) {
-                if (isLine(o))
-                  die(`${/^[aeiou]/.test(v) ? 'An' : 'A'} ${v} has no place of its own. It goes with what it belongs to.`);
-                o.rel = position();
-              } else
-                die(
-                  `"${w.q ?? w}" doesn't fit here.${typeof w === 'string' ? near(w, ['color', 'size', 'mark', 'from', 'above', 'below', 'left', 'right', 'inside', 'at']) : ''}`,
-                );
-            }
-            if (v === 'text' && !o.text) die(eq ? 'An equation needs a formula in quotes.' : 'Text needs words in quotes.');
-            if (eq) equation(o.text, 84);
-            if (v === 'graph') {
-              if (!formulaText) die('A graph needs a formula in quotes, like "x^2".');
-              try {
-                sample(o, formulaText);
-              } catch {
-                die(`Can't read the formula "${formulaText}".`);
-              }
-            }
-            if (v === 'space') {
-              if (!(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 50))
-                die('A space goes the same way in both directions, like: from -3 to 3. Set the height with: z -1 to 5');
-              if (o.z0 === null) Object.assign(o, { z0: o.x0, z1: o.x1 });
-            }
-            if (v === 'plane' && !(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 20))
-              die('A plane goes the same way in both directions, up to 20, like: from -4 to 4');
-            if (v === 'table' && !o.rows) die('A table needs its contents in quotes, like: table t "Name, Age; Ana, 30"');
-            if (v === 'bars' && !o.vals) die('Bars need names and numbers in quotes, like: bars b "Mon 3, Tue 5"');
-            if (mark !== undefined) setMark(o, mark);
+            } else die('Only text, equations, graphs, bars, icons, images and models can turn into something in quotes.');
+          } else if (o.type === 'numberline') setMark(o, w === undefined ? NaN : +w);
+          else if (o.type === 'dots') {
+            i = setDots(o, T, i - 1);
             setSize(o);
-            st.set(id, o);
-            return;
-          }
-          if (!VERBS.includes(v)) die(`Unknown word "${v}".${near(v, [...TYPES, ...VERBS])}`);
-          if (v === 'say') {
-            const w = T[i++],
-              words = w?.q?.trim();
-            if (!words) die('Narration needs words in quotes, like: say "Hello"');
-            if (wrap(words).length > F.capLines) die('This narration is too long for the captions. Split it into two say lines.');
-            const c = cues.at(-1);
-            if (c && c.end > t) t = c.end;
-            cues.push({ t0: t, end: t + Math.max(1.4, words.length / 14 + 0.5), text: words, line: L });
-            if (T[i]) add(L, 'Extra words after the narration are ignored.');
-            return;
-          }
-          layout(st);
-          const last =
-            together && steps.length && steps.at(-1).v !== 'wait' && (cues.at(-1)?.t0 ?? 0) <= steps.at(-1).t0
-              ? steps.pop()
-              : null;
-          if (last) t = last.t0;
-          const a = last ? last.a : st,
-            b = clone(),
-            pen = last ? last.line : L;
-          let dur = 1,
-            hold = 0.35,
-            flash = null,
-            orbit = null;
-          const camA = last ? last.camA : view(st, cam);
-          /* the named 3D things, or all that are on screen */
-          const solidsIn = ids => {
-            const list =
-              ids.length && !(ids.length === 1 && ids[0] === 'all')
-                ? ids.map(w => seenObj(w))
-                : [...b.values()].filter(o => o.alpha && is3D(o));
-            if (!list.length) die('There is nothing 3D on screen yet.');
-            const flat = list.find(o => !is3D(o));
-            if (flat) die(`${say(flat)} is flat. This works on 3D shapes and models.`);
-            return list;
-          };
-          /* a thing that changes before it was shown simply appears, along with what it belongs to */
-          const seenObj = id => {
-            const o = known(id, b);
-            for (let q = o; q; q = b.get(q.of)) q.alpha = 1;
-            for (const end of o.type === 'arrow' ? [o.from, o.to] : []) b.get(end).alpha = 1;
-            return o;
-          };
-          if (v === 'wait') {
-            dur = T[i] === undefined ? 1 : +T[i++];
-            if (!(dur > 0 && dur <= 60)) die('Wait needs seconds, like: wait 2');
-            hold = 0;
-          } else if (['draw', 'show', 'fade'].includes(v)) {
-            /* "draw c below t" gives a place while drawing */
-            const at =
-                v === 'fade'
-                  ? -1
-                  : T.findIndex(
-                      (w, k) => k > i && !b.has(w) && ['at', 'above', 'below', 'left', 'right', 'inside', 'to'].includes(w),
-                    ),
-              ids = T.slice(i, at < 0 ? T.length : at).filter(w => w !== 'and');
-            i = T.length;
-            if (!ids.length) die(`Say what to ${v}.`);
-            if (at > 0) {
-              const o = known(ids.at(-1), b);
-              i = at;
-              if (isLine(o)) die(`${say(o)} has no place of its own. It goes with what it belongs to.`);
-              o.rel = position();
-              if (o.rel.ref === o.id) die('That would place it next to itself.');
-            }
-            let chars = 0;
-            for (const w of ids) {
-              if (w.q !== undefined) die('Use the name of the text, not its words.');
-              if (v === 'fade') {
-                const o = known(w, b);
-                o.alpha = 0;
-                /* what belongs to a graph or a plane leaves with it */
-                if (o.type !== 'circle')
-                  for (let k = 0; k < 3; k++)
-                    for (const q of b.values())
-                      if (
-                        (q.of && !b.get(q.of).alpha && q.type !== 'radius') ||
-                        (q.type === 'text' &&
-                          q.alpha &&
-                          b.get(q.rel?.ref)?.of &&
-                          !b.get(q.rel.ref).alpha &&
-                          b.get(q.rel.ref).type !== 'radius')
-                      )
-                        q.alpha = 0;
-              } else {
-                const o = known(w, b);
-                if (o.alpha) add(L, `${say(o)} is already on screen.`);
-                for (const d of o.type === 'arrow' ? [o.from, o.to] : [o.of])
-                  if (d && !b.get(d).alpha && !ids.includes(d)) add(L, `${say(o)} needs ${say(b.get(d))} on screen first.`);
-                o.alpha = 1;
-                if (v === 'draw' && o.type !== 'text') o.pen = pen;
-                chars += o.type === 'text' ? o.text.length : 0;
-              }
-            }
-            dur = v === 'draw' ? 1.2 : 0.7;
-            hold = v === 'fade' ? 0.1 : 0.35 + chars * 0.035;
-          } else if (v === 'move') {
-            const o = seenObj(word('a name'));
-            if (isLine(o))
-              die(
-                o.of
-                  ? 'It moves with what it belongs to. To slide it along, use: turn p into 3'
-                  : 'Move the shapes it joins instead.',
-              );
-            o.rel = position();
-            for (let r = o.rel.ref, k = 0; r && k < 50; k++) {
-              if (r === o.id) die('That would place it next to itself.');
-              const q = b.get(r);
-              r = q.rel?.ref || q.of || (q.from === o.id || q.to === o.id ? o.id : null);
-            }
-            dur = 1.2;
-          } else if (v === 'turn') {
-            const o = seenObj(word('a name'));
-            if (word('"into"') !== 'into') die('Write it like: turn c into square');
-            const w = T[i++];
-            dur = 1.4;
-            const range = () => {
-              const c = hostOf(b, o);
-              return x =>
-                x >= c.x0 && x <= c.x1 ? x : die(`Use a number from ${c.x0} to ${c.x1}, because that is what the graph shows.`);
-            };
-            if (o.num !== undefined) {
-              setNumber(o, w);
-              dur = 1.6;
-            } else if (o.type === 'point' && o.xyz) {
-              o.xyz = [w, T[i++], T[i++]].map(q => (typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN));
-              if (o.xyz.some(Number.isNaN)) die('Write it like: turn p into 1 2 0');
-              dur = 1.6;
-            } else if (o.type === 'point' && b.get(o.of).type === 'path') {
-              const c = b.get(o.of);
-              try {
-                o.at = formula(String(w), [])(0);
-              } catch {
-                die('Write it like: turn p into 3');
-              }
-              if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
-                die(`Use a number from ${+c.from.toFixed(2)} to ${+c.till.toFixed(2)}, because that is where the path goes.`);
-              dur = 2.4;
-            } else if (o.type === 'point' || o.type === 'tangent') {
-              o.at = range()(+w);
-              dur = 2;
-            } else if (o.type === 'area') {
-              const ok = range(),
-                from = ok(+w);
-              if (T[i++] !== 'to') die('Write it like: turn a into 0 to 3');
-              const till = ok(+T[i++]);
-              if (!(till > from)) die('The area must go from a smaller to a larger number.');
-              Object.assign(o, { from, till });
-            } else if (o.type === 'vector') {
-              const xy = [w, T[i++], ...(o.vz === undefined ? [] : [T[i++]])].map(q =>
-                typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN,
-              );
-              if (xy.some(Number.isNaN)) die(`Write it like: turn v into ${o.vz === undefined ? '3 1' : '3 1 2'}`);
-              [o.vx, o.vy, o.vz] = xy;
-            } else if (w?.q !== undefined) {
-              if (o.type === 'text') {
-                if (!w.q.trim()) die('Put the new words in quotes.');
-                if (o.math) equation(w.q, 84);
-                o.text = o.math ? w.q : pretty(w.q);
-                dur = 0.8;
-                hold = 0.35 + w.q.length * 0.035;
-              } else if (o.type === 'icon') setIcon(o, w.q);
-              else if (o.type === 'model') setModel(o, w.q.trim());
-              else if (o.type === 'image') {
-                setPicture(o, w.q.trim());
-                setSize(o);
-              } else if (o.type === 'bars') setBars(o, w.q);
-              else if (o.type === 'table') {
-                setTable(o, w.q);
-                setSize(o);
-              } else if (o.type === 'surface') setSurface(o, w.q);
-              else if (o.type === 'path') setPath(o, w.q, hostOf(b, o).type === 'space' ? 3 : 2);
-              else if (o.type === 'graph' || o.type === 'curve') {
-                try {
-                  sample(o, w.q);
-                } catch {
-                  die(`Can't read the formula "${w.q}".`);
-                }
-              } else die('Only text, equations, graphs, bars, icons, images and models can turn into something in quotes.');
-            } else if (o.type === 'numberline') setMark(o, w === undefined ? NaN : +w);
-            else if (o.type === 'dots') {
-              i = setDots(o, T, i - 1);
-              setSize(o);
+          } else {
+            const forms = [...SHAPES, ...SOLIDS];
+            if (!forms.includes(o.type)) die('Only shapes can turn into shapes.');
+            const to = forms.includes(w) ? w : null;
+            if (!to) die(`Turn it into ${forms.join(', ')}.${near(w || '', forms)}`);
+            if ([...b.values()].some(q => q.of === o.id && q.alpha) && to !== 'circle') die('Fade its radius first.');
+            const s = 360 * Math.min(o.size * K, (W - 100) / (to === 'rectangle' ? 576 : 360));
+            if (o.u && to === 'rectangle') {
+              o.w = Math.PI * o.R;
+              o.h = o.R;
             } else {
-              const forms = [...SHAPES, ...SOLIDS];
-              if (!forms.includes(o.type)) die('Only shapes can turn into shapes.');
-              const to = forms.includes(w) ? w : null;
-              if (!to) die(`Turn it into ${forms.join(', ')}.${near(w || '', forms)}`);
-              if ([...b.values()].some(q => q.of === o.id && q.alpha) && to !== 'circle') die('Fade its radius first.');
-              const s = 360 * Math.min(o.size * K, (W - 100) / (to === 'rectangle' ? 576 : 360));
-              if (o.u && to === 'rectangle') {
-                o.w = Math.PI * o.R;
-                o.h = o.R;
-              } else {
-                o.w = to === 'rectangle' ? s * 1.6 : s;
-                o.h = s;
-              }
-              o.type = to;
-              o.n = 0;
-              o.u = 0;
+              o.w = to === 'rectangle' ? s * 1.6 : s;
+              o.h = s;
             }
-          } else if (v === 'cut') {
-            const o = seenObj(word('a name'));
-            if (T[i] === 'into') i++;
-            if (o.type === 'area') {
-              o.bars = +word('a number');
-              if (T[i] === 'bars') i++;
-              if (!(Number.isInteger(o.bars) && o.bars >= 1 && o.bars <= 200)) die('Use 1 to 200 bars, like: cut a into 30 bars');
-            } else {
-              if (o.type !== 'circle') die('Only a circle can be cut into slices, and only an area into bars.');
-              const n = +word('a number');
-              if (T[i] === 'slices') i++;
-              if (!(n >= 6 && n <= 60 && n % 2 === 0)) die('Use an even number of slices from 6 to 60.');
-              o.n = n;
-              o.R = o.w / 2;
+            o.type = to;
+            o.n = 0;
+            o.u = 0;
+          }
+        } else if (v === 'cut') {
+          const o = seenObj(word('a name'));
+          if (T[i] === 'into') i++;
+          if (o.type === 'area') {
+            o.bars = +word('a number');
+            if (T[i] === 'bars') i++;
+            if (!(Number.isInteger(o.bars) && o.bars >= 1 && o.bars <= 200)) die('Use 1 to 200 bars, like: cut a into 30 bars');
+          } else {
+            if (o.type !== 'circle') die('Only a circle can be cut into slices, and only an area into bars.');
+            const n = +word('a number');
+            if (T[i] === 'slices') i++;
+            if (!(n >= 6 && n <= 60 && n % 2 === 0)) die('Use an even number of slices from 6 to 60.');
+            o.n = n;
+            o.R = o.w / 2;
+          }
+          dur = 0.9;
+        } else if (v === 'rearrange') {
+          const o = seenObj(word('a name'));
+          if (!o.n) die(`Cut ${say(o)} into slices first.`);
+          if ([...b.values()].some(q => q.of === o.id && q.alpha)) die('Fade its radius first.');
+          o.u = 1;
+          o.w = (o.n + 1) * o.R * Math.sin(Math.PI / o.n);
+          o.h = o.R;
+          dur = 2.4;
+        } else if (v === 'color') {
+          const all = T.slice(i).filter(w => w !== 'and' && w !== 'to'),
+            ids = all.filter(w => w.q === undefined),
+            part = all.find(w => w.q !== undefined)?.q;
+          i = T.length;
+          const c = ids.pop();
+          if (!COL[c]) die(`End with a color, like: color c red.${typeof c === 'string' ? near(c, Object.keys(COL)) : ''}`);
+          if (!ids.length) die('Say what to color.');
+          for (const w of ids) {
+            const o = known(w, b);
+            if (part === undefined) Object.assign(o, { color: c, painted: true });
+            else {
+              if (!o.math) die('Only an equation can have a part colored, like: color e "x^2" red');
+              equation(part, 84);
+              if (!has(o.text, part)) die(`"${part}" isn't in equation ${o.id}.`);
+              o.tints = [...(o.tints ?? []), { part, color: COL[c] }];
             }
-            dur = 0.9;
-          } else if (v === 'rearrange') {
-            const o = seenObj(word('a name'));
-            if (!o.n) die(`Cut ${say(o)} into slices first.`);
-            if ([...b.values()].some(q => q.of === o.id && q.alpha)) die('Fade its radius first.');
-            o.u = 1;
-            o.w = (o.n + 1) * o.R * Math.sin(Math.PI / o.n);
-            o.h = o.R;
-            dur = 2.4;
-          } else if (v === 'color') {
+          }
+          dur = 0.8;
+        } else if (v === 'resize') {
+          const o = seenObj(word('a name'));
+          if (T[i] === 'to') i++;
+          const z = +word('a number');
+          if (!(z >= 0.1 && z <= 5)) die('Size must be from 0.1 to 5.');
+          if (isLine(o)) die('Resize what it belongs to instead.');
+          if (o.n) die('Resize the circle before cutting it.');
+          o.size = z;
+          if (o.type !== 'text') setSize(o);
+        } else if (v === 'rotate') {
+          const o = seenObj(word('a name')),
+            turn = parseFloat(word('a number of degrees'));
+          if (/^(degrees?|deg|°)$/.test(T[i])) i++;
+          if (!(Math.abs(turn) <= 3600)) die('Say how many degrees, like: rotate c 45. Use -45 to go the other way.');
+          if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model', 'space', 'text'].includes(o.type))
+            die('Only shapes, icons, images, models and text can rotate.');
+          if (o.n) die('Rotate the circle before cutting it.');
+          o.yaw = (o.yaw || 0) + (turn * Math.PI) / 180;
+        } else if (v === 'dim') {
+          const w = T.at(-1),
+            k = /^[\d.]+%$/.test(w) ? parseFloat(w) / 100 : +w,
+            ids = T.slice(i, -1).filter(q => q !== 'and' && q !== 'to');
+          i = T.length;
+          if (!(k > 0 && k <= 1) || !ids.length) die('Say how visible it should be, like: dim c to 30%');
+          for (const id of ids) seenObj(id).alpha = k;
+          dur = 0.7;
+        } else if (v === 'apply') {
+          const w = T[i++],
+            rows = w?.q?.split(';').map(q => q.trim().split(/[\s,]+/));
+          if (rows?.length !== 2 || rows.some(q => q.length !== 2)) die('A matrix has two rows, like: apply "1 1; 0 1" to p');
+          let m;
+          try {
+            m = rows.flat().map(q => formula(q)(0));
+          } catch {
+            die('A matrix holds four numbers, like: apply "1 1; 0 1" to p');
+          }
+          if (m.some(q => !Number.isFinite(q))) die('A matrix holds four numbers, like: apply "1 1; 0 1" to p');
+          if (T[i] === 'to') i++;
+          const o = seenObj(word('a name'));
+          if (o.type !== 'plane') die('A matrix is applied to a plane, like: apply "1 1; 0 1" to p');
+          o.m = times(m, o.m);
+          dur = 2.4;
+        } else if (v === 'zoom') {
+          const way = word('"in" or "out"');
+          if (way === 'out') cam = null;
+          else if (way !== 'in') die('Write it like: zoom in on c, or: zoom out');
+          else {
+            if (T[i] === 'on' || T[i] === 'to') i++;
             const ids = T.slice(i).filter(w => w !== 'and' && w !== 'to');
             i = T.length;
-            const c = ids.pop();
-            if (!COL[c]) die(`End with a color, like: color c red.${typeof c === 'string' ? near(c, Object.keys(COL)) : ''}`);
-            if (!ids.length) die('Say what to color.');
-            for (const w of ids) Object.assign(known(w, b), { color: c, painted: true });
-            dur = 0.8;
-          } else if (v === 'resize') {
-            const o = seenObj(word('a name'));
-            if (T[i] === 'to') i++;
-            const z = +word('a number');
-            if (!(z >= 0.1 && z <= 5)) die('Size must be from 0.1 to 5.');
-            if (isLine(o)) die('Resize what it belongs to instead.');
-            if (o.n) die('Resize the circle before cutting it.');
-            o.size = z;
-            if (o.type !== 'text') setSize(o);
-          } else if (v === 'apply') {
-            const w = T[i++],
-              rows = w?.q?.split(';').map(q => q.trim().split(/[\s,]+/));
-            if (rows?.length !== 2 || rows.some(q => q.length !== 2)) die('A matrix has two rows, like: apply "1 1; 0 1" to p');
-            let m;
-            try {
-              m = rows.flat().map(q => formula(q)(0));
-            } catch {
-              die('A matrix holds four numbers, like: apply "1 1; 0 1" to p');
-            }
-            if (m.some(q => !Number.isFinite(q))) die('A matrix holds four numbers, like: apply "1 1; 0 1" to p');
-            if (T[i] === 'to') i++;
-            const o = seenObj(word('a name'));
-            if (o.type !== 'plane') die('A matrix is applied to a plane, like: apply "1 1; 0 1" to p');
-            o.m = times(m, o.m);
-            dur = 2.4;
-          } else if (v === 'zoom') {
-            const way = word('"in" or "out"');
-            if (way === 'out') cam = null;
-            else if (way !== 'in') die('Write it like: zoom in on c, or: zoom out');
-            else {
-              if (T[i] === 'on' || T[i] === 'to') i++;
-              const ids = T.slice(i).filter(w => w !== 'and' && w !== 'to');
-              i = T.length;
-              let z = null;
-              if (ids.length > 1 && !Number.isNaN(+ids.at(-1)) && !b.has(ids.at(-1))) z = +ids.pop();
-              if (!ids.length) die('Say what to zoom in on, like: zoom in on c');
-              if (z !== null && !(z >= 1.1 && z <= 20)) die('Zoom from 1.1 to 20 times, like: zoom in on c 3');
-              for (const w of ids) seenObj(w);
-              cam = { ids, z };
-            }
-            dur = 1.6;
-          } else if (v === 'pan') {
-            if (T[i] === 'to') i++;
-            const ids = T.slice(i).filter(w => w !== 'and');
-            i = T.length;
-            if (!ids.length) die('Say what to move the camera to, like: pan to s');
-            if (!cam) die('Zoom in first. Then pan moves the camera to something else.');
+            let z = null;
+            if (ids.length > 1 && !Number.isNaN(+ids.at(-1)) && !b.has(ids.at(-1))) z = +ids.pop();
+            if (!ids.length) die('Say what to zoom in on, like: zoom in on c');
+            if (z !== null && !(z >= 1.1 && z <= 20)) die('Zoom from 1.1 to 20 times, like: zoom in on c 3');
             for (const w of ids) seenObj(w);
-            /* stays as close as it was, but backs off if the new target wouldn't fit */
-            cam = { ids, z: Math.min(camA.z, view(b, { ids }).z) };
-            dur = 1.4;
-          } else if (v === 'view') {
-            const ids = T.slice(i).filter(w => w !== 'and' && w !== 'from');
-            i = T.length;
-            const name = ids.pop();
-            if (!Object.hasOwn(VIEWS, name ?? ''))
-              die(`End with a view, like: view k from top. Use ${Object.keys(VIEWS).join(', ')}.`);
-            for (const o of solidsIn(ids)) {
-              const to = VIEWS[name].yaw - CORNER.yaw,
-                now = o.yaw || 0,
-                whole = Math.PI * 2;
-              o.yaw = to + Math.round((now - to) / whole) * whole;
-              o.tilt = VIEWS[name].tilt;
-            }
-            dur = 1.4;
-          } else if (v === 'orbit') {
-            const ids = T.slice(i).filter(w => w !== 'and');
-            i = T.length;
-            const n = ids.length && !Number.isNaN(+ids.at(-1)) && !b.has(ids.at(-1)) ? +ids.pop() : 1;
-            if (!(n > 0 && n <= 10)) die('Say how many times around, from 0.25 to 10, like: orbit k 2');
-            const all = solidsIn(ids);
-            for (const o of all) o.yaw = (o.yaw || 0) - n * Math.PI * 2;
-            orbit = new Set(all.map(o => o.id));
-            dur = Math.max(1.5, 4 * n);
-          } else if (v === 'spin') {
-            const o = seenObj(word('a name'));
-            if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model', 'space'].includes(o.type))
-              die('Only shapes, icons, images and models can spin.');
-            if (o.n) die('Spin the circle before cutting it.');
-            const n = T[i] === undefined ? 1 : +T[i++];
-            if (T[i] === 'times' || T[i] === 'time') i++;
-            if (!(n > 0 && n <= 10)) die('Say how many turns, from 0.25 to 10, like: spin c 2');
-            if (!is3D(o) && n % 0.5) die('Flat things need whole or half turns, like: spin c 2');
-            o.yaw = (o.yaw || 0) + n * Math.PI * 2;
-            dur = Math.max(0.8, 2.4 * n);
-          } else if (v === 'flash') {
-            const ids = T.slice(i).filter(w => w !== 'and');
-            i = T.length;
-            if (!ids.length) die('Say what to flash.');
-            for (const w of ids) seenObj(w);
-            flash = new Set(ids);
-            dur = 1;
+            cam = { ids, z };
           }
-          if (i < T.length) {
-            const x = T[i];
-            add(L, `Extra words ignored from "${x.q ?? x}".`);
+          dur = 1.6;
+        } else if (v === 'pan') {
+          if (T[i] === 'to') i++;
+          const ids = T.slice(i).filter(w => w !== 'and');
+          i = T.length;
+          if (!ids.length) die('Say what to move the camera to, like: pan to s');
+          if (!cam) die('Zoom in first. Then pan moves the camera to something else.');
+          for (const w of ids) seenObj(w);
+          /* stays as close as it was, but backs off if the new target wouldn't fit */
+          cam = { ids, z: Math.min(camA.z, view(b, { ids }).z) };
+          dur = 1.4;
+        } else if (v === 'view') {
+          const ids = T.slice(i).filter(w => w !== 'and' && w !== 'from');
+          i = T.length;
+          const name = ids.pop();
+          if (!Object.hasOwn(VIEWS, name ?? ''))
+            die(`End with a view, like: view k from top. Use ${Object.keys(VIEWS).join(', ')}.`);
+          for (const o of solidsIn(ids)) {
+            const to = VIEWS[name].yaw - CORNER.yaw,
+              now = o.yaw || 0,
+              whole = Math.PI * 2;
+            o.yaw = to + Math.round((now - to) / whole) * whole;
+            o.tilt = VIEWS[name].tilt;
           }
-          if (lasts) dur = lasts;
-          if (last) {
-            dur = Math.max(dur, last.dur);
-            hold = Math.max(hold, last.hold);
-            flash = flash || last.flash ? new Set([...(flash ?? []), ...(last.flash ?? [])]) : null;
-            orbit = orbit || last.orbit ? new Set([...(orbit ?? []), ...(last.orbit ?? [])]) : null;
-          }
-          layout(b);
-          const at = (t + dur).toFixed(1),
-            V = [...b.values()].filter(o => o.alpha);
-          for (const o of V) {
-            if (isLine(o)) continue;
-            const q = box(o),
-              s = q[0] < -1 ? 'left' : q[2] > W + 1 ? 'right' : q[1] < -1 ? 'top' : q[3] > EDGE() + 1 ? 'bottom' : '';
-            if (s)
-              add(
-                o.line,
-                `${say(o)} ${s === 'bottom' && CAPS ? 'runs into the captions' : `runs off the ${s} edge`} at ${at}s. Make it smaller or move it.`,
-              );
-          }
-          V.forEach((p, j) =>
-            V.slice(j + 1).forEach(q => {
-              if (clash(p, q)) add(q.line, `${say(q)} overlaps ${say(p)} at ${at}s. Move one, or fade the first.`);
-            }),
-          );
-          const camB = view(b, cam);
-          if (camB.z > 1.01 && (v === 'draw' || v === 'show'))
-            for (const o of V)
-              if (!a.get(o.id)?.alpha && (Math.abs(o.x - camB.x) * camB.z > W / 2 || Math.abs(o.y - camB.y) * camB.z > H / 2))
-                add(L, `${say(o)} is outside what the camera shows. Zoom out first.`);
-          steps.push({
-            t0: t,
-            dur,
-            hold,
-            a,
-            b,
-            line: pen,
-            text: last ? `${last.text}, ${line}` : line,
-            v,
-            flash,
-            orbit,
-            camA,
-            camB,
-          });
-          t += dur + hold;
-          st = b;
-        } catch (e) {
-          add(L, e.message);
+          dur = 1.4;
+        } else if (v === 'orbit') {
+          const ids = T.slice(i).filter(w => w !== 'and');
+          i = T.length;
+          const n = ids.length && !Number.isNaN(+ids.at(-1)) && !b.has(ids.at(-1)) ? +ids.pop() : 1;
+          if (!(n > 0 && n <= 10)) die('Say how many times around, from 0.25 to 10, like: orbit k 2');
+          const all = solidsIn(ids);
+          for (const o of all) o.yaw = (o.yaw || 0) - n * Math.PI * 2;
+          orbit = new Set(all.map(o => o.id));
+          dur = Math.max(1.5, 4 * n);
+        } else if (v === 'spin') {
+          const o = seenObj(word('a name'));
+          if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model', 'space'].includes(o.type))
+            die('Only shapes, icons, images and models can spin.');
+          if (o.n) die('Spin the circle before cutting it.');
+          const n = T[i] === undefined ? 1 : +T[i++];
+          if (T[i] === 'times' || T[i] === 'time') i++;
+          if (!(n > 0 && n <= 10)) die('Say how many turns, from 0.25 to 10, like: spin c 2');
+          if (!is3D(o) && n % 0.5) die('Flat things need whole or half turns, like: spin c 2');
+          o.yaw = (o.yaw || 0) + n * Math.PI * 2;
+          dur = Math.max(0.8, 2.4 * n);
+        } else if (v === 'flash') {
+          const ids = T.slice(i).filter(w => w !== 'and');
+          i = T.length;
+          if (!ids.length) die('Say what to flash.');
+          for (const w of ids) seenObj(w);
+          flash = new Set(ids);
+          dur = 1;
         }
-      });
+        if (i < T.length) {
+          const x = T[i];
+          add(L, `Extra words ignored from "${x.q ?? x}".`);
+        }
+        if (lasts) dur = lasts;
+        /* everything this line changed gets its own clock, so that things can start, last and move differently */
+        const clocks = new Map(last?.clocks),
+          mine = { at: delay, dur, feel },
+          set = id => {
+            const c = clocks.get(id);
+            if (!c) return clocks.set(id, mine);
+            const from = Math.min(c.at, mine.at);
+            clocks.set(id, {
+              at: from,
+              dur: Math.max(c.at + c.dur, mine.at + mine.dur) - from,
+              feel: feel === 'smooth' ? c.feel : feel,
+            });
+          };
+        for (const [id, o] of b) {
+          const was = st.get(id);
+          if (
+            flash?.has(id) ||
+            orbit?.has(id) ||
+            Object.keys(o).some(k => (k === 'rel' ? JSON.stringify(o.rel) !== JSON.stringify(was.rel) : o[k] !== was[k]))
+          )
+            set(id);
+        }
+        if (v === 'zoom' || v === 'pan') set('@camera');
+        if (last) {
+          dur = Math.max(delay + dur, last.dur);
+          hold = Math.max(hold, last.hold);
+          flash = flash || last.flash ? new Set([...(flash ?? []), ...(last.flash ?? [])]) : null;
+          orbit = orbit || last.orbit ? new Set([...(orbit ?? []), ...(last.orbit ?? [])]) : null;
+        }
+        layout(b);
+        const at = (t + dur).toFixed(1),
+          V = [...b.values()].filter(o => o.alpha);
+        for (const o of V) {
+          if (isLine(o)) continue;
+          const q = box(o),
+            s = q[0] < -1 ? 'left' : q[2] > W + 1 ? 'right' : q[1] < -1 ? 'top' : q[3] > EDGE() + 1 ? 'bottom' : '';
+          if (s)
+            add(
+              o.line,
+              `${say(o)} ${s === 'bottom' && CAPS ? 'runs into the captions' : `runs off the ${s} edge`} at ${at}s. Make it smaller or move it.`,
+            );
+        }
+        V.forEach((p, j) =>
+          V.slice(j + 1).forEach(q => {
+            if (clash(p, q)) add(q.line, `${say(q)} overlaps ${say(p)} at ${at}s. Move one, or fade the first.`);
+          }),
+        );
+        const camB = view(b, cam);
+        if (camB.z > 1.01 && (v === 'draw' || v === 'show'))
+          for (const o of V)
+            if (!a.get(o.id)?.alpha && (Math.abs(o.x - camB.x) * camB.z > W / 2 || Math.abs(o.y - camB.y) * camB.z > H / 2))
+              add(L, `${say(o)} is outside what the camera shows. Zoom out first.`);
+        steps.push({
+          t0: t,
+          dur,
+          hold,
+          a,
+          b,
+          clocks,
+          line: pen,
+          text: last ? `${last.text}, ${line}` : line,
+          v,
+          flash,
+          orbit,
+          camA,
+          camB,
+        });
+        t += dur + hold;
+        st = b;
+      } catch (e) {
+        add(L, e.message);
+      }
+    };
+    for (const { line, at } of unroll(src.replace(/[“”„]/g, '"').split('\n'), add)) run(line, at);
     const shown = new Set(steps.flatMap(s => [...s.b.values()].filter(o => o.alpha).map(o => o.id)));
     for (const o of st.values()) if (!shown.has(o.id)) add(o.line, `${say(o)} is made but never shown.`);
     if (cues.length) t = Math.max(t, cues.at(-1).end + 0.3);
@@ -1602,6 +1734,11 @@ export function createEngine(canvas, options = {}) {
       return [c * r * w, s * r * h];
     });
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  /* colors as "#rrggbb" or "rgb(r, g, b)" */
+  const blend = (a, b, p) => {
+    const [x, y] = [a, b].map(c => (c[0] === '#' ? rgb(c) : c.match(/\d+/g).map(Number)));
+    return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], p)))})`;
+  };
   const mix = (a, b, p) => {
     const x = rgb(COL[a]),
       y = rgb(COL[b]);
@@ -1665,19 +1802,33 @@ export function createEngine(canvas, options = {}) {
       if (words) caption(words);
       return null;
     }
-    const raw = Math.max(0, Math.min(1, (time - s.t0) / s.dur)),
-      p = ease(raw),
-      now = new Map();
+    const now = new Map();
+    /* what a thing is placed by moves on the same clock, so labels stay with their shape */
+    const clockOf = id => {
+      for (let q = id, k = 0; q && k < 20; k++) {
+        if (s.clocks.has(q)) return s.clocks.get(q);
+        q = s.b.get(q)?.rel?.ref;
+      }
+      return { at: 0, dur: s.dur, feel: 'smooth' };
+    };
+    const timeOf = id => {
+      const c = clockOf(id),
+        raw = Math.max(0, Math.min(1, (time - s.t0 - c.at) / c.dur));
+      return { raw, p: EASES[c.feel](raw), dur: c.dur };
+    };
+    const within = v => Math.max(0, Math.min(1, v));
     for (const [id, b] of s.b) {
+      const { raw, p, dur } = timeOf(id);
       const a = s.a.get(id) || b,
         A = a.alpha ? a : b,
         B = b.alpha ? b : a,
         m = {};
       for (const k of ['x', 'y', 'w', 'h']) m[k] = lerp(A[k], B[k], p);
-      now.set(id, { ...m, a, b, type: b.type, n: b.n });
+      now.set(id, { ...m, a, b, type: b.type, n: b.n, raw, p, dur });
     }
     /* how a 3D thing is turned at this moment */
     const poseOf = o => {
+      const { raw, p } = o;
       const from = o.a.yaw || 0,
         to = o.b.yaw || 0;
       return {
@@ -1691,12 +1842,14 @@ export function createEngine(canvas, options = {}) {
     const hostNow = o => {
       const h = hostOf(s.b, o.b),
         q = now.get(h.id),
+        p = within(q.p),
         half = { ...h, x: q.x, y: q.y, w: q.w, h: q.h, ...poseOf(q) };
       if (h.m) half.m = q.a.m.map((v, i) => lerp(v, h.m[i], p));
       if (h.y0 !== undefined) Object.assign(half, { y0: lerp(q.a.y0, h.y0, p), y1: lerp(q.a.y1, h.y1, p) });
       return half;
     };
     const numbersNow = o => {
+      const p = within(o.p);
       const A = s.a.get(o.b.of) ?? s.b.get(o.b.of),
         B = s.b.get(o.b.of);
       if (o.b.type === 'point' && !o.b.xyz) {
@@ -1709,15 +1862,27 @@ export function createEngine(canvas, options = {}) {
     /* things on a curve or in a turning space don't move in straight lines, so their places are worked out again */
     if (s.v !== 'wait')
       for (const o of now.values())
-        if (['point', 'vector', 'path', 'surface'].includes(o.type) && (o.a.alpha || o.b.alpha)) {
-          const [x, y] = onStage(hostNow(o), numbersNow(o));
+        if ((['point', 'vector', 'path', 'surface'].includes(o.type) || o.b.rel?.along) && (o.a.alpha || o.b.alpha)) {
+          let x, y;
+          const way = o.b.rel?.along && s.b.get(o.b.rel.along);
+          if (way) {
+            if (JSON.stringify(o.a.rel) === JSON.stringify(o.b.rel)) continue;
+            /* travels the whole path, after a short glide to where it begins */
+            const [from, to] = o.b.rel.back ? [way.till, way.from] : [way.from, way.till],
+              host = hostNow({ b: way }),
+              start = onStage(host, way.pos(from)),
+              glide = o.a.alpha ? Math.max(0, 1 - o.raw * 5) ** 2 : 0;
+            [x, y] = onStage(host, way.pos(lerp(from, to, within(o.p)))).map(
+              (v, k) => v + ([o.a.x, o.a.y][k] - start[k]) * glide,
+            );
+          } else [x, y] = onStage(hostNow(o), numbersNow(o));
           if (!Number.isFinite(x + y)) continue;
           const [dx, dy] = [x - o.x, y - o.y];
           Object.assign(o, { x, y });
           for (const q of now.values())
             if (q.b.rel?.ref === o.b.id && q.a.rel?.ref === o.b.id) Object.assign(q, { x: q.x + dx, y: q.y + dy });
         }
-    const lens = between(s.camA, s.camB, p);
+    const lens = between(s.camA, s.camB, within(timeOf('@camera').p));
     g.save();
     g.translate(W / 2, MID());
     g.scale(lens.z, lens.z);
@@ -1727,14 +1892,17 @@ export function createEngine(canvas, options = {}) {
     g.textBaseline = 'middle';
     const order = [...now.values()].sort((x, y) => depth(x) - depth(y));
     for (const o of order) {
-      const { a, b } = o;
+      const { a, b, raw } = o,
+        p = within(o.p);
       if (!a.alpha && !b.alpha) continue;
       /* a space draws everything that is in it */
       if (b.of && hostOf(s.b, b).type === 'space') continue;
       const pen = !a.alpha && b.alpha && b.pen === s.line,
         part = pen ? p : 1,
-        al = pen ? 1 : lerp(a.alpha, b.alpha, p),
-        col = mix(a.color, b.color, p);
+        /* something that appears during a long movement fades in quickly at its start */
+        fast = !a.alpha && b.sudden === s.line,
+        al = pen ? 1 : within(lerp(a.alpha, b.alpha, fast ? Math.min(1, (raw * o.dur) / 0.5) : p)),
+        col = mix(a.color, b.color, within(p));
       g.globalAlpha = al;
       g.strokeStyle = col;
       g.fillStyle = col;
@@ -1747,6 +1915,12 @@ export function createEngine(canvas, options = {}) {
         g.translate(-o.x, -o.y);
       }
       if (b.type === 'text') {
+        const lean = poseOf(o).yaw;
+        if (lean) {
+          g.translate(o.x, o.y);
+          g.rotate(lean);
+          g.translate(-o.x, -o.y);
+        }
         const same = a.text === b.text && a.alpha && b.alpha,
           put = (q, k) => {
             if (k <= 0) return;
@@ -1767,12 +1941,14 @@ export function createEngine(canvas, options = {}) {
         if (b.num !== undefined && a.alpha && a.num !== b.num) {
           const text = num(lerp(a.num, b.num, p), Math.max(a.dec, b.dec)) + (b.unit ?? '');
           put({ ...b, fs: lerp(a.fs, b.fs, p), lines: [p === 1 ? b.text : text] }, 1);
-        } else if (a.text !== b.text && a.alpha && b.alpha && a.math && b.math) {
+        } else if (a.math && b.math && ((a.text !== b.text && a.alpha && b.alpha) || a.tints || b.tints)) {
+          const from = a.alpha ? a : b,
+            to = b.alpha ? b : a;
           g.save();
           g.translate(o.x, o.y);
           g.textAlign = 'left';
           g.textBaseline = 'alphabetic';
-          morph(a.text, a.fs, b.text, b.fs, p, al);
+          morph(from.text, from.fs, to.text, to.fs, p, al, { tints: [from.tints, to.tints], base: col, blend });
           g.restore();
         } else if (a.text !== b.text && a.alpha) {
           put(a, Math.max(0, 1 - p * 2));
@@ -1827,8 +2003,6 @@ export function createEngine(canvas, options = {}) {
           { ...hostNow({ b: { of: b.id } }), id: b.id },
           [...now.values()],
           s,
-          p,
-          raw,
           (cv.width / W) * lens.z,
           width ? 1800 : 900,
         );

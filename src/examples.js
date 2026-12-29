@@ -182,6 +182,40 @@ say "Change the formula, and the surface changes with it."
 fade a and b and m
 turn f into "3cos(x) * cos(y)" for 3
 wait 1`,
+  'Exact control': `# Every movement, exactly as you want it
+text q "The same trip, six ways" at top
+show q
+repeat 6 as i
+  circle c{i} at 14% {14 + i * 11}%, size 0.18
+  with draw c{i} after {i * 0.12}
+end
+move c1 by 65% 0% for 2 linear
+with move c2 by 65% 0% for 2
+with move c3 by 65% 0% for 2 ease in
+with move c4 by 65% 0% for 2 ease out
+with move c5 by 65% 0% for 2 bounce
+with move c6 by 65% 0% for 2 spring
+wait 1
+repeat 6 as i
+  with fade c{i} after {i * 0.1}
+end
+
+turn q into "Along a path, and turning"
+plane p from -4 to 4
+path h "3sin(t), 1.5sin(2t)" on p
+icon r "star" at center, size 0.4
+draw p
+draw h
+move r along h for 5 linear
+with rotate r 720 for 5 linear
+fade p and h and r
+
+turn q into "One part of an equation"
+equation e "(a + b)^2 = a^2 + 2ab + b^2" size 1.3
+show e
+color e "2ab" yellow
+flash e
+wait 2`,
   '3D cube': `# Double the side of a cube, and it holds 8 times as much
 text q "Double the side of a cube" at top
 square s, color blue, size 0.4

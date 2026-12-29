@@ -72,6 +72,21 @@ zoom out            (shows everything again)
 view k from top     front, back, side, top, bottom or corner; 3D things only
 orbit k             (the camera circles a 3D thing; orbit alone circles all of them)
 
+EXACT CONTROL (only when the simple words above aren't enough)
+at 25% 60%          (a place: 25% from the left, 60% from the top; use it like any other position)
+move c by 20% -10%  (a distance: right, then down)
+move c along h      (follows a path; move c back along h goes the other way)
+rotate c 45         (degrees, clockwise; -45 goes the other way)
+dim c to 30%        (makes it see-through; dim c to 100% brings it back)
+with draw s after 0.5               (starts half a second after the line above)
+move c to left for 2 bounce         (how it moves: linear, ease in, ease out, bounce, spring or overshoot)
+color e "x^2" red   (colors that part of an equation, also after it turns into another)
+group k c and s     (then move k by 10% 0%, fade k, resize k to 0.5 and so on work on all of them)
+repeat 5 as i       (repeats the lines down to a line that says end)
+  circle c{i} at {i * 15}% 50%, size 0.3
+  with draw c{i}
+end                 ({i} counts 1, 2, 3 and can be part of a sum)
+
 INSIDE AN EQUATION
 When an equation turns into another, the parts they share travel to their new places. So solve step by step, one turn per step.
 frac(top, bottom)   sqrt(x)   x^2   x^(n+1)   x_1   pi theta alpha delta sum   * for ×
@@ -85,6 +100,7 @@ Use color to connect things that belong together. Keep something to look at on s
 Never make up data. If numbers are rough or invented, say so on screen.
 
 RULES
+Let Ersa place things by itself. Use exact places only when the position is the point, and then for everything in that scene.
 Give every thing its own short name. Make a thing before using it.
 Text next to a shape follows that shape when it moves.
 Fade old text before showing new text in the same place.

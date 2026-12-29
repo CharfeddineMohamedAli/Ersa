@@ -47,6 +47,27 @@ show e
 - **3D graphs** with surfaces, springs and arrows. The camera can circle them, and near things hide far ones.
 - **Timing:** start a line with `with` to play it together with the one before, and end it with `for 3` to make it last 3 seconds.
 
+## Take exact control, if you want it
+
+Ersa places and times everything by itself. When that isn't enough, you can say exactly what should happen:
+
+```text
+repeat 5 as i
+  circle c{i} at {i * 15}% 50%, size 0.3
+  with draw c{i} after {i * 0.1}
+end
+
+move c1 by 0% -20% for 3 linear
+with move c2 by 0% 20% for 1 bounce after 0.5
+with dim c3 to 30%
+```
+
+- **Exact places and distances,** as percentages of the picture, so they still work in every format
+- **A clock for every object:** when it starts, how long it takes, and how it moves
+- **Paths, rotation, groups, repeats** and coloring one part of an equation
+
+Ersa still warns when something with an exact place leaves the picture. It doesn't warn when it covers something else, because that is often the point.
+
 ## Move the camera
 
 ```text
@@ -145,7 +166,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 ## Compared with Manim
 
-[Manim](https://www.manim.community) is older, larger and far more capable. Ersa is for explainers that a person or an AI can write in a minute, without placing anything by hand. If you need exact control, custom objects or detailed 3D scenes, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
+[Manim](https://www.manim.community) is older and larger, and can do more. Ersa is for explainers that a person or an AI can write in a minute, without having to place anything by hand. If you need objects of your own, detailed 3D scenes or a full programming language, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
 Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md), no. On the first try, 31 of 40 scripts were clean with Ersa, and 36 of 40 with Manim. Ersa had no layout problems, but more lines that weren't understood. We publish every result, good or bad.
 
@@ -162,6 +183,7 @@ Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md),
 | `src/equation.js` | Sets equations and moves their parts |
 | `src/plots.js` | Graphs, planes and what belongs to them |
 | `src/world.js` | The 3D space |
+| `src/motion.js` | How movements feel, and repeated lines |
 | `src/guide.js` | The language on one page |
 | `src/player.js` | Plays a script on a canvas |
 | `src/check.js` | Checks a script without a canvas |
