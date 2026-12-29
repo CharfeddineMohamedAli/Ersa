@@ -8,6 +8,21 @@
       content="Write it, and it appears. Turn a short script in plain words into an animated explainer, in your browser."
     />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Ersa: plain words in, animated videos out" />
+    <meta
+      property="og:description"
+      content="Write what should happen, one line at a time, and it becomes an explainer video. Free, in your browser, with nothing to install."
+    />
+    <meta property="og:url" content="https://charfeddinemohamedali.github.io/Ersa/" />
+    <meta property="og:image" content="https://charfeddinemohamedali.github.io/Ersa/docs/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Twelve colorful pendulums swinging in chaos, next to the words: Ersa. Plain words in, animated videos out"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;500;600;700&family=STIX+Two+Text:ital@0;1&display=swap"
@@ -110,6 +125,30 @@
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
+      }
+      #lead {
+        margin: 0;
+        flex: 1 1 300px;
+      }
+      #ex {
+        flex: 1 0 100%;
+      }
+      @media (max-width: 859px) {
+        #ex {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          margin: 0 -16px;
+          padding: 4px 16px;
+        }
+        #ex button {
+          flex: none;
+        }
+      }
+      summary {
+        min-height: 44px;
+        padding: 10px 0;
+        font-weight: 600;
+        cursor: pointer;
       }
       main {
         display: grid;
@@ -249,6 +288,7 @@
     </style>
     <header>
       <h1>Ersa editor</h1>
+      <p id="lead">Each line of the script is one thing that happens. Change a word and watch.</p>
       <div class="row" id="ex"></div>
     </header>
     <style>
@@ -405,52 +445,55 @@
           >
         </div>
         <p id="now"></p>
-        <div class="row" id="sound">
-          <label
-            >Format
-            <select id="fmt">
-              <option value="wide">Wide, 16:9</option>
-              <option value="tall">Tall, 9:16</option>
-              <option value="square">Square, 1:1</option>
-            </select></label
-          >
-          <label
-            >Video quality
-            <select id="hd">
-              <option value="0">Standard</option>
-              <option value="1">High</option>
-            </select></label
-          >
-          <label
-            >Look
-            <select id="look">
-              <option value="dark">Dark</option>
-              <option value="night">Night</option>
-              <option value="board">Chalkboard</option>
-              <option value="light">Light</option>
-              <option value="paper">Paper</option>
-            </select></label
-          >
-          <label><input type="checkbox" id="caps" checked />Captions</label>
-          <label><input type="checkbox" id="aloud" />Read aloud</label>
-          <label
-            >Voice language
-            <select id="lang">
-              <option value="">Automatic</option>
-              <option value="en-US">English</option>
-              <option value="pt-PT">Português (Portugal)</option>
-              <option value="pt-BR">Português (Brasil)</option>
-              <option value="es-ES">Español</option>
-              <option value="fr-FR">Français</option>
-              <option value="de-DE">Deutsch</option>
-            </select></label
-          >
-          <label class="file">Add audio file<input type="file" id="afile" accept="audio/*" /></label
-          ><label class="file">Add images<input type="file" id="ifile" accept="image/*" multiple /></label
-          ><label class="file">Add 3D models<input type="file" id="mfile" multiple /></label
-          ><label class="file">Add data files<input type="file" id="dfile" multiple /></label
-          ><button id="noaudio" hidden>Remove audio</button>
-        </div>
+        <details id="more">
+          <summary>Format, look, voice and files</summary>
+          <div class="row" id="sound">
+            <label
+              >Format
+              <select id="fmt">
+                <option value="wide">Wide, 16:9</option>
+                <option value="tall">Tall, 9:16</option>
+                <option value="square">Square, 1:1</option>
+              </select></label
+            >
+            <label
+              >Video quality
+              <select id="hd">
+                <option value="0">Standard</option>
+                <option value="1">High</option>
+              </select></label
+            >
+            <label
+              >Look
+              <select id="look">
+                <option value="dark">Dark</option>
+                <option value="night">Night</option>
+                <option value="board">Chalkboard</option>
+                <option value="light">Light</option>
+                <option value="paper">Paper</option>
+              </select></label
+            >
+            <label><input type="checkbox" id="caps" checked />Captions</label>
+            <label><input type="checkbox" id="aloud" />Read aloud</label>
+            <label
+              >Voice language
+              <select id="lang">
+                <option value="">Automatic</option>
+                <option value="en-US">English</option>
+                <option value="pt-PT">Português (Portugal)</option>
+                <option value="pt-BR">Português (Brasil)</option>
+                <option value="es-ES">Español</option>
+                <option value="fr-FR">Français</option>
+                <option value="de-DE">Deutsch</option>
+              </select></label
+            >
+            <label class="file">Add audio file<input type="file" id="afile" accept="audio/*" /></label
+            ><label class="file">Add images<input type="file" id="ifile" accept="image/*" multiple /></label
+            ><label class="file">Add 3D models<input type="file" id="mfile" multiple /></label
+            ><label class="file">Add data files<input type="file" id="dfile" multiple /></label
+            ><button id="noaudio" hidden>Remove audio</button>
+          </div>
+        </details>
         <p id="snote" aria-live="polite"></p>
         <div class="row" id="out" hidden>
           <button id="board">Save storyboard</button><button id="make">Make video</button
@@ -1103,6 +1146,8 @@
         if (!offer?.services) {
           /* an ordinary website or a plain file has no server to keep keys safe, so people bring the script from their own AI */
           $('ask').hidden = $('online').hidden = false;
+          /* visitors see the animation first */
+          document.querySelector('main').after($('ask'));
           $('askform').hidden = $('asknote').hidden = true;
           return;
         }
@@ -1323,6 +1368,10 @@
       try {
         linked = decodeURIComponent(/^#script=(.+)/s.exec(location.hash)?.[1] ?? '').slice(0, 20000);
       } catch {}
+      /* and a short link can name an example: #example=chaos */
+      const wanted = /^#example=([\w-]+)/.exec(location.hash)?.[1].toLowerCase(),
+        example = wanted && Object.keys(EX).find(k => k.toLowerCase().replace(/\W+/g, '-') === wanted);
+      if (example) linked = EX[example];
       if (linked && saved && saved !== linked) {
         const before = saved;
         $('linked').hidden = false;
