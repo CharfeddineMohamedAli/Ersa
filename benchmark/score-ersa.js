@@ -3,7 +3,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createCanvas, Path2D } from '@napi-rs/canvas';
 import { createEngine, FORMATS } from '../src/index.js';
 
-const here = path => new URL(path, import.meta.url);
+/* round 1 is in this folder; for the others, give the name of theirs, like: node benchmark/score-ersa.js round-2 */
+const here = path => new URL(`${process.argv[2] ? `${process.argv[2]}/` : ''}${path}`, import.meta.url);
 const { w, h } = FORMATS.wide;
 const results = [];
 for (const { id, topic } of JSON.parse(readFileSync(here('topics.json'), 'utf8'))) {

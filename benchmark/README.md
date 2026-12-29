@@ -2,7 +2,11 @@
 
 A small test of the claim Ersa was built on. The topics and the scoring were fixed before any script was written.
 
-## Result, 28 December 2026
+## Round 2
+
+Planned before any script was written: [20 new topics](round-2/topics.json), Ersa 0.6.1, and the same model, briefs and scoring. The tool stays frozen until the result is in.
+
+## Round 1, 28 December 2026
 
 **No, not in this test.** Claude Haiku 5.5, one try per script, Ersa 0.6 and Manim Community 0.22.1:
 

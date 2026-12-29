@@ -4,7 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).parent
+# Round 1 is in this folder. For the others, give the name of theirs, like: python benchmark/score_manim.py round-2
+HERE = Path(__file__).parent / (sys.argv[1] if len(sys.argv) > 1 else "")
 
 # Runs in its own process, so that one broken script can't affect another.
 RUNNER = r'''

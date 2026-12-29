@@ -3,7 +3,7 @@ name: benchmark
 on:
   workflow_dispatch:
   push:
-    paths: ['benchmark/manim/**', 'benchmark/ersa/**', 'benchmark/score*', '.github/workflows/benchmark.yml']
+    paths: ['benchmark/round-2/**', 'benchmark/score*']
 permissions:
   contents: read
 jobs:
@@ -16,11 +16,11 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: node benchmark/score-ersa.js
+      - run: node benchmark/score-ersa.js round-2
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg libcairo2-dev libpango1.0-dev pkg-config texlive texlive-latex-extra texlive-fonts-extra texlive-science dvisvgm cm-super
       - run: pip install manim
-      - run: manim --version && python benchmark/score_manim.py
-      - run: cat benchmark/results-manim.json
+      - run: manim --version && python benchmark/score_manim.py round-2
+      - run: cat benchmark/round-2/results-manim.json
