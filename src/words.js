@@ -19,6 +19,7 @@ export const COL = {
   pink: '#ff7ac0',
   white: '#ffffff',
   gray: '#9a9a9a',
+  black: '#000000',
 };
 export const SHAPES = ['circle', 'square', 'rectangle', 'triangle', 'polygon'],
   TYPES = [

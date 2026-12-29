@@ -7,7 +7,7 @@ A small test of the claim Ersa was built on. The topics and the scoring were fix
 **No.** Over three rounds, Claude Haiku 5.5 wrote 48 of 60 clean scripts for Ersa and 56 of 60 for Manim, with one try each.
 
 - **Manim's scripts run more often:** 58 of 60, against 48 of 60. The model has seen countless Manim examples. It learns Ersa from one page.
-- **Ersa had no layout problems** in 60 scripts. Manim had two.
+- **Ersa had no text that overlapped or left the picture** in 60 scripts. Manim had two such scripts. The scoring only measures text. Ersa's own checker found one more slip, in round 3: a circle that runs into the captions (topic 20).
 - **Ersa's scripts are shorter:** 491 lines against 1,148 in round 3.
 - **When a line is wrong,** Ersa skips it and plays the rest, while Manim stops with an error. Both count as a failure here.
 

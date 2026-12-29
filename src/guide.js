@@ -24,6 +24,7 @@ vector v 2 1 on p
 field f "-y, x" on p                (an arrow at every place; three formulas in a space)
 flow f "-y, x" on p                 (the same as moving streams)
 polygon q "0 0, 3 0, 0 4" on p      (its corners; works on a plane, a graph or a space)
+point c on p at 2 1                 (a point on a plane; turn c into 3 0 moves it)
 line l from 0 0 to 3 4 on p         (add length to write how long it is)
 angle a at 0 0 from 3 0 to 0 4 on p (add degrees to write its size)
 path h "2cos(t), 2sin(t)" on p from 0 to 2pi        (a curve through x and y; works on a graph, a plane or a space)
@@ -56,7 +57,7 @@ turn b into d month costs           (works on bars, graphs, curves and tables)
 {d.sales.max}       {d.sales.min} {d.sales.sum} {d.sales.average} {d.count}, inside any line, also in quotes; {round(d.sales.average)}
 
 ADD TO THE SAME LINE, IN ANY ORDER
-color blue          blue red green yellow orange purple pink white gray
+color blue          blue red green yellow orange purple pink white gray black (the background is dark, so black only shows on top of something)
                     (or just the word: circle c red; without one, Ersa picks a color)
 size 1.5            from 0.1 to 5, normal is 1
 filled              (flat shapes in full color)

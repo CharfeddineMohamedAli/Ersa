@@ -119,3 +119,19 @@ test('explains mistakes', () => {
   assert.match(messages('let 3 = r')[0], /let r = 3/);
   assert.match(messages('cube k\ndraw k\nlight k from moon')[0], /where the light comes from/);
 });
+
+test('points on a plane move, and follow a matrix', () => {
+  const steps = film(
+    'plane p from -4 to 4\npoint c on p at 2 0\ntext t "here" above c, size 0.4\ndraw p and c\nshow t\nmove c to 1 2\nturn c into 0 1\napply "0 -1; 1 0" to p',
+  );
+  assert.deepEqual(steps.at(-2).b.get('c').pts, [[0, 1]]);
+  const [p, c] = ['p', 'c'].map(id => steps.at(-1).b.get(id));
+  assert.ok(Math.abs(c.x - (p.x - p.w / 8)) < 1e-6 && Math.abs(c.y - p.y) < 1e-6);
+  assert.match(messages('plane p\ndraw p\npoint c on p at 2')[0], /two numbers/);
+});
+
+test('a thing can be shown one line before it is made', () => {
+  const b = film('show q\ntext q "Hi" at top\ndraw c\ncircle c black filled').at(-1).b;
+  assert.deepEqual([b.get('q').alpha, b.get('c').color], [1, 'black']);
+  assert.match(messages('show q\nwait 1\ntext q "Hi"')[0], /Nothing is named "q" yet/);
+});

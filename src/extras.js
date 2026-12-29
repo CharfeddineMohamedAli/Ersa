@@ -393,7 +393,12 @@ export function extras({ g, stroke, fitText, lerp, drawIcon, blend, colorOf }) {
           g.globalAlpha = al * clamp(part * 2 - 1);
           fitText(text, x, y, size, 200);
         };
-      if (o.b.type === 'line') {
+      if (o.b.type === 'point') {
+        g.globalAlpha = al;
+        g.beginPath();
+        g.arc(...S[0], 15 * Math.min(1, part * 2), 0, 7);
+        g.fill();
+      } else if (o.b.type === 'line') {
         g.globalAlpha = al;
         stroke(S, part);
         if (o.b.measure) {

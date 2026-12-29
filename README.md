@@ -208,7 +208,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 [Manim](https://www.manim.community) is older and has a much larger community. It is a Python library, so it can do anything that Python can. Ersa is for explainers that a person or an AI can write in a minute, in a browser, without code and without having to place anything by hand. If your video needs a kind of animation that nobody has built yet, use Manim. If it only needs its own calculations, a program can [write an Ersa script](docs/programs.md) for you. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
-Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md), no. On the first try, 31 of 40 scripts were clean with Ersa, and 36 of 40 with Manim. Ersa had no layout problems, but more lines that weren't understood. We publish every result, good or bad.
+Does AI make fewer mistakes with Ersa? In [our small test](benchmark/README.md), no. On the first try, 48 of 60 scripts were clean with Ersa, and 56 of 60 with Manim. Ersa had no text that overlapped or left the picture, but more lines that weren't understood. We publish every result, good or bad.
 
 ## How the code is arranged
 

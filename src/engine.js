@@ -1527,13 +1527,18 @@ export function createEngine(canvas, options = {}) {
           }
           if (v === 'point' || v === 'tangent') {
             const c = host(
-              { of: v === 'point' ? ['graph', 'curve', 'space', 'path'] : ['graph', 'curve'], like: `${v} p on g at 1` },
+              { of: v === 'point' ? ['graph', 'curve', 'plane', 'space', 'path'] : ['graph', 'curve'], like: `${v} p on g at 1` },
               'on',
               'to',
               'of',
             );
             if (word('"at"') !== 'at') die(`Write it like: ${v} p on g at 1`);
-            if (c.type === 'space') o.xyz = three('point p on w at 1 2 0');
+            if (c.type === 'plane') {
+              const [n, k] = numbersFrom(T, i);
+              if (n.length !== 2) die(`On a plane, a point needs two numbers, like: point ${o.id} on ${c.id} at 2 1`);
+              i = k;
+              o.pts = [n];
+            } else if (c.type === 'space') o.xyz = three('point p on w at 1 2 0');
             else if (c.type === 'path') {
               o.at = amount();
               if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
@@ -1882,7 +1887,14 @@ export function createEngine(canvas, options = {}) {
           dur = 1.2;
         } else if (v === 'move') {
           const o = seenObj(word('a name'));
-          if (o.spot || o.xyz) {
+          const free = o.spot || o.xyz || (o.type === 'point' && o.pts);
+          if (o.type === 'point' && o.pts) {
+            const [n, k] = numbersFrom(T, T[i] === 'to' ? i + 1 : i);
+            if (n.length !== 2) die(`Write it like: move ${o.id} to 3 1`);
+            i = k;
+            o.pts = [n];
+            dur = 1.4;
+          } else if (o.spot || o.xyz) {
             const c = b.get(o.of);
             if (T[i] === 'along' || (T[i] === 'back' && T[i + 1] === 'along')) {
               const back = T[i++] === 'back';
@@ -1907,7 +1919,7 @@ export function createEngine(canvas, options = {}) {
                 ? 'It moves with what it belongs to. To slide it along, use: turn p into 3'
                 : 'Move the shapes it joins instead.',
             );
-          if (o.spot || o.xyz);
+          if (free);
           else if (T[i] === 'by') {
             /* a distance from where it is now */
             i++;
@@ -1927,7 +1939,7 @@ export function createEngine(canvas, options = {}) {
             const q = b.get(r);
             r = q.rel?.ref || q.of || (q.from === o.id || q.to === o.id ? o.id : null);
           }
-          if (!o.spot && !o.xyz) dur = 1.2;
+          if (!free) dur = 1.2;
         } else if (v === 'turn') {
           const o = seenObj(word('a name'));
           if (word('"into"') !== 'into') die('Write it like: turn c into square');
@@ -1949,6 +1961,11 @@ export function createEngine(canvas, options = {}) {
             if (!w?.q) die(`Write it like: turn ${o.id} into "x, -y"`);
             setField(o, w.q, c.type === 'space' ? 3 : 2, c.x1);
             dur = 1.8;
+          } else if (o.type === 'point' && o.pts) {
+            const [n, k] = numbersFrom(T, i - 1);
+            if (n.length !== 2) die(`Write it like: turn ${o.id} into 3 1`);
+            i = k;
+            o.pts = [n];
           } else if (o.type === 'polygon' && o.pts) {
             if (!w?.q) die(`Give the new corners, like: turn ${o.id} into "0 0, 2 0, 2 2"`);
             o.pts = cornersFrom(w.q, o.pts[0].length);
@@ -2316,8 +2333,22 @@ export function createEngine(canvas, options = {}) {
         add(L, e.message);
       }
     };
-    for (const { line, at, fresh, ...extra } of unroll(src.replace(/[“”„]/g, '"').split('\n'), add, { sheets, files: data }))
-      run(line, at, fresh, extra);
+    const script = unroll(src.replace(/[“”„]/g, '"').split('\n'), add, { sheets, files: data });
+    /* showing a thing one line before it is made works too: the two lines change places */
+    script.forEach((q, i) => {
+      const [type, name] = q.line.toLowerCase().split(/\s+/),
+        early = script[i - 1];
+      if (!early || !(TYPES.includes(type) || defs.has(type)) || !/^(with\s+)?(draw|show)\s/i.test(early.line)) return;
+      const words = early.line.toLowerCase().split(/[\s,]+/);
+      if (
+        words.includes(name) &&
+        !script
+          .slice(0, i - 1)
+          .some(o => o.line.toLowerCase().split(/\s+/)[1] === name && TYPES.includes(o.line.toLowerCase().split(/\s+/)[0]))
+      )
+        [script[i - 1], script[i]] = [q, early];
+    });
+    for (const { line, at, fresh, ...extra } of script) run(line, at, fresh, extra);
     const shown = new Set(steps.flatMap(s => [...s.b.values()].filter(o => o.alpha).map(o => o.id)));
     for (const o of st.values()) if (!shown.has(o.id)) add(o.line, `${say(o)} is made but never shown.`);
     if (cues.length) t = Math.max(t, cues.at(-1).end + 0.3);
@@ -2519,7 +2550,7 @@ export function createEngine(canvas, options = {}) {
         q = within(host.p),
         /* where it is on the old host and on the new one */
         on = owner => {
-          if (o.b.type === 'point' && !o.b.xyz) return where({ type: 'point', at: lerp(o.a.at, o.b.at, p) }, owner);
+          if (o.b.type === 'point' && !o.b.xyz && !o.b.pts) return where({ type: 'point', at: lerp(o.a.at, o.b.at, p) }, owner);
           const to = where(o.b, owner);
           return where(o.a, owner).map((v, i) => lerp(v, to[i], p));
         },
