@@ -1,12 +1,19 @@
 # Ersa
 
-**Write it, and it appears.** Ersa turns a short script in plain words into an animated explainer. No coordinates, and nothing to install to get started.
+**Make an explainer video in your browser, in plain words. No coding, and nothing to install.**
 
-The name comes from the Greek spirit of dew, which shows up overnight as if from nothing.
+### [▶ Try it now](https://charfeddinemohamedali.github.io/Ersa/)
 
-**[Try it in your browser](https://charfeddinemohamedali.github.io/Ersa/)**
+![A short animation: dots rearranging, a tangent sliding along a graph, and a 3D surface turning](docs/demo.gif)
 
-![Three frames: a tangent on a graph, a matrix shearing a grid, and 3D models of a rocket, a donut and a knot](docs/preview.png)
+- **For teachers, students and creators.** Open the page, change an example and save a video. It works on a phone too.
+- **You write what happens, not where things go.** Layout, spacing and timing are automatic.
+- **One script fits every screen:** wide, tall or square.
+- **Mistakes don't stop you.** A line it can't read is skipped, with a note that says how to fix it.
+- **Safe to share.** A script can't run code, so you can open one from a stranger.
+- **Free and open source,** under the MIT license.
+
+This is a whole script:
 
 ```text
 text q "What is a square number?" at top
@@ -20,7 +27,7 @@ show e
 flash d
 ```
 
-You say what should happen. The engine decides where things go, keeps them from overlapping, and fits the same script to wide, tall and square video.
+Don't want to write it yourself? The guide to the language fits on [one page](docs/language.md). Paste it into any AI chat with your topic, then paste the answer into the editor.
 
 ## Explain math
 
@@ -53,15 +60,7 @@ zoom out
 
 `zoom in on` works on anything: a label, a corner of a graph or a 3D model. The camera follows what it looks at, and captions stay in place.
 
-## Why
-
-Writing an animation usually means two jobs: explaining an idea, and placing everything by hand. Ersa leaves you only the first:
-
-- **A small language.** It fits on [one page](docs/language.md), so you can paste all of it into any AI.
-- **Automatic layout.** Scripts never contain coordinates.
-- **A checker.** Mistakes come back with a line number and a suggestion, so a person or an AI can fix them.
-
-## Try it
+## Run it on your computer
 
 ```sh
 git clone https://github.com/CharfeddineMohamedAli/Ersa.git
@@ -182,3 +181,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The project is at an early stage, and th
 ## License
 
 [MIT](LICENSE)
+
+The name comes from the Greek spirit of dew, which shows up overnight as if from nothing.

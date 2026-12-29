@@ -1,7 +1,7 @@
 {
   "name": "ersa-motion",
   "version": "0.6.2",
-  "description": "A small plain-language script for animated explainers, with automatic layout and a checker that people and AI can both use",
+  "description": "Make explainer videos in your browser, in plain words. No coding, and nothing to install.",
   "license": "MIT",
   "type": "module",
   "exports": {
