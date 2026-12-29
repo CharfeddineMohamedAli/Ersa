@@ -5,6 +5,7 @@ import { BUILT_IN_MODELS, builtInModel, paintModel } from './models.js';
 import { drawSolid, SOLIDS } from './solids.js';
 import { inner, ON_GRAPH, plotter, times } from './plots.js';
 import { CORNER, VIEWS } from './space.js';
+import { axes, builder, project, toUnit } from './world.js';
 import { COL, FORMATS, RESERVED, SHAPES, TYPES, VERBS } from './words.js';
 
 /**
@@ -102,6 +103,32 @@ export function createEngine(canvas, options = {}) {
     if (rows.some(q => q.length !== rows[0].length)) throw new Error('Give every row of the table the same number of columns.');
     o.rows = rows;
   }
+  /* a path is written as two or three formulas of t, one for each direction */
+  function setPath(o, text, size) {
+    const parts = text.split(',');
+    if (parts.length !== size)
+      throw new Error(
+        `This path needs ${size} formulas of t, like: "${size === 3 ? 'cos(t), sin(t), t / 4' : '2cos(t), 2sin(t)'}"`,
+      );
+    let f;
+    try {
+      f = parts.map(q => formula(q, ['t']));
+    } catch {
+      throw new Error(
+        `Can't read the path "${text}". Use t, like: "${size === 3 ? 'cos(t), sin(t), t / 4' : '2cos(t), 2sin(t)'}"`,
+      );
+    }
+    o.src = text;
+    o.pos = t => f.map(q => q(t));
+  }
+  function setSurface(o, text) {
+    try {
+      o.fn = formula(text, ['x', 'y']);
+    } catch {
+      throw new Error(`Can't read the formula "${text}". Use x and y, like: surface f "x^2 - y^2" on w`);
+    }
+    o.src = text;
+  }
   function setNumber(o, text) {
     if (!/^-?\d+(\.\d+)?$/.test(text ?? '')) throw new Error('Expected a number, like: turn n into 100');
     o.num = +text;
@@ -192,6 +219,7 @@ export function createEngine(canvas, options = {}) {
       model: [420, 420],
       graph: o.numbers ? [700, 460] : [640, 420],
       plane: [560, 560],
+      space: [640, 640],
       table: o.type === 'table' && [o.rows[0].length * 230, o.rows.length * 78],
       bars: [680, 440],
       numberline: [960, 170],
@@ -254,6 +282,106 @@ export function createEngine(canvas, options = {}) {
     g.imageSmoothingQuality = 'high';
     g.drawImage(kept.canvas, -s / 2, -s / 2, s, s);
     g.restore();
+  }
+  /* everything in a space is built as one mesh, so that near things hide far ones */
+  function drawSpace(o, space, things, s, p, raw, scale, most) {
+    const state = q => {
+      const pen = !q.a.alpha && q.b.alpha && q.b.pen === s.line,
+        flash = s.flash?.has(q.b.id) ? 0.7 * Math.sin(raw * Math.PI * 2) ** 2 : 0;
+      return {
+        q,
+        part: pen ? p : 1,
+        al: pen ? 1 : lerp(q.a.alpha, q.b.alpha, p),
+        flash,
+        rgb: mix(q.a.color, q.b.color, p)
+          .match(/\d+/g)
+          .map(v => lerp(+v, 255, flash)),
+        moving:
+          q.a.src !== q.b.src ||
+          q.a.at !== q.b.at ||
+          String(q.a.xyz) !== String(q.b.xyz) ||
+          [q.a.vx, q.a.vy, q.a.vz].join() !== [q.b.vx, q.b.vy, q.b.vz].join(),
+      };
+    };
+    const own = state(o),
+      inside = things.filter(q => q.b.of && (q.a.alpha || q.b.alpha) && hostOf(s.b, q.b).id === space.id).map(state);
+    if (own.al <= 0) return;
+    /* paint can't be see-through here, so things fade into the background color */
+    const fade = al => rgb => rgb.map(v => lerp(14, v, al * own.al));
+    const key = [own, ...inside]
+      .map(e =>
+        [
+          e.q.b.id,
+          e.part,
+          e.al,
+          e.flash,
+          e.rgb,
+          e.q.b.src,
+          e.q.b.at,
+          e.q.b.xyz,
+          e.q.b.vx,
+          e.q.b.vy,
+          e.q.b.vz,
+          e.moving || inside.some(f => f.moving && f.q.b.id === e.q.b.of) ? p : '',
+        ].join(),
+      )
+      .join('|');
+    let kept = paintings.get(space.id);
+    if (!kept || kept.shape !== key || kept.film !== s.b) {
+      const build = builder();
+      axes(build, space, own.part, fade(1));
+      for (const { q, part, al, rgb } of inside) {
+        const { a, b } = q,
+          tint = fade(al)(rgb),
+          at = v => toUnit(space, v),
+          between = (A, B) => A.map((v, i) => lerp(v, B[i], p));
+        if (b.type === 'surface')
+          build.surface(space, a.fn === b.fn ? b.fn : (x, y) => lerp(a.fn(x, y), b.fn(x, y), p), tint, part);
+        else if (b.type === 'path') {
+          const line = Array.from({ length: 181 }, (_, i) => {
+            const t = lerp(b.from, lerp(b.from, b.till, part), i / 180);
+            return at(between(a.pos(t), b.pos(t)));
+          }).filter(v => v.every(Number.isFinite));
+          build.tube(line, 0.011, tint);
+        } else if (b.type === 'vector')
+          build.arrow(at([0, 0, 0]), at(between([a.vx, a.vy, a.vz], [b.vx, b.vy, b.vz]).map(v => v * part)), 0.013, tint);
+        else if (b.type === 'point') {
+          const t = lerp(a.at, b.at, p),
+            [A, B] = b.xyz ? [a.xyz, b.xyz] : [(s.a.get(b.of) ?? s.b.get(b.of)).pos(t), s.b.get(b.of).pos(t)],
+            v = at(between(A, B));
+          if (v.every(Number.isFinite)) build.ball(v, 0.036 * Math.min(1, part * 1.5), tint);
+        }
+      }
+      kept = { canvas: kept?.canvas, shape: key, film: s.b, mesh: build.finish() };
+      paintings.set(space.id, kept);
+    }
+    const yaw = space.yaw + CORNER.yaw,
+      side = Math.max(16, Math.min(most, Math.round((space.h * 1.1 * scale * 2) / 8) * 8)),
+      look = [side, yaw.toFixed(4), space.tilt.toFixed(4)].join();
+    if (kept.look !== look) {
+      if (kept.canvas?.width !== side) kept.canvas = makeCanvas(side, side);
+      const c = kept.canvas.getContext('2d'),
+        image = c.createImageData(side, side);
+      image.data.set(paintModel(kept.mesh, side, yaw, space.tilt, null));
+      c.putImageData(image, 0, 0);
+      kept.look = look;
+    }
+    const size = space.h * 1.1;
+    g.globalAlpha = 1;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(kept.canvas, space.x - size / 2, space.y - size / 2, size, size);
+    g.globalAlpha = own.al * Math.max(0, own.part * 2 - 1);
+    g.fillStyle = '#c4c4c4';
+    const floor = Math.max(space.z0, Math.min(space.z1, 0)),
+      r = space.x1 * 1.22;
+    for (const [name, v] of [
+      ['x', [r, 0, floor]],
+      ['y', [0, r, floor]],
+      ['z', [0, 0, space.z1 + (space.z1 - space.z0) * 0.12]],
+    ]) {
+      const [x, y] = onStage(space, v);
+      fitText(name, x, y, Math.max(26, space.h * 0.05), 80);
+    }
   }
   function drawPicture(q, w, h, al) {
     g.save();
@@ -368,11 +496,41 @@ export function createEngine(canvas, options = {}) {
     EDGE = () => (CAPS ? F.capFloor + 20 : H);
   const plots = plotter({ g, stroke, fitText, lerp, num });
   /* things that have no place of their own, because they belong to something else */
-  const isLine = o => ['radius', 'arrow', 'vector', ...ON_GRAPH].includes(o.type);
+  const isLine = o => ['radius', 'arrow', 'vector', 'path', 'surface', ...ON_GRAPH].includes(o.type);
   /* the circle, graph or plane that something belongs to, through a curve if it is on one */
   const hostOf = (st, o) => {
-    const host = st.get(o.of);
-    return host?.type === 'curve' ? st.get(host.of) : host;
+    let host = st.get(o.of);
+    while (host?.type === 'curve' || host?.type === 'path') host = st.get(host.of);
+    return host;
+  };
+  /* the numbers that say where a point, vector, path or surface is, in its own graph, plane or space */
+  const where = (o, owner) =>
+    o.type === 'vector'
+      ? [o.vx, o.vy, o.vz]
+      : o.type === 'path'
+        ? o.pos(o.till)
+        : o.type === 'surface'
+          ? [0, 0, o.fn(0, 0)]
+          : owner.type === 'path'
+            ? owner.pos(o.at)
+            : owner.type === 'space'
+              ? o.xyz
+              : [o.at, owner.fn(o.at)];
+  /* and the same place on the stage */
+  const onStage = (host, v) => {
+    if (host.type === 'space') {
+      const [x, y] = project(toUnit(host, v), (host.yaw || 0) + CORNER.yaw, host.tilt ?? CORNER.tilt, host.h);
+      return [host.x + x, host.y + y];
+    }
+    if (host.type === 'plane') {
+      const unit = host.w / (host.x1 - host.x0);
+      return [host.x + (host.m[0] * v[0] + host.m[1] * v[1]) * unit, host.y - (host.m[2] * v[0] + host.m[3] * v[1]) * unit];
+    }
+    const d = inner(host, host.numbers);
+    return [
+      d.x - d.w / 2 + ((v[0] - host.x0) / (host.x1 - host.x0)) * d.w,
+      d.y + d.h / 2 - ((v[1] - host.y0) / (host.y1 - host.y0)) * d.h,
+    ];
   };
   const box = o => [o.x - o.w / 2, o.y - o.h / 2, o.x + o.w / 2, o.y + o.h / 2];
   const inBox = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[2] <= b[2] + 1 && a[3] <= b[3] + 1;
@@ -387,7 +545,7 @@ export function createEngine(canvas, options = {}) {
     const radial = (t, s) =>
       t.type === 'text' &&
       t.rel?.on === s.id &&
-      (s.type === 'graph' || s.type === 'plane' || (s.type === 'circle' && inBox(box(t), box(s))));
+      (s.type === 'graph' || s.type === 'plane' || s.type === 'space' || (s.type === 'circle' && inBox(box(t), box(s))));
     return !(radial(a, b) || radial(b, a));
   }
   function layout(st) {
@@ -478,16 +636,16 @@ export function createEngine(canvas, options = {}) {
         Object.assign(o, { x: c.x + c.w / 4, y: c.y, w: c.w / 2, h: 8 });
         return;
       }
-      if (o.type === 'vector') {
-        const c = st.get(o.of),
-          unit = c.w / (c.x1 - c.x0);
+      if (
+        o.type === 'vector' ||
+        o.type === 'path' ||
+        o.type === 'surface' ||
+        (o.type === 'point' && ['path', 'space'].includes(st.get(o.of).type))
+      ) {
+        const c = hostOf(st, o);
         place(c);
-        Object.assign(o, {
-          x: c.x + (c.m[0] * o.vx + c.m[1] * o.vy) * unit,
-          y: c.y - (c.m[2] * o.vx + c.m[3] * o.vy) * unit,
-          w: 30,
-          h: 30,
-        });
+        const [x, y] = onStage(c, where(o, st.get(o.of)));
+        Object.assign(o, { x: Number.isFinite(x) ? x : c.x, y: Number.isFinite(y) ? y : c.y, w: 30, h: 30 });
         return;
       }
       if (ON_GRAPH.includes(o.type)) {
@@ -607,8 +765,8 @@ export function createEngine(canvas, options = {}) {
     all.forEach(place);
   }
   /* text goes in front, then points and vectors, then the rest; areas go behind their curve */
-  const depth = o => ({ area: 0, text: 4, point: 3, vector: 3, tangent: 2 })[o.type] ?? 1;
-  const is3D = o => SOLIDS.includes(o.type) || o.type === 'model';
+  const depth = o => ({ area: 0, text: 4, point: 3, vector: 3, tangent: 2, path: 2 })[o.type] ?? 1;
+  const is3D = o => SOLIDS.includes(o.type) || o.type === 'model' || o.type === 'space';
   /* where the camera is: the point in the middle of the picture, and how much larger things look */
   function view(st, cam) {
     const things = (cam?.ids ?? []).map(id => st.get(id)).filter(Boolean);
@@ -798,6 +956,7 @@ export function createEngine(canvas, options = {}) {
               o.to = known(word('a name')).id;
               if (isLine(st.get(o.from)) || isLine(st.get(o.to))) die('An arrow must join shapes, text or graphs.');
             }
+            if (v === 'space') Object.assign(o, { x0: -3, x1: 3, z0: null, z1: null });
             if (v === 'graph' || v === 'plane') {
               o.x0 = -5;
               o.x1 = 5;
@@ -815,6 +974,42 @@ export function createEngine(canvas, options = {}) {
               o.of = h.id;
               return h.type === 'curve' ? st.get(h.of) : h;
             };
+            /* a number that can be written like 2pi */
+            const amount = () => {
+              const w = word('a number');
+              try {
+                return formula(w, [])(0);
+              } catch {
+                return die(`Expected a number, not "${w}".`);
+              }
+            };
+            const three = what => {
+              const xyz = [T[i++], T[i++], T[i++]].map(w => (typeof w === 'string' ? +w.replace(/[()]/g, '') : NaN));
+              if (xyz.some(Number.isNaN)) die(`In a space, a ${v} needs three numbers, like: ${what}`);
+              return xyz;
+            };
+            if (v === 'surface') {
+              const w = T[i++];
+              if (!w?.q) die('A surface needs a formula in quotes, like: surface f "x^2 - y^2" on w');
+              host({ of: ['space'], like: 'surface f "x^2 - y^2" on w' }, 'on');
+              setSurface(o, w.q);
+              if (!T.includes('color')) o.color = 'blue';
+            }
+            if (v === 'path') {
+              const w = T[i++];
+              if (!w?.q) die('A path needs formulas in quotes, like: path h "2cos(t), 2sin(t)" on p');
+              const c = host({ of: ['space', 'plane', 'graph'], like: 'path h "2cos(t), 2sin(t)" on p' }, 'on');
+              setPath(o, w.q, c.type === 'space' ? 3 : 2);
+              Object.assign(o, { from: 0, till: Math.PI * 2 });
+              if (T[i] === 'from') {
+                i++;
+                o.from = amount();
+                if (word('"to"') !== 'to') die('Write it like: from 0 to 2pi');
+                o.till = amount();
+                if (!(o.till > o.from)) die('A path must go from a smaller to a larger number.');
+              }
+              if (!T.includes('color')) o.color = 'yellow';
+            }
             const spot = c => {
               const x = +word('a number');
               if (!(x >= c.x0 && x <= c.x1)) die(`Use a number from ${c.x0} to ${c.x1}, because that is what the graph shows.`);
@@ -832,10 +1027,20 @@ export function createEngine(canvas, options = {}) {
               }
             }
             if (v === 'point' || v === 'tangent') {
-              const c = host({ of: ['graph', 'curve'], like: `${v} p on g at 1` }, 'on', 'to', 'of');
+              const c = host(
+                { of: v === 'point' ? ['graph', 'curve', 'space', 'path'] : ['graph', 'curve'], like: `${v} p on g at 1` },
+                'on',
+                'to',
+                'of',
+              );
               if (word('"at"') !== 'at') die(`Write it like: ${v} p on g at 1`);
-              o.at = spot(c);
-              if (!T.includes('color')) o.color = 'yellow';
+              if (c.type === 'space') o.xyz = three('point p on w at 1 2 0');
+              else if (c.type === 'path') {
+                o.at = amount();
+                if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
+                  die(`Use a number from ${+c.from.toFixed(2)} to ${+c.till.toFixed(2)}, because that is where the path goes.`);
+              } else o.at = spot(c);
+              if (!T.includes('color')) o.color = c.type === 'path' ? 'red' : 'yellow';
             }
             if (v === 'area') {
               const c = host({ of: ['graph', 'curve'], like: 'area a under g from 0 to 2' }, 'under', 'of');
@@ -855,10 +1060,17 @@ export function createEngine(canvas, options = {}) {
               if (!T.includes('color')) o.color = 'green';
             }
             if (v === 'vector') {
-              const xy = [T[i++], T[i++]].map(w => (typeof w === 'string' ? +w.replace(/[()]/g, '') : NaN));
-              if (xy.some(Number.isNaN)) die('A vector needs two numbers, like: vector v 2 1 on p');
-              [o.vx, o.vy] = xy;
-              host({ of: ['plane'], like: 'vector v 2 1 on p' }, 'on');
+              const xy = [];
+              while (typeof T[i] === 'string' && T[i] !== 'on' && xy.length < 3) xy.push(+T[i++].replace(/[()]/g, ''));
+              if (xy.length < 2 || xy.some(Number.isNaN)) die('A vector needs its numbers first, like: vector v 2 1 on p');
+              [o.vx, o.vy, o.vz] = xy;
+              const c = host({ of: ['plane', 'space'], like: 'vector v 2 1 on p' }, 'on');
+              if (xy.length !== (c.type === 'space' ? 3 : 2))
+                die(
+                  c.type === 'space'
+                    ? 'In a space, a vector needs three numbers, like: vector v 1 2 2 on w'
+                    : 'On a plane, a vector needs two numbers, like: vector v 2 1 on p',
+                );
               if (!T.includes('color')) o.color = 'yellow';
             }
             if (v === 'numberline') {
@@ -887,6 +1099,13 @@ export function createEngine(canvas, options = {}) {
               if (w === 'numbers' && v === 'graph') {
                 i++;
                 o.numbers = true;
+              } else if (w === 'z' && v === 'space') {
+                i++;
+                if (T[i] === 'from') i++;
+                o.z0 = +word('a number');
+                if (word('"to"') !== 'to') die('Write it like: z -1 to 5');
+                o.z1 = +word('a number');
+                if (!(o.z1 > o.z0)) die('The z range must go from a smaller to a larger number.');
               } else if (w === 'y' && v === 'graph') {
                 i++;
                 if (T[i] === 'from') i++;
@@ -923,7 +1142,7 @@ export function createEngine(canvas, options = {}) {
                 const s = +word('a number');
                 if (!(s >= 0.3 && s <= 3)) die('Size must be from 0.3 to 3.');
                 o.size = s;
-              } else if (w === 'from' && (v === 'graph' || v === 'numberline' || v === 'plane')) {
+              } else if (w === 'from' && (v === 'graph' || v === 'numberline' || v === 'plane' || v === 'space')) {
                 i++;
                 const a = +word('a number');
                 if (word('"to"') !== 'to') die('Write it like: from -3 to 3');
@@ -949,6 +1168,11 @@ export function createEngine(canvas, options = {}) {
               } catch {
                 die(`Can't read the formula "${formulaText}".`);
               }
+            }
+            if (v === 'space') {
+              if (!(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 50))
+                die('A space goes the same way in both directions, like: from -3 to 3. Set the height with: z -1 to 5');
+              if (o.z0 === null) Object.assign(o, { z0: o.x0, z1: o.x1 });
             }
             if (v === 'plane' && !(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 20))
               die('A plane goes the same way in both directions, up to 20, like: from -4 to 4');
@@ -1014,16 +1238,25 @@ export function createEngine(canvas, options = {}) {
               if (w.q !== undefined) die('Use the name of the text, not its words.');
               if (v === 'fade') {
                 const o = known(w, b);
-                if (!o.alpha && !(o.of && a.get(o.id)?.alpha)) seenObj(w);
+                if (!o.alpha && !((o.of || o.type === 'text') && a.get(o.id)?.alpha)) seenObj(w);
                 o.alpha = 0;
                 /* what belongs to a graph or a plane leaves with it */
                 if (o.type !== 'circle')
-                  for (let k = 0; k < 2; k++)
-                    for (const q of b.values()) if (q.of && !b.get(q.of).alpha && q.type !== 'radius') q.alpha = 0;
+                  for (let k = 0; k < 3; k++)
+                    for (const q of b.values())
+                      if (
+                        (q.of && !b.get(q.of).alpha && q.type !== 'radius') ||
+                        (q.type === 'text' &&
+                          q.alpha &&
+                          b.get(q.rel?.ref)?.of &&
+                          !b.get(q.rel.ref).alpha &&
+                          b.get(q.rel.ref).type !== 'radius')
+                      )
+                        q.alpha = 0;
               } else {
                 const o = known(w, b);
                 if (o.alpha) add(L, `${say(o)} is already on screen.`);
-                for (const d of [o.of, o.from, o.to])
+                for (const d of o.type === 'arrow' ? [o.from, o.to] : [o.of])
                   if (d && !b.get(d).alpha && !ids.includes(d)) add(L, `${say(o)} needs ${say(b.get(d))} on screen first.`);
                 o.alpha = 1;
                 if (v === 'draw' && o.type !== 'text') o.pen = pen;
@@ -1060,6 +1293,20 @@ export function createEngine(canvas, options = {}) {
             if (o.num !== undefined) {
               setNumber(o, w);
               dur = 1.6;
+            } else if (o.type === 'point' && o.xyz) {
+              o.xyz = [w, T[i++], T[i++]].map(q => (typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN));
+              if (o.xyz.some(Number.isNaN)) die('Write it like: turn p into 1 2 0');
+              dur = 1.6;
+            } else if (o.type === 'point' && b.get(o.of).type === 'path') {
+              const c = b.get(o.of);
+              try {
+                o.at = formula(String(w), [])(0);
+              } catch {
+                die('Write it like: turn p into 3');
+              }
+              if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
+                die(`Use a number from ${+c.from.toFixed(2)} to ${+c.till.toFixed(2)}, because that is where the path goes.`);
+              dur = 2.4;
             } else if (o.type === 'point' || o.type === 'tangent') {
               o.at = range()(+w);
               dur = 2;
@@ -1071,9 +1318,11 @@ export function createEngine(canvas, options = {}) {
               if (!(till > from)) die('The area must go from a smaller to a larger number.');
               Object.assign(o, { from, till });
             } else if (o.type === 'vector') {
-              const xy = [w, T[i++]].map(q => (typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN));
-              if (xy.some(Number.isNaN)) die('Write it like: turn v into 3 1');
-              [o.vx, o.vy] = xy;
+              const xy = [w, T[i++], ...(o.vz === undefined ? [] : [T[i++]])].map(q =>
+                typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN,
+              );
+              if (xy.some(Number.isNaN)) die(`Write it like: turn v into ${o.vz === undefined ? '3 1' : '3 1 2'}`);
+              [o.vx, o.vy, o.vz] = xy;
             } else if (w?.q !== undefined) {
               if (o.type === 'text') {
                 if (!w.q.trim()) die('Put the new words in quotes.');
@@ -1090,7 +1339,9 @@ export function createEngine(canvas, options = {}) {
               else if (o.type === 'table') {
                 setTable(o, w.q);
                 setSize(o);
-              } else if (o.type === 'graph' || o.type === 'curve') {
+              } else if (o.type === 'surface') setSurface(o, w.q);
+              else if (o.type === 'path') setPath(o, w.q, hostOf(b, o).type === 'space' ? 3 : 2);
+              else if (o.type === 'graph' || o.type === 'curve') {
                 try {
                   sample(o, w.q);
                 } catch {
@@ -1227,7 +1478,7 @@ export function createEngine(canvas, options = {}) {
             dur = Math.max(1.5, 4 * n);
           } else if (v === 'spin') {
             const o = seenObj(word('a name'));
-            if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model'].includes(o.type))
+            if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model', 'space'].includes(o.type))
               die('Only shapes, icons, images and models can spin.');
             if (o.n) die('Spin the circle before cutting it.');
             const n = T[i] === undefined ? 1 : +T[i++];
@@ -1400,6 +1651,47 @@ export function createEngine(canvas, options = {}) {
       for (const k of ['x', 'y', 'w', 'h']) m[k] = lerp(A[k], B[k], p);
       now.set(id, { ...m, a, b, type: b.type, n: b.n });
     }
+    /* how a 3D thing is turned at this moment */
+    const poseOf = o => {
+      const from = o.a.yaw || 0,
+        to = o.b.yaw || 0;
+      return {
+        yaw: from + (to - from) * (Math.abs(to - from) > 7 ? lerp(raw, p, 0.4) : p),
+        tilt:
+          lerp(o.a.tilt ?? CORNER.tilt, o.b.tilt ?? CORNER.tilt, p) +
+          (s.orbit?.has(o.b.id) ? 0.45 * Math.sin(raw * Math.PI) ** 2 : 0),
+      };
+    };
+    /* a graph, plane or space part of the way through a change, and where something on it is right now */
+    const hostNow = o => {
+      const h = hostOf(s.b, o.b),
+        q = now.get(h.id),
+        half = { ...h, x: q.x, y: q.y, w: q.w, h: q.h, ...poseOf(q) };
+      if (h.m) half.m = q.a.m.map((v, i) => lerp(v, h.m[i], p));
+      if (h.y0 !== undefined) Object.assign(half, { y0: lerp(q.a.y0, h.y0, p), y1: lerp(q.a.y1, h.y1, p) });
+      return half;
+    };
+    const numbersNow = o => {
+      const A = s.a.get(o.b.of) ?? s.b.get(o.b.of),
+        B = s.b.get(o.b.of);
+      if (o.b.type === 'point' && !o.b.xyz) {
+        const t = lerp(o.a.at, o.b.at, p);
+        return where({ type: 'point', at: t }, A).map((v, i) => lerp(v, where({ type: 'point', at: t }, B)[i], p));
+      }
+      const to = where(o.b, B);
+      return where(o.a, A).map((v, i) => lerp(v, to[i], p));
+    };
+    /* things on a curve or in a turning space don't move in straight lines, so their places are worked out again */
+    if (s.v !== 'wait')
+      for (const o of now.values())
+        if (['point', 'vector', 'path', 'surface'].includes(o.type) && (o.a.alpha || o.b.alpha)) {
+          const [x, y] = onStage(hostNow(o), numbersNow(o));
+          if (!Number.isFinite(x + y)) continue;
+          const [dx, dy] = [x - o.x, y - o.y];
+          Object.assign(o, { x, y });
+          for (const q of now.values())
+            if (q.b.rel?.ref === o.b.id && q.a.rel?.ref === o.b.id) Object.assign(q, { x: q.x + dx, y: q.y + dy });
+        }
     const lens = between(s.camA, s.camB, p);
     g.save();
     g.translate(W / 2, MID());
@@ -1412,6 +1704,8 @@ export function createEngine(canvas, options = {}) {
     for (const o of order) {
       const { a, b } = o;
       if (!a.alpha && !b.alpha) continue;
+      /* a space draws everything that is in it */
+      if (b.of && hostOf(s.b, b).type === 'space') continue;
       const pen = !a.alpha && b.alpha && b.pen === s.line,
         part = pen ? p : 1,
         al = pen ? 1 : lerp(a.alpha, b.alpha, p),
@@ -1502,6 +1796,40 @@ export function createEngine(canvas, options = {}) {
         const old = a.alpha && b.alpha && a.rows !== b.rows;
         if (old && p < 0.5) plots.table({ ...o, b: a }, 1, al * (1 - p * 2), col, p);
         else plots.table(o, part, old ? al * (p * 2 - 1) : al, col, p);
+      } else if (b.type === 'space')
+        drawSpace(
+          o,
+          { ...hostNow({ b: { of: b.id } }), id: b.id },
+          [...now.values()],
+          s,
+          p,
+          raw,
+          (cv.width / W) * lens.z,
+          width ? 1800 : 900,
+        );
+      else if (b.type === 'path' || (b.type === 'point' && s.b.get(b.of).type === 'path')) {
+        const h = hostNow(o),
+          d = h.type === 'graph' ? inner(h, h.numbers) : h;
+        g.beginPath();
+        g.rect(d.x - d.w / 2 - 20, d.y - d.h / 2 - 20, d.w + 40, d.h + 40);
+        g.clip();
+        g.globalAlpha = al;
+        if (b.type === 'path') {
+          const till = lerp(b.from, b.till, part),
+            line = Array.from({ length: 241 }, (_, i) => {
+              const t = lerp(b.from, till, i / 240),
+                [A, B] = [a.pos(t), b.pos(t)];
+              return onStage(
+                h,
+                A.map((v, k) => lerp(v, B[k], p)),
+              );
+            }).filter(q => q.every(Number.isFinite));
+          if (line.length > 1) stroke(line, 1);
+        } else {
+          g.beginPath();
+          g.arc(o.x, o.y, 15 * Math.min(1, part * 2), 0, 7);
+          g.fill();
+        }
       } else if (b.type === 'vector') plots.vector(o, now.get(b.of), part, al, p);
       else if (ON_GRAPH.includes(b.type)) {
         const on = now.get(b.of),
@@ -1514,12 +1842,7 @@ export function createEngine(canvas, options = {}) {
       } else {
         g.translate(o.x, o.y);
         const flat = q => !is3D(q),
-          from = a.yaw || 0,
-          to = b.yaw || 0,
-          yaw = from + (to - from) * (Math.abs(to - from) > 7 ? lerp(raw, p, 0.4) : p),
-          tilt =
-            lerp(a.tilt ?? CORNER.tilt, b.tilt ?? CORNER.tilt, p) +
-            (s.orbit?.has(b.id) ? 0.45 * Math.sin(raw * Math.PI) ** 2 : 0);
+          { yaw, tilt } = poseOf(o);
         /* shapes that can't be blended point by point fade across instead */
         if (b.type === 'icon' || b.type === 'image' || !flat(a) || !flat(b)) {
           const one = (q, k) => {

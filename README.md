@@ -37,6 +37,7 @@ show e
 - **Equations** in LaTeX or a simpler way of writing. When one turns into another, the parts they share travel to their new places.
 - **Graphs** with numbered axes, several curves, moving points, tangents, and areas made of bars.
 - **Planes** that a matrix can stretch, turn and shear, with vectors that follow.
+- **3D graphs** with surfaces, springs and arrows. The camera can circle them, and near things hide far ones.
 - **Timing:** start a line with `with` to play it together with the one before, and end it with `for 3` to make it last 3 seconds.
 
 ## Move the camera
@@ -145,7 +146,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 ## Compared with Manim
 
-[Manim](https://www.manim.community) is older, larger and far more capable. Ersa is for explainers that a person or an AI can write in a minute, without placing anything by hand. If you need exact control, custom objects or real 3D scenes, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
+[Manim](https://www.manim.community) is older, larger and far more capable. Ersa is for explainers that a person or an AI can write in a minute, without placing anything by hand. If you need exact control, custom objects or detailed 3D scenes, use Manim. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
 ## How the code is arranged
 
@@ -159,6 +160,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 | `src/icons.js` | The built-in icons |
 | `src/equation.js` | Sets equations and moves their parts |
 | `src/plots.js` | Graphs, planes and what belongs to them |
+| `src/world.js` | The 3D space |
 | `src/guide.js` | The language on one page |
 | `src/player.js` | Plays a script on a canvas |
 | `src/check.js` | Checks a script without a canvas |

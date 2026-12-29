@@ -158,6 +158,30 @@ say "This one turns everything by a quarter turn."
 turn m into "\\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}"
 apply "0 -1; 1 0" to p
 wait 2`,
+  '3D graph': `# A saddle: up one way, down the other
+text q "What is a saddle point?" at top
+space w from -2 to 2, z -4 to 4
+surface f "x^2 - y^2" on w, color blue
+
+show q
+say "This surface goes up along one direction, and down along the other."
+draw w
+draw f
+orbit w
+path a "t, 0, t^2" on w from -2 to 2, color red
+path b "0, t, -t^2" on w from -2 to 2, color green
+say "Walk along the red line, and the middle is the lowest point."
+draw a
+say "Walk along the green line, and the same middle is the highest point."
+draw b
+point m on w at 0 0 0
+draw m
+turn q into "The middle is a saddle point"
+orbit w
+say "Change the formula, and the surface changes with it."
+fade a and b and m
+turn f into "3cos(x) * cos(y)" for 3
+wait 1`,
   '3D cube': `# Double the side of a cube, and it holds 8 times as much
 text q "Double the side of a cube" at top
 square s, color blue, size 0.4

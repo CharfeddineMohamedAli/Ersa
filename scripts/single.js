@@ -8,6 +8,7 @@ const order = [
   'icons',
   'plots',
   'space',
+  'world',
   'models',
   'solids',
   'words',

@@ -1,10 +1,10 @@
 /* ---- formula reader, no eval ---- */
-/** Turns text such as "x^2 - 1" into a function of x. Throws if it can't be read. */
-export function formula(s) {
-  const t =
+/** Turns text such as "x^2 - 1" into a function. Other letters can stand for the numbers it takes. Throws if it can't be read. */
+export function formula(s, letters = ['x']) {
+  const words =
     s
       .toLowerCase()
-      .replace(/^\s*y\s*=/, '')
+      .replace(/^\s*[yz]\s*=/, '')
       .match(/\d+\.?\d*|\.\d+|[a-z]+|\S/g) || [];
   let i = 0;
   const F = {
@@ -16,7 +16,20 @@ export function formula(s) {
     exp: Math.exp,
     ln: Math.log,
     log: Math.log10,
+    asin: Math.asin,
+    acos: Math.acos,
+    atan: Math.atan,
+    sinh: Math.sinh,
+    cosh: Math.cosh,
+    tanh: Math.tanh,
+    floor: Math.floor,
+    sign: Math.sign,
   };
+  /* "xy" means x times y, unless it is the name of something */
+  const single = [...letters, 'e'];
+  const t = words.flatMap(w =>
+    /^[a-z]{2,}$/.test(w) && !Object.hasOwn(F, w) && w !== 'pi' && [...w].every(c => single.includes(c)) ? [...w] : [w],
+  );
   const sum = () => {
     let a = mul();
     while (t[i] === '+' || t[i] === '-') {
@@ -62,10 +75,14 @@ export function formula(s) {
       if (t[i++] !== ')') throw 0;
       return a;
     }
-    if (k === 'x') return x => x;
+    /* every step gets all the numbers, and a letter picks its own */
+    if (letters.includes(k)) {
+      const n = letters.indexOf(k);
+      return x => x[n];
+    }
     if (k === 'pi' || k === 'π') return () => Math.PI;
     if (k === 'e') return () => Math.E;
-    if (F[k]) {
+    if (k !== undefined && Object.hasOwn(F, k)) {
       if (t[i] !== '(') throw 0;
       const a = atom();
       return x => F[k](a(x));
@@ -75,5 +92,5 @@ export function formula(s) {
   };
   const f = sum();
   if (i < t.length) throw 0;
-  return f;
+  return (...numbers) => f(numbers);
 }

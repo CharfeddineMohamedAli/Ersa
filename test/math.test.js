@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
 import { createEngine } from '../src/engine.js';
+import { formula } from '../src/formula.js';
+import { paintModel } from '../src/models.js';
+import { builder, toUnit } from '../src/world.js';
 import { typesetter } from '../src/equation.js';
 import { ticks, times } from '../src/plots.js';
 
@@ -113,4 +116,58 @@ test('explains mistakes in the new lines', () => {
   assert.match(messages('circle c\ndraw c\nwith circle d')[0], /goes before an action/);
   assert.match(messages('circle c\ndraw c\nflash c for 900')[0], /0\.1 to 60/);
   assert.deepEqual(messages('number n 0 "%"\nshow n\nturn n into 87.5 for 2'), []);
+});
+
+test('an area can start anywhere', () => {
+  assert.deepEqual(
+    messages('graph g "x^2" from 0 to 4\narea a under g from 1 to 3 in 4 bars\ndraw g\ndraw a\nturn a into 2 to 4'),
+    [],
+  );
+});
+
+test('reads formulas with more than one letter', () => {
+  assert.equal(formula('x^2 - y^2', ['x', 'y'])(3, 2), 5);
+  assert.equal(formula('2xy', ['x', 'y'])(3, 2), 12);
+  assert.equal(formula('t/2', ['t'])(4), 2);
+  assert.equal(formula('2pi', [])(0), 2 * Math.PI);
+  assert.throws(() => formula('y'));
+  assert.throws(() => formula('constructor(x)'));
+});
+
+test('builds a 3D world', () => {
+  const ok =
+    'space w from -2 to 2, z -1 to 4\nsurface f "x^2 + y^2" on w\npath h "cos(t), sin(t), t / 4" on w from 0 to 4pi\npoint p on h at 0\npoint q on w at 1 1 2\nvector v 1 2 2 on w\ntext l "here" above q\ndraw w\ndraw f and h\ndraw p and q and v\nshow l\n';
+  assert.deepEqual(
+    messages(
+      `${ok}orbit w\nturn p into 2pi\nturn q into 0 0 1\nturn v into 0 0 1\nturn f into "x*y"\nview w from top\nzoom in on q\nfade w\ncircle c\ndraw c`,
+    ),
+    [],
+  );
+  assert.match(messages(`${ok}turn p into 99`)[0], /from 0 to 12\.57/);
+  assert.match(messages('space w\ndraw w\nvector v 1 2 on w')[0], /three numbers/);
+  assert.match(messages('space w\ndraw w\npath h "cos(t), sin(t)" on w')[0], /3 formulas/);
+  assert.match(messages('space w from 0 to 3')[0], /both directions/);
+});
+
+test('near things hide far ones in a space', () => {
+  const space = { x1: 1, z0: -1, z1: 1 },
+    build = builder();
+  build.ball([0, 0, 0.3], 0.2, [255, 0, 0]);
+  build.ball([0, 0, -0.3], 0.3, [0, 0, 255]);
+  const from = yaw => paintModel(build.finish(), 64, yaw, 0, null).slice((32 * 64 + 32) * 4, (32 * 64 + 32) * 4 + 3);
+  assert.ok(from(0)[0] > 60 && from(0)[2] === 0);
+  assert.ok(from(Math.PI)[2] > 60 && from(Math.PI)[0] === 0);
+  assert.deepEqual(
+    toUnit(space, [0, 0, 0]).map(v => v + 0),
+    [0, 0, 0],
+  );
+});
+
+test('paths work on flat graphs and planes too', () => {
+  const { steps } = film(
+    'plane p from -4 to 4\npath h "2cos(t), 2sin(t)" on p\npoint d on h at 0\ndraw p and h and d\nturn d into 3.14159265',
+  );
+  const [a, b] = steps.map(s => s.b.get('d')),
+    p = steps[0].b.get('p');
+  assert.ok(Math.abs(a.x - p.x - p.w / 4) < 1e-3 && Math.abs(b.x - p.x + p.w / 4) < 1e-3);
 });

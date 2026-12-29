@@ -8,6 +8,8 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 - Graphs with numbered axes, extra curves, points, tangents, areas and bars
 - Matrices applied to a plane with vectors
 - Shapes, arrows, tables, counters, bar charts, number lines, dots, icons and images
+- A 3D space with surfaces, paths, points and arrows that hide each other correctly
+- Paths that points move along, on graphs, planes and in 3D
 - 3D shapes and model files, seen from any side
 - A camera that zooms, pans and orbits
 - Several animations at once, and set durations
@@ -15,8 +17,8 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 
 ## Next
 
-1. **One shared 3D world:** 3D axes, surfaces such as z = f(x, y), and things that pass behind each other
-2. **More kinds of curves:** parametric and polar curves, vector fields, and paths that things move along
+1. **Solids and models inside a 3D space,** see-through surfaces and numbers on 3D axes
+2. **Vector fields,** and any object moving along a path
 3. **Coloring and pointing at parts of an equation**
 4. **Groups** that move, fade and grow as one, and simple repetition
 5. **Code blocks** with highlighted lines

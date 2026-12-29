@@ -1,0 +1,173 @@
+/* The 3D space: axes, surfaces, paths, points and arrows that share one world.
+   They are built as one mesh and painted together, so what is in front hides what is behind. */
+import { DISTANCE, turner } from './space.js';
+
+const REACH = 0.68,
+  TALL = 0.8;
+
+/** Turns graph numbers (x, y and z, with z up) into the unit space that the painter uses. */
+export const toUnit = (space, [x, y, z]) => {
+  const half = (space.z1 - space.z0) / 2;
+  return [(x / space.x1) * REACH, ((z - space.z0 - half) / half) * REACH * TALL, (-y / space.x1) * REACH];
+};
+/** Where a point in unit space lands on the stage, from the middle of the space's box. */
+export function project(point, yaw, tilt, size) {
+  const [x, y, z] = turner(yaw, tilt)(point),
+    k = (DISTANCE / (DISTANCE - z)) * size * 0.47;
+  return [x * k, -y * k];
+}
+
+const minus = (a, b) => a.map((v, i) => v - b[i]);
+const plus = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = v => {
+  const l = Math.hypot(...v) || 1;
+  return v.map(q => q / l);
+};
+
+/** Collects triangles. finish() gives a model for paintModel. */
+export function builder() {
+  const points = [],
+    normals = [],
+    colors = [];
+  const triangle = (corners, facing, rgb) => {
+    /* the painter expects corners to go around the same way that the surface faces */
+    const [a, b, c] = corners,
+      out = cross(minus(b, a), minus(c, a));
+    if (out[0] * facing[0][0] + out[1] * facing[0][1] + out[2] * facing[0][2] < 0) {
+      corners = [a, c, b];
+      facing = [facing[0], facing[2], facing[1]];
+    }
+    points.push(...corners.flat());
+    normals.push(...facing.flat());
+    colors.push(...rgb);
+  };
+  const quad = ([a, b, c, d], [na, nb, nc, nd], rgb) => {
+    triangle([a, b, c], [na, nb, nc], rgb);
+    triangle([a, c, d], [na, nc, nd], rgb);
+  };
+  /* a round bar along a line of points, whose thickness can change on the way */
+  const tube = (line, radius, rgb, sides = 8) => {
+    if (line.length < 2) return;
+    const thick = typeof radius === 'function' ? radius : () => radius;
+    let side = null;
+    const rings = line.map((p, i) => {
+      const way = unit(minus(line[Math.min(line.length - 1, i + 1)], line[Math.max(0, i - 1)]));
+      /* carries the last direction along, so the bar never twists */
+      const start = side ?? (Math.abs(way[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+      const across = unit(cross(way, start));
+      const up = cross(across, way);
+      side = up;
+      return Array.from({ length: sides }, (_, k) => {
+        const t = (k / sides) * Math.PI * 2,
+          n = plus(
+            across.map(v => v * Math.cos(t)),
+            up,
+            Math.sin(t),
+          );
+        return [plus(p, n, thick(i)), n];
+      });
+    });
+    for (let i = 0; i + 1 < rings.length; i++)
+      for (let k = 0; k < sides; k++) {
+        const four = [rings[i][k], rings[i + 1][k], rings[i + 1][(k + 1) % sides], rings[i][(k + 1) % sides]];
+        quad(
+          four.map(q => q[0]),
+          four.map(q => q[1]),
+          rgb,
+        );
+      }
+  };
+  return {
+    tube,
+    arrow(from, to, radius, rgb) {
+      const way = minus(to, from),
+        length = Math.hypot(...way);
+      if (length < 1e-6) return;
+      const head = Math.min(length * 0.6, radius * 7),
+        neck = plus(from, unit(way), length - head);
+      tube([from, neck], radius, rgb, 10);
+      tube([plus(neck, unit(way), -radius * 0.2), neck, to], i => (i === 0 ? radius : i === 1 ? radius * 2.8 : 0), rgb, 14);
+    },
+    ball(middle, radius, rgb) {
+      const rows = 10,
+        columns = 16,
+        at = (i, j) => {
+          const a = (i / rows) * Math.PI,
+            b = (j / columns) * Math.PI * 2;
+          return [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
+        };
+      for (let i = 0; i < rows; i++)
+        for (let j = 0; j < columns; j++) {
+          const four = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)];
+          quad(
+            four.map(n => plus(middle, n, radius)),
+            four,
+            rgb,
+          );
+        }
+    },
+    /* f(x, y) over the floor of the space, colored by height, up to "part" of the way across */
+    surface(space, f, rgb, part) {
+      const n = 40,
+        r = space.x1,
+        values = [];
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) values.push(f((i / n) * 2 * r - r, (j / n) * 2 * r - r));
+      const value = (i, j) => values[Math.max(0, Math.min(n, i)) * (n + 1) + Math.max(0, Math.min(n, j))];
+      const place = (i, j) =>
+        toUnit(space, [(i / n) * 2 * r - r, (j / n) * 2 * r - r, Math.max(space.z0, Math.min(space.z1, value(i, j)))]);
+      const facing = (i, j) => {
+        const [a, b, c, d] = [
+          place(Math.max(0, i - 1), j),
+          place(Math.min(n, i + 1), j),
+          place(i, Math.max(0, j - 1)),
+          place(i, Math.min(n, j + 1)),
+        ];
+        const v = unit(cross(minus(b, a), minus(d, c)));
+        return v.every(Number.isFinite) ? v : [0, 1, 0];
+      };
+      const normal = Array.from({ length: (n + 1) ** 2 }, (_, k) => facing(Math.floor(k / (n + 1)), k % (n + 1)));
+      for (let i = 0; i < n * part; i++)
+        for (let j = 0; j < n; j++) {
+          const four = [
+              [i, j],
+              [i + 1, j],
+              [i + 1, j + 1],
+              [i, j + 1],
+            ],
+            zs = four.map(q => value(...q));
+          if (!zs.every(Number.isFinite) || zs.every(z => z > space.z1) || zs.every(z => z < space.z0)) continue;
+          const high = Math.max(0, Math.min(1, (zs.reduce((s, z) => s + z, 0) / 4 - space.z0) / (space.z1 - space.z0))),
+            check = (Math.floor(i / 4) + Math.floor(j / 4)) % 2 ? 1 : 0.86;
+          quad(
+            four.map(q => place(...q)),
+            four.map(([a, b]) => normal[a * (n + 1) + b]),
+            rgb.map((c, k) => Math.min(255, (c * (0.62 + high * 0.5) + [46, 34, 0][k] * high) * check)),
+          );
+        }
+    },
+    finish: () => ({
+      points: Float32Array.from(points),
+      normals: Float32Array.from(normals),
+      colors: Uint8ClampedArray.from(colors),
+    }),
+  };
+}
+
+/** The three axes and a faint floor, growing out from the middle. */
+export function axes(build, space, part, fade) {
+  const r = space.x1,
+    floor = Math.max(space.z0, Math.min(space.z1, 0)),
+    step = r > 6 ? Math.ceil(r / 5) : 1,
+    line = fade([196, 196, 196]),
+    faint = fade([58, 62, 74]),
+    at = (x, y, z) => toUnit(space, [x, y, z]);
+  for (let k = -Math.floor(r / step) * step; k <= r; k += step) {
+    build.tube([at(k, -r * part, floor), at(k, r * part, floor)], 0.0022, faint, 4);
+    build.tube([at(-r * part, k, floor), at(r * part, k, floor)], 0.0022, faint, 4);
+  }
+  build.arrow(at(-r * part, 0, floor), at(r * 1.12 * part, 0, floor), 0.0055, line);
+  build.arrow(at(0, -r * part, floor), at(0, r * 1.12 * part, floor), 0.0055, line);
+  const rise = (space.z1 - space.z0) * 0.06;
+  build.arrow(at(0, 0, floor + (space.z0 - floor) * part), at(0, 0, floor + (space.z1 + rise - floor) * part), 0.0055, line);
+}

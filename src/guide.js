@@ -19,6 +19,11 @@ point p on g at 1   tangent t on g at 1             (at an x value; g can also b
 area a under g from 0 to 2          area a under g from 0 to 2 in 8 bars
 plane p from -4 to 4                (a grid that matrices can change)
 vector v 2 1 on p
+path h "2cos(t), 2sin(t)" on p from 0 to 2pi        (a curve through x and y; works on a graph, a plane or a space)
+space w from -3 to 3                (a 3D graph; add z -1 to 5 to set the height)
+surface f "x^2 - y^2" on w          path h "cos(t), sin(t), t / 4" on w from 0 to 4pi
+point p on w at 1 2 0               vector v 1 2 2 on w              (three numbers in a space)
+point p on h at 0                   (a point on a path, at a value of t)
 bars b "Mon 3, Tue 5, Wed 8"        (2 to 8 bars, a name and a number each, % allowed)
 numberline n from 0 to 10 mark 3    (mark is optional)
 icon i "sun"        (one of: ${Object.keys(ICONS).join(', ')})
@@ -41,7 +46,8 @@ turn c into square  turn q into "New words"     turn g into "x^3"
 turn e into "x = 2"
 turn b into "Mon 6, Tue 2, Wed 9"   (same number of bars)
 turn n into 7       (moves the mark, or counts to 7)            turn d into 4 by 3
-turn p into 2       (slides a point or tangent along the curve)
+turn p into 2       (slides a point or tangent along its curve or path; in a space: turn p into 1 0 2)
+turn f into "sin(x) + cos(y)"        (changes a surface, a curve or a path)
 turn a into 0 to 3  (stretches an area)         cut a into 30 bars
 apply "0 -1; 1 0" to p              (moves the plane and its vectors by a matrix)
 turn v into 3 1     (moves a vector)
