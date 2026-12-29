@@ -24,7 +24,7 @@ print("graph g from d time height")
 print("draw g")
 ```
 
-You don't have to install anything else to look at the result. Paste the script into the [online editor](https://charfeddinemohamedali.github.io/Ersa/).
+You don't have to install anything else to look at the result. Paste the script into the [online editor](https://drosofray.github.io/Ersa/).
 
 ## With JavaScript
 

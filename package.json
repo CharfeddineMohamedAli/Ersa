@@ -50,10 +50,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/CharfeddineMohamedAli/Ersa.git"
+    "url": "git+https://github.com/drosofray/Ersa.git"
   },
-  "bugs": "https://github.com/CharfeddineMohamedAli/Ersa/issues",
-  "homepage": "https://github.com/CharfeddineMohamedAli/Ersa#readme",
+  "bugs": "https://github.com/drosofray/Ersa/issues",
+  "homepage": "https://github.com/drosofray/Ersa#readme",
   "publishConfig": {
     "access": "public"
   }

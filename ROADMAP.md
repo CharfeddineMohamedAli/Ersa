@@ -39,4 +39,4 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 ## Still to be proven
 
 - **That AI writes it well.** On the first try, a small model got [48 of 60 scripts](test/scripts/README.md) clean. Each round has made the language more forgiving. The next ones need new topics and more models.
-- **That people find it easy.** Nobody has tested that yet. If you try it, [tell us](https://github.com/CharfeddineMohamedAli/Ersa/issues) where you got stuck.
+- **That people find it easy.** Nobody has tested that yet. If you try it, [tell us](https://github.com/drosofray/Ersa/issues) where you got stuck.

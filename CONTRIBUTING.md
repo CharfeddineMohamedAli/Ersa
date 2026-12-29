@@ -8,7 +8,7 @@ Open an issue with the script, the format (wide, tall or square) and a screensho
 
 ## Change the code
 
-1. Get the code with `git clone https://github.com/CharfeddineMohamedAli/Ersa.git`, then run `npm start` in its folder and open the editor.
+1. Get the code with `git clone https://github.com/drosofray/Ersa.git`, then run `npm start` in its folder and open the editor.
 2. Make the change.
 3. Run `npm test`. The video tests are skipped unless you have run `npm install` and have FFmpeg.
 
