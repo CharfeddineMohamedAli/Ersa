@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Every Ersa command</title>
+    <meta
+      name="description"
+      content="Every command of the Ersa language, each with a short animation you can change on the page."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Every Ersa command, with an animation" />
+    <meta property="og:description" content="Look up a command, see what it does and change the example." />
+    <meta property="og:url" content="https://drosofray.github.io/Ersa/reference/" />
+    <meta property="og:image" content="https://drosofray.github.io/Ersa/docs/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Twelve colorful pendulums swinging in chaos, next to the words: Ersa. Plain words in, animated videos out"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;500;600;700&family=STIX+Two+Text:ital@0;1&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #0e0e0e);
+        --ink: light-dark(#000, #f4f4f4);
+        --mid: light-dark(#5c5c5c, #a8a8a8);
+        --soft: light-dark(#efefef, #202020);
+        --red: #e4002b;
+        --err: light-dark(#c40025, #ff6b82);
+        --side: max(16px, 4vw);
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      html {
+        scroll-behavior: smooth;
+        scroll-padding-top: 92px;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.55 Archivo,
+          Helvetica,
+          Arial,
+          sans-serif;
+        overflow-x: clip;
+      }
+      a {
+        color: inherit;
+        text-decoration-color: var(--red);
+        text-decoration-thickness: 2px;
+        text-underline-offset: 3px;
+      }
+      h1,
+      .part {
+        font-weight: 800;
+        font-stretch: 112%;
+        line-height: 1.05;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(40px, 8vw, 72px);
+      }
+      h2,
+      h3 {
+        font-size: 24px;
+        line-height: 1.2;
+        margin: 0 0 8px;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 62ch;
+      }
+      header {
+        border-top: 10px solid var(--ink);
+        padding: 24px var(--side) 28px;
+      }
+      header p {
+        margin: 16px 0 0;
+        font-size: 19px;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
+        margin-bottom: 40px;
+        font-weight: 600;
+      }
+      .top a {
+        padding: 10px 0;
+      }
+      .part {
+        font-weight: 800;
+        font-stretch: 112%;
+        line-height: 1.05;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h1 {
+        font-size: clamp(40px, 8vw, 72px);
+      }
+      h2,
+      h3 {
+        font-size: 24px;
+        line-height: 1.2;
+        margin: 0 0 8px;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 62ch;
+      }
+      header {
+        border-top: 10px solid var(--ink);
+        padding: 24px var(--side) 28px;
+      }
+      header p {
+        margin: 16px 0 0;
+        font-size: 19px;
+      }
+      .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
+        margin-bottom: 40px;
+        font-weight: 600;
+      }
+      .top a {
+        padding: 10px 0;
+      }
+      nav.list {
+        background: var(--soft);
+        padding: 28px var(--side);
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 20px 32px;
+      }
+      nav.list strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      nav.list a {
+        display: block;
+        padding: 8px 0;
+      }
+      .part {
+        font-size: clamp(28px, 5vw, 40px);
+        margin: 56px 0 24px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #0e0e0e;
+      }
+      textarea {
+        display: block;
+        width: 100%;
+        font:
+          16px/1.55 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        padding: 14px 16px;
+        border: 2px solid var(--ink);
+        border-radius: 0;
+        background: var(--bg);
+        color: var(--ink);
+        resize: vertical;
+        white-space: pre;
+        overflow-x: auto;
+      }
+      .next {
+        margin: 14px 0 0;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      button,
+      .button {
+        font:
+          600 16px/1.2 Archivo,
+          Helvetica,
+          sans-serif;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        background: var(--soft);
+        color: var(--ink);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+      }
+      .go {
+        background: var(--red);
+        color: #fff;
+        min-width: 92px;
+        justify-content: center;
+      }
+      .probs {
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+        color: var(--err);
+        font-size: 16px;
+      }
+      .last {
+        background: var(--soft);
+        padding: 48px var(--side) 56px;
+        margin-top: 48px;
+      }
+      .last .button,
+      .last button:not(.go) {
+        background: var(--bg);
+      }
+      .find {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: var(--bg);
+        padding: 12px var(--side);
+        border-bottom: 2px solid var(--ink);
+      }
+      .find input {
+        font:
+          17px/1.3 Archivo,
+          Helvetica,
+          Arial,
+          sans-serif;
+        width: 100%;
+        max-width: 640px;
+        min-height: 48px;
+        padding: 0 14px;
+        border: 2px solid var(--ink);
+        border-radius: 0;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .find input::placeholder {
+        color: var(--mid);
+        opacity: 1;
+      }
+      main {
+        padding: 0 var(--side);
+      }
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+        gap: 48px 32px;
+      }
+      .card h3 a {
+        text-decoration: none;
+      }
+      .card h3 a:hover {
+        text-decoration: underline;
+        text-decoration-color: var(--red);
+      }
+      canvas {
+        cursor: pointer;
+        margin: 4px 0 0;
+      }
+      .card textarea {
+        font-size: 16px;
+        border-top: 0;
+      }
+      .none {
+        padding: 40px 0;
+      }
+      :focus-visible {
+        outline: 3px solid var(--red);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav class="top" aria-label="Site">
+        <a href="../">Open the editor</a>
+        <a href="../learn/">Lessons</a>
+        <a href="https://github.com/drosofray/Ersa">GitHub</a>
+      </nav>
+      <h1>Every command</h1>
+      <p>
+        Press play to see what a command does, then change the example. New here? <a href="../learn/">Start with the lessons</a>.
+      </p>
+    </header>
+    <div class="find">
+      <input
+        id="find"
+        type="search"
+        placeholder="Search, like: slope, move, bar chart"
+        aria-label="Search the commands"
+        autocomplete="off"
+      />
+    </div>
+    <main id="commands">
+      <noscript><p class="none">This page needs JavaScript. The commands are also on GitHub, in docs/language.md.</p></noscript>
+      <p class="none" id="none" role="status" hidden></p>
+    </main>
+    <section class="last">
+      <h2>Something missing or unclear?</h2>
+      <p>
+        <a href="https://github.com/drosofray/Ersa/issues">Tell us on GitHub</a>. To use an AI, copy
+        <a href="https://github.com/drosofray/Ersa/blob/main/docs/language.md">the one-page guide</a> into any chat with your
+        topic.
+      </p>
+    </section>
+    <script type="module">
+      import { createPlayer } from '../src/index.js';
+      import { COMMANDS } from './commands.js';
+
+      const $ = id => document.getElementById(id);
+      const make = (tag, props = {}, ...children) => {
+        const element = Object.assign(document.createElement(tag), props);
+        element.append(...children);
+        return element;
+      };
+      const parts = [],
+        players = new Set();
+
+      const example = ({ script, word }) => {
+        const area = make('textarea', { value: script, rows: script.split('\n').length + 1, spellcheck: false });
+        for (const name of ['autocapitalize', 'autocomplete', 'autocorrect']) area.setAttribute(name, 'off');
+        area.setAttribute('aria-label', `Example for ${word}`);
+        const canvas = make('canvas');
+        canvas.setAttribute('role', 'img');
+        canvas.setAttribute('aria-label', `Animation for ${word}`);
+        const probs = make('ul', { className: 'probs' });
+        probs.setAttribute('aria-live', 'polite');
+        const play = make('button', { className: 'go', textContent: 'Play' });
+        play.setAttribute('aria-label', `Play ${word}`);
+        const reset = make('button', { textContent: 'Start over', hidden: true });
+        const open = make('a', { className: 'button', textContent: 'Open in the editor' });
+
+        let player, timer, changed;
+        const read = () => {
+          changed = false;
+          player.load(area.value);
+          player.seek(player.duration);
+          reset.hidden = area.value === script;
+          open.href = `../#script=${encodeURIComponent(area.value)}`;
+          probs.replaceChildren(...player.problems.map(p => make('li', { textContent: `Line ${p.line}: ${p.message}` })));
+        };
+        const start = () => {
+          if (player) return;
+          let mine;
+          mine = createPlayer(canvas, {
+            script: area.value,
+            onUpdate: ({ playing }) => {
+              if (player && player !== mine) return;
+              play.textContent = playing ? 'Pause' : 'Play';
+              play.setAttribute('aria-label', `${playing ? 'Pause' : 'Play'} ${word}`);
+            },
+          });
+          player = mine;
+          players.add(player);
+          mine.ready.then(() => player === mine && !player.playing && read());
+          document.fonts?.ready.then(() => player === mine && !player.playing && read());
+        };
+        /* phones run out of memory with sixty pictures at once, so the ones far away are let go */
+        const stop = () => {
+          if (!player) return;
+          clearTimeout(timer);
+          const old = player;
+          old.pause();
+          player = undefined;
+          players.delete(old);
+          canvas.width = canvas.height = 1;
+        };
+        open.href = `../#script=${encodeURIComponent(script)}`;
+        canvas.onclick = play.onclick = () => {
+          start();
+          clearTimeout(timer);
+          if (player.playing) return player.pause();
+          if (changed) read();
+          for (const other of players) if (other !== player) other.pause();
+          player.play();
+        };
+        reset.onclick = () => {
+          area.value = script;
+          start();
+          read();
+          area.focus();
+        };
+        area.oninput = () => {
+          start();
+          changed = true;
+          clearTimeout(timer);
+          timer = setTimeout(read, 350);
+        };
+        new IntersectionObserver(([entry]) => (entry.isIntersecting ? start() : stop()), { rootMargin: '400px' }).observe(canvas);
+        return [canvas, area, probs, make('div', { className: 'row' }, play, reset, open)];
+      };
+
+      for (const command of COMMANDS) {
+        if (command.part) {
+          const heading = make('h2', { className: 'part', textContent: command.part }),
+            cards = make('div', { className: 'cards' });
+          $('commands').append(heading, cards);
+          parts.push({ heading, cards, list: [] });
+        }
+        const { cards, list } = parts.at(-1);
+        const card = make(
+          'section',
+          { className: 'card', id: command.id },
+          make('h3', {}, make('a', { href: `#${command.id}`, textContent: command.word })),
+          make('p', { textContent: command.text }),
+          ...(command.script ? example(command) : []),
+        );
+        cards.append(card);
+        list.push({
+          card,
+          words: ` ${command.word} ${(command.for ?? []).join(' ')} ${command.also} ${command.text}`.toLowerCase(),
+        });
+      }
+
+      const search = () => {
+        const wanted = $('find')
+          .value.toLowerCase()
+          .split(/[^\p{L}\p{N}%^{}]+/u)
+          .filter(Boolean);
+        let found = 0;
+        for (const { heading, cards, list } of parts) {
+          let here = 0;
+          for (const { card, words } of list) {
+            card.hidden = !wanted.every(word => words.includes(` ${word}`));
+            here += !card.hidden;
+          }
+          heading.hidden = cards.hidden = !here;
+          found += here;
+        }
+        $('none').hidden = found > 0;
+        if (!found)
+          $('none').textContent = `Nothing for "${$('find').value.trim()}". Try another word, like color, graph or move.`;
+      };
+      $('find').oninput = () => {
+        search();
+        /* bring the first result into view when someone searches from further down */
+        if ($('commands').getBoundingClientRect().top < 0) $('commands').scrollIntoView({ behavior: 'instant' });
+      };
+      const go = () =>
+        document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });
+      addEventListener('hashchange', () => {
+        $('find').value = '';
+        search();
+        go();
+      });
+      search();
+      if (location.hash) go();
+    </script>
+  </body>
+</html>

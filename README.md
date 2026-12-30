@@ -2,7 +2,7 @@
 
 **Make an explainer video in your browser, in plain words. No Python, and nothing to install.**
 
-### [▶ Try it now](https://drosofray.github.io/Ersa/) · [Learn it step by step](https://drosofray.github.io/Ersa/learn/) · [Every command](docs/language.md)
+### [▶ Try it now](https://drosofray.github.io/Ersa/) · [Learn it step by step](https://drosofray.github.io/Ersa/learn/) · [Every command](https://drosofray.github.io/Ersa/reference/)
 
 ![A short animation: twelve pendulums that start together and end in chaos, a rocket flying over a 3D surface, an equation being solved, and three robots turning](docs/demo.gif)
 
@@ -232,32 +232,33 @@ How well does AI write it? On the first try, a small model that had only read th
 
 To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 
-| File | What it does |
-| --- | --- |
-| `src/words.js` | The vocabulary, colors and video formats |
-| `src/engine.js` | Reads the script, lays it out, checks it and draws it |
-| `src/solids.js` | The 3D shapes |
-| `src/models.js` | Reads and draws 3D model files |
-| `src/space.js` | The 3D view that shapes and models share |
-| `src/icons.js` | The built-in icons |
-| `src/equation.js` | Sets equations and moves their parts |
-| `src/plots.js` | Graphs, planes and what belongs to them |
-| `src/world.js` | The 3D space |
-| `learn/` | The lessons on the "Learn Ersa" page |
-| `src/extras.js` | Braces, fields, geometry, code and objects that a script defines |
-| `src/data.js` | Data files, and the questions in `if` |
-| `src/simulate.js` | Pendulums, springs, balls and planets |
-| `src/motion.js` | How movements feel, and repeated lines |
-| `src/guide.js` | The language on one page |
-| `src/storyboard.js` | A whole video as one picture |
-| `src/player.js` | Plays a script on a canvas |
-| `src/check.js` | Checks a script without a canvas |
-| `src/write.js` | Asks an AI for a script, checks it and has it fixed |
-| `node/ai.js` | Talks to Ollama and the AI services |
-| `node/server.js` | The editor's local server |
-| `node/render.js` | Makes videos and pictures without a browser |
-| `bin/ersa.js` | The command line |
-| `index.html` | The editor |
+| File                | What it does                                                     |
+| ------------------- | ---------------------------------------------------------------- |
+| `src/words.js`      | The vocabulary, colors and video formats                         |
+| `src/engine.js`     | Reads the script, lays it out, checks it and draws it            |
+| `src/solids.js`     | The 3D shapes                                                    |
+| `src/models.js`     | Reads and draws 3D model files                                   |
+| `src/space.js`      | The 3D view that shapes and models share                         |
+| `src/icons.js`      | The built-in icons                                               |
+| `src/equation.js`   | Sets equations and moves their parts                             |
+| `src/plots.js`      | Graphs, planes and what belongs to them                          |
+| `src/world.js`      | The 3D space                                                     |
+| `learn/`            | The lessons on the "Learn Ersa" page                             |
+| `reference/`        | The "Every command" page, with an example for each               |
+| `src/extras.js`     | Braces, fields, geometry, code and objects that a script defines |
+| `src/data.js`       | Data files, and the questions in `if`                            |
+| `src/simulate.js`   | Pendulums, springs, balls and planets                            |
+| `src/motion.js`     | How movements feel, and repeated lines                           |
+| `src/guide.js`      | The language on one page                                         |
+| `src/storyboard.js` | A whole video as one picture                                     |
+| `src/player.js`     | Plays a script on a canvas                                       |
+| `src/check.js`      | Checks a script without a canvas                                 |
+| `src/write.js`      | Asks an AI for a script, checks it and has it fixed              |
+| `node/ai.js`        | Talks to Ollama and the AI services                              |
+| `node/server.js`    | The editor's local server                                        |
+| `node/render.js`    | Makes videos and pictures without a browser                      |
+| `bin/ersa.js`       | The command line                                                 |
+| `index.html`        | The editor                                                       |
 
 The editor's AI box needs `ersa editor`, because the local server is what keeps keys private. On an ordinary website, or as a single file, the editor works without it and people copy the guide instead.
 
