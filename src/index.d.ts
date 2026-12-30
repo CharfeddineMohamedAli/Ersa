@@ -44,6 +44,8 @@ export function check(
 /** The text to give an AI so that it can write scripts. */
 export const GUIDE: string;
 export const EXAMPLES: Record<string, string>;
+/** What people can start from in the editor. A topic has its own script, or the name of an example. */
+export const TOPICS: { subject: string; topics: { title: string; script?: string; example?: string }[] }[];
 /** The built-in icons, by name. */
 export const ICONS: Record<string, { area: string[]; line: string[] }>;
 /** A 3D model that has been read, ready to draw. */

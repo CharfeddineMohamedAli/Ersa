@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { check, EXAMPLES, FORMATS, formula, GUIDE, ICONS } from '../src/index.js';
+import { check, EXAMPLES, FORMATS, formula, GUIDE, ICONS, TOPICS } from '../src/index.js';
 
 const messages = (script, options) => check(script, options).problems.map(p => `${p.line}: ${p.message}`);
 
@@ -86,3 +86,12 @@ test('forgives a color without the word "color", and coloring before showing', (
     [],
   );
 });
+
+for (const { title, script, example } of TOPICS.flatMap(q => q.topics))
+  test(`topic "${title}" is clean`, () => {
+    for (const format of Object.keys(FORMATS)) {
+      const { problems, duration } = check(script ?? EXAMPLES[example], { format });
+      assert.ok(duration > 0);
+      assert.deepEqual(problems, []);
+    }
+  });

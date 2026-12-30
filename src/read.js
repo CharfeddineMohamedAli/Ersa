@@ -38,6 +38,7 @@ export function readerOf(stage, tools) {
       if (!seen.has(key)) {
         seen.add(key);
         probs.push({ line, msg });
+        return key;
       }
     };
     const defs = new Map(),
@@ -79,6 +80,8 @@ export function readerOf(stage, tools) {
       if (!line || line[0] === '#') return;
       const row = readLine(film, { line, L, extra }),
         { T, die, word, known } = row;
+      /* the step that this line joins, until it has */
+      let joined = null;
       try {
         if ((line.match(/"/g) || []).length % 2) die('A quote mark is missing.');
         /* what people write in their own way becomes a line, or a few, in the words of the language */
@@ -213,7 +216,10 @@ export function readerOf(stage, tools) {
           together && !fresh && steps.length && steps.at(-1).v !== 'wait' && (cues.at(-1)?.t0 ?? 0) <= steps.at(-1).t0
             ? steps.pop()
             : null;
-        if (last) film.t = last.t0;
+        if (last) {
+          film.t = last.t0;
+          joined = last;
+        }
         const a = last ? last.a : film.st,
           b = clone(),
           pen = last ? last.line : L;
@@ -267,6 +273,16 @@ export function readerOf(stage, tools) {
         row.dur = Math.max(row.delay + row.dur, last?.dur ?? 0);
         if (last) row.hold = Math.max(row.hold, last.hold);
         layout(b);
+        /* things that change places overlap only until the second one moves too */
+        for (const { key, prob } of last?.notes ?? []) {
+          seen.delete(key);
+          probs.splice(probs.indexOf(prob), 1);
+        }
+        const notes = [],
+          note = (line, msg) => {
+            const key = add(line, msg);
+            if (key) notes.push({ key, prob: probs.at(-1) });
+          };
         const at = (film.t + row.dur).toFixed(1),
           V = [...b.values()].filter(o => o.alpha);
         for (const o of V) {
@@ -274,14 +290,14 @@ export function readerOf(stage, tools) {
           const q = box(o),
             s = q[0] < -1 ? 'left' : q[2] > stage.W + 1 ? 'right' : q[1] < -1 ? 'top' : q[3] > EDGE() + 1 ? 'bottom' : '';
           if (s)
-            add(
+            note(
               o.line,
               `${say(o)} ${s === 'bottom' && stage.caps ? 'runs into the captions' : `runs off the ${s} edge`} at ${at}s. Make it smaller or move it.`,
             );
         }
         V.forEach((p, j) =>
           V.slice(j + 1).forEach(q => {
-            if (clash(p, q)) add(q.line, `${say(q)} overlaps ${say(p)} at ${at}s. Move one, or fade the first.`);
+            if (clash(p, q)) note(q.line, `${say(q)} overlaps ${say(p)} at ${at}s. Move one, or fade the first.`);
           }),
         );
         const camB = view(b, film.cam),
@@ -304,7 +320,9 @@ export function readerOf(stage, tools) {
               (Math.abs(o.x - camB.x) * camB.z > stage.W / 2 || Math.abs(o.y - camB.y) * camB.z > stage.H / 2)
             )
               add(L, `${say(o)} is outside what the camera shows. Zoom out first.`);
+        joined = null;
         steps.push({
+          notes,
           t0: film.t,
           dur: row.dur,
           hold: row.hold,
@@ -321,6 +339,11 @@ export function readerOf(stage, tools) {
         film.t += row.dur + row.hold;
         film.st = b;
       } catch (e) {
+        /* a mistake after "with" must not take the line above with it */
+        if (joined) {
+          steps.push(joined);
+          film.t = joined.t0 + joined.dur + joined.hold;
+        }
         add(L, e.message);
       }
     };

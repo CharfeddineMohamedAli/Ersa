@@ -1,6 +1,6 @@
 # Ersa
 
-**Make an explainer video in your browser, in plain words. No Python, and nothing to install.**
+**A small language (a DSL) for animated explainers. Write a few readable lines in your browser, and they become a video.**
 
 ### [▶ Try it now](https://drosofray.github.io/Ersa/) · [Learn it step by step](https://drosofray.github.io/Ersa/learn/) · [Every command](https://drosofray.github.io/Ersa/reference/)
 
@@ -10,7 +10,7 @@ Every picture here was made with Ersa. The [scripts are short](docs/examples/vid
 
 **If you like it, a ⭐ helps other people find it.** If something doesn't work, [tell us](https://github.com/drosofray/Ersa/issues), because that helps even more.
 
-- **For teachers, students and creators.** Open the page, change an example and save a video. It works on a phone too.
+- **For teachers, students and creators.** Pick a topic, change a word, then save a video or share a link that anyone can open and change. It works on a phone too.
 - **You write what happens, not where things go.** Layout, spacing and timing are automatic.
 - **One script fits every screen:** wide, tall or square.
 - **Mistakes don't stop you.** A line it can't read is skipped, with a note that says how to fix it.
@@ -234,7 +234,7 @@ The checker finds script and layout mistakes. It can't tell whether an explanati
 
 ## What it is for
 
-Ersa is for explainers that a person or an AI can write in a minute, in a browser, without Python and without having to place anything by hand. It can't make a kind of animation that nobody has built into it yet. If your video needs its own calculations, a program can [write an Ersa script](docs/programs.md) for you. [ROADMAP.md](ROADMAP.md) lists what is still missing.
+Ersa is for explainers that a person or an AI can write in a minute, in a browser, with a small language made only for animations and without having to place anything by hand. It can't make a kind of animation that nobody has built into it yet. If your video needs its own calculations, a program can [write an Ersa script](docs/programs.md) for you. [ROADMAP.md](ROADMAP.md) lists what is still missing.
 
 How well does AI write it? On the first try, a small model that had only read the guide got [48 of 60 scripts](test/scripts/README.md) clean. The usual problem was a line that Ersa didn't understand, not the layout.
 
@@ -273,6 +273,7 @@ To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 | `src/data.js`       | Data files, and the questions in `if`                            |
 | `src/simulate.js`   | Pendulums, springs, balls and planets                            |
 | `src/motion.js`     | How movements feel, and repeated lines                           |
+| `src/topics.js`     | The topics people can start from in the editor                   |
 | `src/guide.js`      | The language on one page                                         |
 | `src/storyboard.js` | A whole video as one picture                                     |
 | `src/player.js`     | Plays a script on a canvas                                       |

@@ -9,7 +9,7 @@ const add = name => {
   for (const [, needs] of read(`src/${name}.js`).matchAll(/^import [^;]*from '\.\/(\w+)\.js';/gm)) add(needs);
   order.push(name);
 };
-for (const name of ['words', 'guide', 'examples', 'write', 'storyboard', 'models', 'engine']) add(name);
+for (const name of ['words', 'guide', 'examples', 'topics', 'write', 'storyboard', 'models', 'engine']) add(name);
 const library = order
   .map(name =>
     read(`src/${name}.js`)
@@ -23,6 +23,11 @@ const library = order
     return `/* src/${order[i]}.js */\nconst { ${all} } = (() => {\n${code}\nreturn { ${all} };\n})();\n`;
   })
   .join('\n');
+for (const [, name] of /import \{([^}]*)\} from '\.\/src\/index\.js';/
+  .exec(read('index.html'))[1]
+  .matchAll(/(\w+)(?: as \w+)?,/g))
+  if (!new RegExp(`const \\{[^}]*\\b${name}\\b[^}]*\\} = \\(\\(\\) =>`).test(library))
+    throw new Error(`The page needs ${name}, so add its file to the list in scripts/single.js.`);
 const page = read('index.html').replace(/import \{[^}]*\} from '\.\/src\/index\.js';/, () => `${library}\nconst EX = EXAMPLES;`);
 if (page.includes("from './src/")) throw new Error('The import in index.html has changed, so scripts/single.js needs an update.');
 if (/^\s*(export|import) /m.test(page.slice(page.indexOf('<script type="module">'))))

@@ -6,6 +6,7 @@ export { readTable } from './data.js';
 export { readModel } from './models.js';
 export { formula } from './formula.js';
 export { EXAMPLES } from './examples.js';
+export { TOPICS } from './topics.js';
 export { GUIDE } from './guide.js';
 export { ICONS } from './icons.js';
 export { FORMATS, LOOKS } from './words.js';

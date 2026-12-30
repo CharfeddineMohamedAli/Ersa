@@ -130,19 +130,62 @@
         margin: 0;
         flex: 1 1 300px;
       }
-      #ex {
+      #pick {
         flex: 1 0 100%;
+        display: grid;
+        gap: 10px;
       }
-      @media (max-width: 859px) {
-        #ex {
-          flex-wrap: nowrap;
-          overflow-x: auto;
-          margin: 0 -16px;
-          padding: 4px 16px;
-        }
-        #ex button {
-          flex: none;
-        }
+      #subjects,
+      #ex {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin: 0 calc(-1 * max(16px, 2.5vw));
+        padding: 4px max(16px, 2.5vw);
+      }
+      #subjects button {
+        flex: none;
+      }
+      #subjects button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      #ex {
+        display: flex;
+        gap: 12px;
+      }
+      #ex button {
+        flex: none;
+        width: 152px;
+        padding: 0 0 8px;
+        background: none;
+        text-align: left;
+        font-size: 15px;
+        display: grid;
+        align-content: start;
+        gap: 8px;
+      }
+      #ex.plain {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      #ex.plain button {
+        width: auto;
+        padding: 0 16px;
+        background: var(--soft);
+        font-size: 16px;
+        align-content: center;
+      }
+      #ex canvas {
+        width: 152px;
+        height: 86px;
+        outline: 1px solid var(--soft);
+      }
+      #ex button[aria-pressed='true'] canvas {
+        outline: 4px solid var(--red);
+      }
+      #ex.plain button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--bg);
       }
       summary {
         min-height: 44px;
@@ -195,12 +238,22 @@
       #out {
         margin-top: 12px;
       }
+      #sharing {
+        margin-top: 10px;
+      }
+      #shared input {
+        width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+      }
       #note,
+      #shared,
       #snote {
         margin: 8px 0 0;
         font-size: 15px;
       }
       #note:empty,
+      #shared:empty,
       #snote:empty {
         display: none;
       }
@@ -293,7 +346,11 @@
         <a href="https://drosofray.github.io/Ersa/learn/">Lessons</a> ·
         <a href="https://drosofray.github.io/Ersa/reference/">Every command</a>
       </p>
-      <div class="row" id="ex"></div>
+      <div id="pick">
+        <h2 id="pickh">What do you want to explain?</h2>
+        <div class="row" id="subjects" role="group" aria-labelledby="pickh"></div>
+        <div id="ex"></div>
+      </div>
     </header>
     <style>
       #ask {
@@ -449,6 +506,8 @@
           >
         </div>
         <p id="now"></p>
+        <div class="row" id="sharing"><button id="share">Share this animation</button></div>
+        <p id="shared" aria-live="polite"></p>
         <details id="more">
           <summary>Format, look, voice and files</summary>
           <div class="row" id="sound">
@@ -507,7 +566,7 @@
       </section>
       <section>
         <h2><label for="src">Script</label></h2>
-        <p id="linked" hidden>This script came from a link. <button id="mine">Go back to my script</button></p>
+        <p id="linked" hidden><span id="why"></span> <button id="mine">Go back to my script</button></p>
         <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
         <h2 id="ptitle" aria-live="polite">Checking</h2>
         <ul id="probs"></ul>
@@ -567,6 +626,7 @@
         EXAMPLES as EX,
         FORMATS,
         GUIDE,
+        TOPICS,
         readModel,
         readTable,
         writeScript,
@@ -1313,14 +1373,147 @@
           paint();
         } else play();
       };
-      $('ex').append(
-        ...Object.keys(EX).map(k => {
+      /* ---- something to start from ---- */
+      const scriptOf = t => t.script ?? EX[t.example],
+        used = new Set(TOPICS.flatMap(q => q.topics.map(t => t.example))),
+        subjects = [
+          ...TOPICS,
+          {
+            subject: 'More examples',
+            plain: true,
+            topics: Object.keys(EX)
+              .filter(k => !used.has(k))
+              .map(k => ({ title: k, example: k })),
+          },
+        ],
+        known = new Set([...Object.values(EX), ...TOPICS.flatMap(q => q.topics.map(scriptOf))]);
+      /* the script that was here goes nowhere: one tap brings it back */
+      const keep = (before, why) => {
+        $('why').textContent = why;
+        $('linked').hidden = false;
+        $('mine').onclick = () => {
+          $('linked').hidden = true;
+          load(before);
+          mark();
+        };
+        try {
+          localStorage.setItem('scene-script-before', before);
+        } catch {}
+      };
+      const mark = () => {
+        for (const b of $('ex').children) b.setAttribute('aria-pressed', b.script === $('src').value);
+      };
+      const open = subject => {
+        for (const b of $('subjects').children) b.setAttribute('aria-pressed', b.textContent === subject.subject);
+        $('ex').className = subject.plain ? 'plain' : '';
+        const later = [];
+        $('ex').replaceChildren(
+          ...subject.topics.map(t => {
+            const b = document.createElement('button'),
+              script = scriptOf(t);
+            b.script = script;
+            if (!subject.plain) {
+              const c = document.createElement('canvas');
+              c.setAttribute('aria-hidden', 'true');
+              later.push(() => {
+                const small = createEngine(c),
+                  film = small.compile(script);
+                small.render(film, film.total * 0.6, { width: 304 });
+              });
+              b.append(c);
+            }
+            b.append(t.title);
+            b.onclick = () => {
+              const before = $('src').value;
+              load(script);
+              $('linked').hidden = true;
+              if (before.trim() && !known.has(before)) keep(before, 'Your own script is safe.');
+              mark();
+            };
+            return b;
+          }),
+        );
+        $('ex').scrollLeft = 0;
+        mark();
+        /* one picture at a time, so that the page never waits for them */
+        const next = () => {
+          later.shift()?.();
+          if (later.length && $('subjects').querySelector('[aria-pressed="true"]')?.textContent === subject.subject)
+            setTimeout(next, 20);
+        };
+        setTimeout(next, 60);
+      };
+      $('subjects').append(
+        ...subjects.map(q => {
           const b = document.createElement('button');
-          b.textContent = k;
-          b.onclick = () => load(EX[k]);
+          b.textContent = q.subject;
+          b.onclick = () => open(q);
           return b;
         }),
       );
+
+      /* ---- a link that carries the script ---- */
+      const drain = async (stream, most) => {
+        const reader = stream.getReader(),
+          parts = [];
+        for (let size = 0; size < most;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          size += value.length;
+          parts.push(value);
+        }
+        return new Uint8Array(await new Blob(parts).arrayBuffer());
+      };
+      const pack = async text => {
+        const bytes = await drain(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw')), 1e6);
+        return btoa(String.fromCharCode(...bytes))
+          .replace(/\+/g, '-')
+          .replace(/\//g, '_')
+          .replace(/=+$/, '');
+      };
+      const unpack = async code => {
+        const bytes = Uint8Array.from(atob(code.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)),
+          text = await drain(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')), 60000);
+        return new TextDecoder().decode(text);
+      };
+      $('share').onclick = async () => {
+        const script = $('src').value,
+          format = $('fmt').value;
+        if (!film.steps.length) return void ($('shared').textContent = 'Write a script first.');
+        /* a copy on someone's own computer, or inside another page, has no address that others can open */
+        const here = /^https:$/.test(location.protocol) && window.top === window.self,
+          page = here ? location.origin + location.pathname : 'https://drosofray.github.io/Ersa/';
+        let code;
+        try {
+          code = `s=${await pack(script)}`;
+        } catch {
+          code = `script=${encodeURIComponent(script)}`;
+        }
+        const link = `${page}#${format === 'wide' ? '' : `f=${format}&`}${code}`;
+        const more =
+          (/^\s*(image\s|data\s+\w+\s+"|model\s[^\n]*\.(glb|stl|obj))/im.test(script)
+            ? ' Your own pictures and files are not in the link.'
+            : '') + (link.length > 6000 ? ' It is a long link, so some chats may cut it off.' : '');
+        if (navigator.share && matchMedia('(pointer: coarse)').matches)
+          try {
+            await navigator.share({ title: 'My animation', url: link });
+            return void ($('shared').textContent = `Whoever opens it can play your animation and change it.${more}`);
+          } catch (e) {
+            if (e?.name === 'AbortError') return;
+          }
+        try {
+          await navigator.clipboard.writeText(link);
+          $('shared').textContent = `Link copied. Whoever opens it can play your animation and change it.${more}`;
+        } catch {
+          const box = Object.assign(document.createElement('input'), {
+            value: link,
+            readOnly: true,
+            onfocus: () => box.select(),
+          });
+          box.setAttribute('aria-label', 'Link to your animation');
+          $('shared').replaceChildren(`Copy this link. Whoever opens it can play your animation and change it.${more}`, box);
+        }
+      };
       $('play').onclick = () => {
         if (rec) stopRec('Video cancelled.');
         if (playing) {
@@ -1368,28 +1561,30 @@
       try {
         saved = localStorage.getItem('scene-script');
       } catch {}
-      /* a link can carry a script: #script=... The script that was here before is kept */
+      /* a link can carry a script, packed as #s=... or plain as #script=... The script that was here before is kept */
       let linked = '';
       try {
-        linked = decodeURIComponent(/^#script=(.+)/s.exec(location.hash)?.[1] ?? '').slice(0, 20000);
-      } catch {}
+        const packed = /[#&]s=([\w-]+)/.exec(location.hash)?.[1];
+        linked = (
+          packed ? await unpack(packed) : decodeURIComponent(/^#(?:f=\w+&)?script=(.+)/s.exec(location.hash)?.[1] ?? '')
+        ).slice(0, 20000);
+        const shape = /^#f=(\w+)&/.exec(location.hash)?.[1];
+        if (linked && Object.hasOwn(FORMATS, shape ?? '')) $('fmt').value = shape;
+      } catch {
+        $('shared').textContent = "This link is broken, so its script can't be opened. Ask for it again.";
+      }
       /* and a short link can name an example: #example=chaos */
       const wanted = /^#example=([\w-]+)/.exec(location.hash)?.[1].toLowerCase(),
         example = wanted && Object.keys(EX).find(k => k.toLowerCase().replace(/\W+/g, '-') === wanted);
       if (example) linked = EX[example];
-      if (linked && saved && saved !== linked) {
-        const before = saved;
-        $('linked').hidden = false;
-        $('mine').onclick = () => {
-          $('linked').hidden = true;
-          load(before);
-        };
-        try {
-          localStorage.setItem('scene-script-before', before);
-        } catch {}
-      }
+      if (linked && saved && saved !== linked && !known.has(saved)) keep(saved, 'This script came from a link.');
+      addEventListener('hashchange', () => {
+        if (/^#(f|s|script|example)=/.test(location.hash)) location.reload();
+      });
+      shape();
       if (linked) history.replaceState(null, '', location.pathname + location.search);
-      load(linked || saved || EX['Gravity']);
+      load(linked || saved || scriptOf(TOPICS[0].topics[0]));
+      open(subjects.find(q => q.topics.some(t => scriptOf(t) === $('src').value)) ?? subjects[0]);
       Promise.all(['600 64px Archivo', '84px "STIX Two Text"', 'italic 84px "STIX Two Text"'].map(f => document.fonts.load(f)))
         .then(() => {
           if (!rec) build();
@@ -1397,6 +1592,7 @@
         .catch(() => {});
       window.studio = {
         EX,
+        TOPICS,
         compile,
         seek: x => {
           playing = false;

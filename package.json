@@ -1,7 +1,7 @@
 {
   "name": "ersa-motion",
   "version": "0.12.0",
-  "description": "Make explainer videos in your browser, in plain words. No Python, and nothing to install.",
+  "description": "A small language (DSL) for animated explainers. Write a few readable lines, and they become a video.",
   "license": "MIT",
   "type": "module",
   "exports": {

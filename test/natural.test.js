@@ -137,3 +137,20 @@ test('a plane or a space takes any range, and more names of colors work', () => 
   assert.deepEqual(film('plane p from -1 to 5\ndraw p'), film('plane p from -5 to 5\ndraw p'));
   assert.deepEqual(film('circle c teal\ndraw c'), film('circle c cyan\ndraw c'));
 });
+
+test('two things can change places', () => {
+  const swap =
+    'circle a at 30% 50%, size 0.5\ncircle b at 70% 50%, size 0.5\ntext s "1" at left\ntext t "2" at right\nfade s and t\n';
+  assert.deepEqual(
+    check('text s "1" at left\ntext t "2" at right\nshow s and t\nmove s to right\nwith move t to left').problems,
+    [],
+  );
+  assert.match(check('text s "1" at left\ntext t "2" at right\nshow s and t\nmove s to right').problems[0].message, /overlaps/);
+  assert.deepEqual(check(swap).problems, []);
+});
+
+test('a mistake after "with" leaves the line above alone', () => {
+  const { problems, duration } = check('circle c\ndraw c\nwith move zebra to left');
+  assert.equal(problems.length, 1);
+  assert.ok(duration > 1);
+});
