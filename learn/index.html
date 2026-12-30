@@ -25,219 +25,34 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;500;600;700&family=STIX+Two+Text:ital@0;1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;500;600;700&family=STIX+Two+Text:ital@0;1&family=Unbounded:wght@500;600&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap"
     />
-    <style>
-      :root {
-        color-scheme: light dark;
-        --bg: light-dark(#fff, #0e0e0e);
-        --ink: light-dark(#000, #f4f4f4);
-        --mid: light-dark(#5c5c5c, #a8a8a8);
-        --soft: light-dark(#efefef, #202020);
-        --red: #e4002b;
-        --err: light-dark(#c40025, #ff6b82);
-        --side: max(16px, 4vw);
-      }
-      * {
-        box-sizing: border-box;
-        min-width: 0;
-      }
-      [hidden] {
-        display: none !important;
-      }
-      html {
-        scroll-behavior: smooth;
-        scroll-padding-top: 16px;
-      }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--ink);
-        font:
-          17px/1.55 Archivo,
-          Helvetica,
-          Arial,
-          sans-serif;
-        overflow-x: clip;
-      }
-      a {
-        color: inherit;
-        text-decoration-color: var(--red);
-        text-decoration-thickness: 2px;
-        text-underline-offset: 3px;
-      }
-      h1,
-      .part {
-        font-weight: 800;
-        font-stretch: 112%;
-        line-height: 1.05;
-        margin: 0;
-        text-wrap: balance;
-      }
-      h1 {
-        font-size: clamp(40px, 8vw, 72px);
-      }
-      h2,
-      h3 {
-        font-size: 24px;
-        line-height: 1.2;
-        margin: 0 0 8px;
-        text-wrap: balance;
-      }
-      p {
-        margin: 0 0 12px;
-        max-width: 62ch;
-      }
-      header {
-        border-top: 10px solid var(--ink);
-        padding: 24px var(--side) 40px;
-      }
-      header p {
-        margin: 16px 0 0;
-        font-size: 19px;
-      }
-      .top {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 24px;
-        margin-bottom: 40px;
-        font-weight: 600;
-      }
-      .top a {
-        padding: 10px 0;
-      }
-      nav.list {
-        background: var(--soft);
-        padding: 28px var(--side);
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-        gap: 20px 32px;
-      }
-      nav.list strong {
-        display: block;
-        margin-bottom: 4px;
-      }
-      nav.list a {
-        display: block;
-        padding: 8px 0;
-      }
-      .part {
-        font-size: clamp(28px, 5vw, 40px);
-        padding: 64px var(--side) 0;
-      }
-      .lesson {
-        padding: 36px var(--side);
-        display: grid;
-        gap: 20px 40px;
-      }
-      @media (min-width: 900px) {
-        .lesson {
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-          align-items: start;
-        }
-      }
-      canvas {
-        display: block;
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        background: #0e0e0e;
-      }
-      textarea {
-        display: block;
-        width: 100%;
-        font:
-          16px/1.55 ui-monospace,
-          Menlo,
-          Consolas,
-          monospace;
-        padding: 14px 16px;
-        border: 2px solid var(--ink);
-        border-radius: 0;
-        background: var(--bg);
-        color: var(--ink);
-        resize: vertical;
-        white-space: pre;
-        overflow-x: auto;
-      }
-      .next {
-        margin: 14px 0 0;
-      }
-      .row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 12px;
-      }
-      button,
-      .button {
-        font:
-          600 16px/1.2 Archivo,
-          Helvetica,
-          sans-serif;
-        min-height: 44px;
-        padding: 0 16px;
-        border: 0;
-        background: var(--soft);
-        color: var(--ink);
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        text-decoration: none;
-      }
-      .go {
-        background: var(--red);
-        color: #fff;
-        min-width: 92px;
-        justify-content: center;
-      }
-      .probs {
-        margin: 12px 0 0;
-        padding: 0;
-        list-style: none;
-        color: var(--err);
-        font-size: 16px;
-      }
-      .last {
-        background: var(--soft);
-        padding: 48px var(--side) 56px;
-        margin-top: 48px;
-      }
-      .last .button,
-      .last button:not(.go) {
-        background: var(--bg);
-      }
-      :focus-visible {
-        outline: 3px solid var(--red);
-        outline-offset: 2px;
-      }
-      @media (prefers-reduced-motion: reduce) {
-        html {
-          scroll-behavior: auto;
-        }
-      }
-    </style>
+    <link rel="stylesheet" href="../theme.css" />
+    <link rel="stylesheet" href="../pages/style.css" />
   </head>
   <body>
-    <header>
-      <nav class="top" aria-label="Site">
-        <a href="../">Open the editor</a>
-        <a href="../reference/">Every command</a>
-        <a href="https://github.com/drosofray/Ersa">GitHub</a>
+    <header class="top">
+      <a class="brand" href="../">Ersa</a>
+      <nav aria-label="Pages">
+        <a href="../">Editor</a>
+        <a href="../reference/">Commands</a>
       </nav>
+    </header>
+    <div class="hero">
       <h1>Learn Ersa</h1>
       <p>
         You write what should happen, and it becomes an animation. Press play, then change the words and see what they do. You
         can't break anything.
       </p>
-    </header>
-    <nav class="list" id="list" aria-label="Lessons"></nav>
+    </div>
+    <nav class="contents" id="list" aria-label="Lessons"></nav>
     <main id="lessons">
-      <noscript><p class="part">These lessons need JavaScript.</p></noscript>
+      <noscript><p class="none">These lessons need JavaScript.</p></noscript>
     </main>
     <section class="last">
       <h2>Make your own</h2>
       <p>
-        Start from an example in the editor, or let an AI write the first version: copy the guide, paste it into any AI chat with
+        Start from a topic in the editor, or let an AI write the first version: copy the guide, paste it into any AI chat with
         your topic, and paste the answer into the editor. Check the facts before you share the video.
       </p>
       <div class="row">
@@ -246,108 +61,39 @@
       </div>
     </section>
     <script type="module">
-      import { createPlayer, GUIDE } from '../src/index.js';
+      import { GUIDE } from '../src/index.js';
+      import { example, make } from '../pages/example.js';
       import { LESSONS } from './lessons.js';
 
-      const make = (tag, props = {}, ...children) => {
-        const element = Object.assign(document.createElement(tag), props);
-        element.append(...children);
-        return element;
-      };
-      const players = new Set();
+      const $ = id => document.getElementById(id);
       let group;
-
       LESSONS.forEach((lesson, i) => {
         if (lesson.part) {
-          document.getElementById('lessons').append(make('h2', { className: 'part', textContent: lesson.part }));
+          $('lessons').append(make('h2', { className: 'part', textContent: lesson.part }));
           group = make('div', {}, make('strong', { textContent: lesson.part }));
-          document.getElementById('list').append(group);
+          $('list').append(group);
         }
-        const title = `${i + 1}. ${lesson.title}`;
+        const title = `${i + 1}. ${lesson.title}`,
+          { canvas, script, problems, buttons } = example(lesson.script, lesson.title);
         group.append(make('a', { href: `#${lesson.id}`, textContent: title }));
-
-        const area = make('textarea', { value: lesson.script, rows: lesson.script.split('\n').length + 1, spellcheck: false });
-        for (const name of ['autocapitalize', 'autocomplete', 'autocorrect']) area.setAttribute(name, 'off');
-        area.setAttribute('aria-label', `Script for ${lesson.title}`);
-        const canvas = make('canvas');
-        canvas.setAttribute('role', 'img');
-        canvas.setAttribute('aria-label', `Animation for ${lesson.title}`);
-        const probs = make('ul', { className: 'probs' });
-        probs.setAttribute('aria-live', 'polite');
-        const play = make('button', { className: 'go', textContent: 'Play' });
-        const reset = make('button', { textContent: 'Start over', hidden: true });
-        const open = make('a', { className: 'button', textContent: 'Open in the editor' });
-        const section = make(
-          'section',
-          { className: 'lesson', id: lesson.id },
+        $('lessons').append(
           make(
-            'div',
-            {},
-            make('h3', { textContent: title }),
-            ...lesson.text.map(textContent => make('p', { textContent })),
-            area,
-            probs,
-            make('p', { className: 'next' }, make('strong', { textContent: 'Try it: ' }), lesson.next),
+            'section',
+            { className: 'lesson', id: lesson.id },
+            make(
+              'div',
+              {},
+              make('h3', { textContent: title }),
+              ...lesson.text.map(textContent => make('p', { className: 'text', textContent })),
+              make('p', { className: 'next' }, make('strong', { textContent: 'Try it: ' }), lesson.next),
+            ),
+            make('div', {}, canvas, script, problems, buttons),
           ),
-          make('div', {}, canvas, make('div', { className: 'row' }, play, reset, open)),
         );
-        document.getElementById('lessons').append(section);
-
-        /* a lesson starts working when it comes near the screen, so the page stays light */
-        let player, timer;
-        const link = () => (open.href = `../#script=${encodeURIComponent(area.value)}`);
-        const read = () => {
-          player.load(area.value);
-          player.seek(player.duration);
-          reset.hidden = area.value === lesson.script;
-          link();
-          probs.replaceChildren(...player.problems.map(p => make('li', { textContent: `Line ${p.line}: ${p.message}` })));
-        };
-        const start = () => {
-          if (player) return;
-          player = createPlayer(canvas, {
-            script: area.value,
-            onUpdate: ({ playing }) => (play.textContent = playing ? 'Pause' : 'Play'),
-          });
-          players.add(player);
-          player.ready.then(read);
-          document.fonts?.ready.then(() => player.playing || read());
-        };
-        link();
-        play.onclick = () => {
-          start();
-          clearTimeout(timer);
-          if (player.playing) return player.pause();
-          if (area.dataset.changed) read();
-          delete area.dataset.changed;
-          for (const other of players) if (other !== player) other.pause();
-          player.play();
-        };
-        reset.onclick = () => {
-          area.value = lesson.script;
-          read();
-          area.focus();
-        };
-        area.oninput = () => {
-          start();
-          area.dataset.changed = 'yes';
-          clearTimeout(timer);
-          timer = setTimeout(() => {
-            delete area.dataset.changed;
-            read();
-          }, 350);
-        };
-        new IntersectionObserver(
-          ([entry]) => {
-            if (entry.isIntersecting) start();
-            else if (player?.playing) player.pause();
-          },
-          { rootMargin: '300px' },
-        ).observe(section);
       });
-      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      if (location.hash) $(location.hash.slice(1))?.scrollIntoView();
 
-      document.getElementById('guide').onclick = async ({ currentTarget: button }) => {
+      $('guide').onclick = async ({ currentTarget: button }) => {
         try {
           await navigator.clipboard.writeText(GUIDE);
           button.textContent = 'Copied';

@@ -267,6 +267,7 @@ To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 | `src/equation.js`   | Sets equations and moves their parts                             |
 | `src/plots.js`      | Graphs, planes and what belongs to them                          |
 | `src/world.js`      | The 3D space                                                     |
+| `pages/`            | What the lessons and the commands page share                     |
 | `learn/`            | The lessons on the "Learn Ersa" page                             |
 | `reference/`        | The "Every command" page, with an example for each               |
 | `src/extras.js`     | Braces, fields, geometry, code and objects that a script defines |
