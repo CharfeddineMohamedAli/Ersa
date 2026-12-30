@@ -23,15 +23,18 @@ const library = order
     return `/* src/${order[i]}.js */\nconst { ${all} } = (() => {\n${code}\nreturn { ${all} };\n})();\n`;
   })
   .join('\n');
-for (const [, name] of /import \{([^}]*)\} from '\.\/src\/index\.js';/
-  .exec(read('index.html'))[1]
-  .matchAll(/(\w+)(?: as \w+)?,/g))
+const code = read('editor/editor.js'),
+  imported = /import \{([^}]*)\} from '\.\.\/src\/index\.js';/;
+for (const [, name] of imported.exec(code)[1].matchAll(/(\w+)(?: as \w+)?,/g))
   if (!new RegExp(`const \\{[^}]*\\b${name}\\b[^}]*\\} = \\(\\(\\) =>`).test(library))
     throw new Error(`The page needs ${name}, so add its file to the list in scripts/single.js.`);
-const page = read('index.html').replace(/import \{[^}]*\} from '\.\/src\/index\.js';/, () => `${library}\nconst EX = EXAMPLES;`);
-if (page.includes("from './src/")) throw new Error('The import in index.html has changed, so scripts/single.js needs an update.');
-if (/^\s*(export|import) /m.test(page.slice(page.indexOf('<script type="module">'))))
-  throw new Error('An import or export was left in the page.');
+const script = code.replace(imported, () => `${library}\nconst EX = EXAMPLES;`);
+if (/^\s*(export|import) /m.test(script)) throw new Error('An import or export was left in the page.');
+/* styles and code go inside the page */
+const page = read('index.html')
+  .replace(/<link rel="stylesheet" href="([\w/]+\.css)" \/>/g, (_, path) => `<style>\n${read(path)}</style>`)
+  .replace('<script type="module" src="editor/editor.js"></script>', () => `<script type="module">\n${script}</script>`);
+if (/(?:src|href)="editor\//.test(page)) throw new Error('index.html has changed, so scripts/single.js needs an update.');
 mkdirSync(new URL('../dist/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../dist/editor.html', import.meta.url), page);
 console.log('Saved dist/editor.html');

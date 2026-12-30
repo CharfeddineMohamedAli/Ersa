@@ -283,7 +283,8 @@ To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 | `node/server.js`    | The editor's local server                                        |
 | `node/render.js`    | Makes videos and pictures without a browser                      |
 | `bin/ersa.js`       | The command line                                                 |
-| `index.html`        | The editor                                                       |
+| `index.html`        | The editor's page                                                |
+| `editor/`           | Its styles and code                                              |
 
 The editor's AI box needs `ersa editor`, because the local server is what keeps keys private. On an ordinary website, or as a single file, the editor works without it and people copy the guide instead.
 

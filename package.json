@@ -24,6 +24,7 @@
     "bin",
     "docs/language.md",
     "index.html",
+    "editor",
     "scripts/serve.js",
     ".env.example"
   ],
