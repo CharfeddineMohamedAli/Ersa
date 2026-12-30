@@ -17,8 +17,9 @@ Open an issue with the script, the format (wide, tall or square) and a screensho
 The language stays small on purpose, because every word is one more thing an AI can get wrong. Before adding one, check that the existing words can't already do the job. Then:
 
 1. Add the word to `src/words.js`.
-2. Read it, and draw it, in `src/engine.js`. Give mistakes a clear message that says how to fix them.
-3. Describe it in `src/guide.js`, then run `npm run docs`.
+2. A new thing is made in `src/make.js` and drawn in `src/render.js`. A new action goes in `src/act.js`. Give mistakes a clear message that says how to fix them.
+3. Describe it in `src/guide.js`, then run `npm run docs`. Add it to `reference/commands.js` too, or a test will remind you.
+   If people have other words for it, add them to `src/natural.js`.
 4. Add an example or a test. Examples are tested in all three formats.
 
 Scripts must never need exact places. They are there for people who want them. If something lands in the wrong place, fix the layout.

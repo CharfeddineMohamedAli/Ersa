@@ -2,31 +2,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const order = [
-  'equation',
-  'formula',
-  'icons',
-  'plots',
-  'space',
-  'world',
-  'solids',
-  'models',
-  'simulate',
-  'words',
-  'data',
-  'motion',
-  'natural',
-  'guide',
-  'examples',
-  'write',
-  'extras',
-  'storyboard',
-  'engine',
-];
-for (const name of order)
-  for (const [, needs] of read(`src/${name}.js`).matchAll(/^import [^;]*from '\.\/(\w+)\.js';/gm))
-    if (!order.slice(0, order.indexOf(name)).includes(needs))
-      throw new Error(`src/${name}.js needs src/${needs}.js, so put "${needs}" before it in scripts/single.js.`);
+/* every file after the ones it needs, starting from what the editor uses */
+const order = [];
+const add = name => {
+  if (order.includes(name)) return;
+  for (const [, needs] of read(`src/${name}.js`).matchAll(/^import [^;]*from '\.\/(\w+)\.js';/gm)) add(needs);
+  order.push(name);
+};
+for (const name of ['words', 'guide', 'examples', 'write', 'storyboard', 'models', 'engine']) add(name);
 const library = order
   .map(name =>
     read(`src/${name}.js`)

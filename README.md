@@ -245,7 +245,20 @@ To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 | File                | What it does                                                     |
 | ------------------- | ---------------------------------------------------------------- |
 | `src/words.js`      | The vocabulary, colors and video formats                         |
-| `src/engine.js`     | Reads the script, lays it out, checks it and draws it            |
+| `src/engine.js`     | Puts the parts below together                                    |
+| `src/read.js`       | Reads a script and builds the film, step by step                 |
+| `src/line.js`       | Reads one line: names, places, sizes                             |
+| `src/make.js`       | Makes things, such as `circle c`                                 |
+| `src/act.js`        | Does the actions, such as `move` and `turn`                      |
+| `src/layout.js`     | Decides where everything goes, and finds overlaps                |
+| `src/moment.js`     | Works out where everything is at one moment                      |
+| `src/render.js`     | Draws that moment                                                |
+| `src/stage.js`      | The size, colors and pen that the parts share                    |
+| `src/contents.js`   | What a graph, table or chart holds                               |
+| `src/shapes.js`     | Flat shapes, icons and pictures                                  |
+| `src/charts.js`     | Bars, number lines and dots                                      |
+| `src/scene3d.js`    | Models, and the 3D space with what is in it                      |
+| `src/tools.js`      | Small helpers                                                    |
 | `src/natural.js`    | Turns everyday wording into the words of the language            |
 | `src/solids.js`     | The 3D shapes                                                    |
 | `src/models.js`     | Reads and draws 3D model files                                   |
