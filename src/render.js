@@ -88,7 +88,7 @@ export function rendererOf(
         !['text', 'space', 'plane', 'field', 'flow', 'code', 'table', 'image', 'model', 'molecule'].includes(b.type)
       ) {
         /* shadows are measured in real pixels, so they have to grow with the picture */
-        g.shadowColor = col;
+        g.shadowColor = stage.fadeGlow && al < 1 ? col.replace(')', `, ${al})`) : col;
         g.shadowBlur = (26 * cv.width) / stage.W;
       }
       if (o.pulse !== null) {

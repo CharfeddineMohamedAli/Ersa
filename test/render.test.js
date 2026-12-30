@@ -27,6 +27,18 @@ test('draws a frame in every format', { skip }, async () => {
   }
 });
 
+test('dims the glow together with the thing', { skip }, async () => {
+  const pixels = async script => {
+    const picture = await canvas.loadImage(await renderFrame({ script: `look night\n${script}` })),
+      g = canvas.createCanvas(1280, 720).getContext('2d');
+    g.drawImage(picture, 0, 0, 1280, 720);
+    return g.getImageData(0, 0, 1280, 720).data;
+  };
+  const empty = await pixels('circle c red\nshow c\nfade c\nwait 1'),
+    dim = await pixels('circle c red\nshow c\ndim c to 1%\nwait 1');
+  assert.ok(dim.every((v, i) => Math.abs(v - empty[i]) < 12));
+});
+
 test('uses images in the folder and refuses the ones outside it', { skip }, async () => {
   const picture = canvas.createCanvas(40, 20).toBuffer('image/png');
   writeFileSync(join(folder, 'in.png'), picture);

@@ -30,6 +30,8 @@ export function stageOf(canvas, options) {
         globalThis.document
           ? Object.assign(document.createElement('canvas'), { width: w, height: h })
           : new OffscreenCanvas(w, h)),
+    /* the canvas for videos draws a glow in full, even when the thing itself is see-through */
+    fadeGlow: !!options.createCanvas,
     Path: options.Path2D ?? globalThis.Path2D,
   };
   const setFormat = name => {
