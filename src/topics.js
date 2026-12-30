@@ -121,7 +121,7 @@ turn g into "cos(x)"`,
         title: 'Square of a + b + c',
         script: `# A square with sides a + b + c, cut into nine pieces
 title "What is (a + b + c)^2 ?"
-plane p from -4 to 4, gray, size 0.98 at 50% 45%
+plane p from -4 to 4, gray, size 0.95 at 50% 44%
 
 polygon aa "-3 3, 0 3, 0 0, -3 0" on p, blue
 polygon bb "0 0, 2 0, 2 -2, 0 -2" on p, green
@@ -145,13 +145,13 @@ equation tcb "bc" inside cb, size 0.55
 equation tbc "bc" inside bc, size 0.55
 
 # the sides
-equation xa "a" above aa, size 0.8
-equation xb "b" above ba, size 0.8
-equation xc "c" above ca, size 0.8
-equation ya "a" left of aa, size 0.8
-equation yb "b" left of ab, size 0.8
-equation yc "c" left of ac, size 0.8
-equation f "a^2+b^2+c^2" at 50% 73%, size 0.8
+equation xa "a" above aa, size 0.6
+equation xb "b" above ba, size 0.6
+equation xc "c" above ca, size 0.6
+equation ya "a" left of aa, size 0.6
+equation yb "b" left of ab, size 0.6
+equation yc "c" left of ac, size 0.6
+equation f "a^2+b^2+c^2" at 50% 72%, size 0.8
 
 show the title
 show p for 0.1
