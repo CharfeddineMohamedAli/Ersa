@@ -2,6 +2,7 @@
    It turns such a line into the words of the language. A line that is already written that way stays as it is. */
 import { ICONS } from './icons.js';
 import { EASES } from './motion.js';
+import { isFormula, MOLECULE_NAMES, MOLECULES } from './molecules.js';
 import { SOLIDS } from './solids.js';
 import { COL, LOOKS, SHAPES, TYPES, VERBS } from './words.js';
 
@@ -19,7 +20,9 @@ const ACTIONS = {
     flash: 'pulse emphasize emphasise',
     say: 'narrate caption narration',
     run: 'start swing',
-    connect: 'join link',
+    connect: 'link',
+    split: 'separate disassemble break',
+    join: 'assemble reassemble combine rebuild',
     make: '',
     count: '',
     clear: '',
@@ -95,6 +98,16 @@ const isWord = w => typeof w === 'string';
 const isNumber = w => isWord(w) && /^-?(\d+\.?\d*|\.\d+)$/.test(w);
 const typeOf = o => (o.math ? 'equation' : o.num !== undefined ? 'number' : o.plain ? 'line' : o.kind || o.type);
 
+/* "a water molecule" and "a molecule of H2O" are: molecule "water" */
+const FORMULAS = [...MOLECULE_NAMES, ...MOLECULES].sort((a, b) => b.length - a.length).join('|'),
+  BEFORE = new RegExp(`\\b(${FORMULAS})\\s+molecule\\b`, 'gi'),
+  OF = new RegExp(`\\bmolecule\\s+(?:of\\s+)(${FORMULAS})\\b`, 'gi'),
+  chemical = line =>
+    line
+      .split(/("[^"]*")/)
+      .map((part, k) => (k % 2 ? part : part.replace(OF, 'molecule "$1"').replace(BEFORE, 'molecule "$1"')))
+      .join('');
+
 /** "draw p, then run p for 6" is two lines. Words in quotes are left alone. */
 export const inTurn = line =>
   line
@@ -112,7 +125,7 @@ export function natural(line, { names, taken, made, it }) {
   const plain = line.replace(/^(?:\d+[.)]|[-*•])\s+(?=[a-z])/i, '');
   if (/^(\/\/|--)/.test(plain)) return [];
   const split = s => [...s.matchAll(/"([^"]*)"|[^\s,"]+/g)].map(m => (m[1] !== undefined ? { q: m[1] } : m[0].toLowerCase()));
-  let T = split(plain);
+  let T = split(chemical(plain));
   const before = JSON.stringify(split(line)),
     out = t => t.map(w => (isWord(w) ? w : `"${w.q}"`)).join(' '),
     has = w => isWord(w) && taken(w),
@@ -210,6 +223,23 @@ export function natural(line, { names, taken, made, it }) {
   };
   T = places(T);
 
+  /* "take w apart", "put w back together" and "split w into atoms" */
+  if (['take', 'pull', 'break'].includes(T[0]) && T.includes('apart')) T[0] = 'split';
+  else if (['put', 'bring'].includes(T[0]) && T.includes('together')) T[0] = 'join';
+  if (T[0] === 'split' || ACTION[T[0]] === 'split') {
+    /* a circle is cut */
+    if (T.some((w, k) => k > 1 && isNumber(w))) T[0] = 'cut';
+    else T = T.filter((w, k) => !k || !['apart', 'into', 'its', 'atoms', 'up'].includes(w) || has(w));
+  } else if (T[0] === 'join' || ACTION[T[0]] === 'join')
+    T = T.filter((w, k) => !k || !['together', 'back', 'again', 'its', 'atoms', 'up'].includes(w) || has(w));
+  /* "the water molecule" is the one that was made with that name */
+  if (!TYPES.includes(T[0]) && !['draw', 'show', 'make', 'create', 'add'].includes(T[0]))
+    for (let k = 1; k < T.length - 1; k++)
+      if (T[k] === 'molecule' && !isWord(T[k + 1])) {
+        const same = objects.filter(o => o.type === 'molecule' && isFormula(T[k + 1].q, o.formula));
+        T.splice(k, 2, same.length === 1 ? same[0].id : 'molecule');
+      }
+
   /* the thing that words such as "circle", "red circle", "title" or "it" stand for */
   const which = (word, list) => {
     const colors = new Set(list.map(o => o.color));
@@ -304,6 +334,14 @@ export function natural(line, { names, taken, made, it }) {
       while (taken(name)) name = `${base}${n++}`;
     }
     let more = [...lead, ...rest];
+    /* molecule w H2O, without quotes */
+    if (kind.type === 'molecule' && more.every(isWord)) {
+      const nearby = nameless ? more : [name, ...more];
+      if (!nameless && isFormula(name)) {
+        more.unshift({ q: name });
+        name = taken('molecule') ? 'molecule2' : 'molecule';
+      } else if (isFormula(nearby[nameless ? 0 : 1])) more = [{ q: more[0] }, ...more.slice(1)];
+    }
     if (kind.type === 'graph' || kind.type === 'curve') {
       if (more[0] === 'of' && !has(more[1])) more.shift();
       /* a formula without quotes */
@@ -390,6 +428,7 @@ export function natural(line, { names, taken, made, it }) {
     const ids = onScreen();
     return finish([ids.length ? ['fade', ...ids, ...tail] : ['fade', ...tail]]);
   }
+  if (v === 'join' && T.length > 2 && !T.slice(1).some(w => names.get(w)?.type === 'molecule')) v = T[0] = 'connect';
   if (v === 'connect') {
     resolve(1);
     const ids = T.slice(1).filter(w => !['and', 'to', 'with'].includes(w));
@@ -423,7 +462,7 @@ export function natural(line, { names, taken, made, it }) {
     }
     /* "draw a red circle at left" makes it first. "draw the circle" is about one that is there */
     const known = !fresh && meant(1);
-    if (!known && v !== 'fade' && kindAt(1) && !has(T[1]) && !T.some((w, k) => k > 1 && w === 'and')) {
+    if (!known && v !== 'fade' && kindAt(1) && (fresh || !has(T[1])) && !T.some((w, k) => k > 1 && w === 'and')) {
       const m = making(T.slice(1));
       if (m) {
         const place = [...m.words];
@@ -553,6 +592,7 @@ export function natural(line, { names, taken, made, it }) {
       return close(T);
     }
     if (v === 'turn') {
+      if (type === 'molecule' && rest.length > 1 && rest.slice(1).every(isWord)) rest = [rest[0], { q: rest.slice(1).join(' ') }];
       if (rest[0] === 'from' && rest.includes('to') && type !== 'area') rest.splice(0, rest.indexOf('to'));
       if (rest[0] === 'to') rest[0] = 'into';
       if (rest[0] === 'back' && ['to', 'into'].includes(rest[1])) rest.splice(0, 2, 'into');

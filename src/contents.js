@@ -5,6 +5,7 @@ import { through } from './data.js';
 import { BUILT_IN_MODELS } from './models.js';
 import { ICONS } from './icons.js';
 import { codeSize } from './extras.js';
+import { mixture, sizeOf } from './molecules.js';
 
 export function sample(o, s) {
   const f = formula(s),
@@ -150,6 +151,7 @@ export const base = o =>
     numberline: [960, 170],
     rectangle: [576, 360],
     dots: [o.cols * 64, o.rows * 64],
+    molecule: o.mix && sizeOf(o.mix),
   })[o.type] ||
   o.sim?.size || [360, 360];
 
@@ -176,16 +178,22 @@ export function contentsOf(stage) {
     o.name = name;
     o.model = ready ? key : stage.models?.get(key);
   }
+  /* the atoms spread out over a wide picture, or over a tall one */
+  const setMolecule = (o, text) => {
+    o.mix = mixture(text, stage.W / (stage.F.floor - stage.F.top));
+    o.formula = o.mix.formula;
+    o.apart = false;
+  };
   function setSize(o) {
     if (o.spot) return;
     const [w, h] = base(o),
       z = Math.min(
         o.size * stage.K,
         (stage.W - 100) / w,
-        o.type === 'code' || o.sim ? (stage.F.floor - stage.F.top - 40) / h : Infinity,
+        o.type === 'code' || o.type === 'molecule' || o.sim ? (stage.F.floor - stage.F.top - 40) / h : Infinity,
       );
     o.w = w * z;
     o.h = h * z;
   }
-  return { setPicture, setModel, setSize };
+  return { setPicture, setModel, setMolecule, setSize };
 }

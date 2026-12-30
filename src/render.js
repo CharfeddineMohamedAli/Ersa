@@ -24,6 +24,7 @@ export function rendererOf(
     drawNumbers,
     drawDots,
     drawIcon,
+    drawMolecule,
     drawPicture,
     drawModel,
     slices,
@@ -82,7 +83,10 @@ export function rendererOf(
       g.fillStyle = col;
       g.lineWidth = 7;
       g.save();
-      if (stage.skin.glow && !['text', 'space', 'plane', 'field', 'flow', 'code', 'table', 'image', 'model'].includes(b.type)) {
+      if (
+        stage.skin.glow &&
+        !['text', 'space', 'plane', 'field', 'flow', 'code', 'table', 'image', 'model', 'molecule'].includes(b.type)
+      ) {
         /* shadows are measured in real pixels, so they have to grow with the picture */
         g.shadowColor = col;
         g.shadowBlur = (26 * cv.width) / stage.W;
@@ -177,6 +181,9 @@ export function rendererOf(
       } else if (b.sim) {
         g.translate(o.x, o.y);
         drawWorld(o, lerp(a.clock, b.clock, p), part, al, col);
+      } else if (b.type === 'molecule') {
+        g.translate(o.x, o.y);
+        drawMolecule(o, a.alpha ? a : b, b, p, part, al, b.painted ? col : null);
       } else if (b.type === 'code') {
         g.translate(o.x, o.y);
         more.code(o, part, al, p);

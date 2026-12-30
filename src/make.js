@@ -15,7 +15,7 @@ import { assembled } from './models.js';
 const COLORED = [...SHAPES, ...SOLIDS, 'icon', 'graph', 'bars', 'dots', 'curve', 'table', 'custom', ...WORLDS],
   PALETTE = ['blue', 'orange', 'green', 'pink', 'yellow', 'purple', 'red'];
 
-export function makerOf(stage, { setModel, setPicture, equation, setSize }) {
+export function makerOf(stage, { setModel, setMolecule, setPicture, equation, setSize }) {
   return function make(film, row) {
     const { st, groups, defs, say } = film;
     const { word, counts, v, extra, eq, die, L, known, built, T, checkPart, isData, useData, spotIn, position, line, checkSize } =
@@ -277,6 +277,11 @@ export function makerOf(stage, { setModel, setPicture, equation, setSize }) {
       o.x1 = 10;
     }
     if (v === 'dots') row.i = setDots(o, T, row.i);
+    if (v === 'molecule') {
+      const w = T[row.i++];
+      if (!w?.q) die('A molecule needs a formula in quotes, like: molecule w "H2O"');
+      setMolecule(o, w.q);
+    }
     if (v === 'model') {
       const w = T[row.i++];
       if (!w?.q?.trim()) die('A model needs a name in quotes, like: model m "car.glb"');

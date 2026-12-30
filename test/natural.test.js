@@ -154,3 +154,22 @@ test('a mistake after "with" leaves the line above alone', () => {
   assert.equal(problems.length, 1);
   assert.ok(duration > 1);
 });
+
+test('molecules can be made and taken apart in many words', () => {
+  const start = 'molecule w "H2O"\ndraw w\n';
+  for (const [theirs, ours] of [
+    ['take w apart', 'split w'],
+    ['break w apart', 'split w'],
+    ['split w into its atoms', 'split w'],
+    ['separate the water molecule', 'split w'],
+    ['split w\nput it back together', 'split w\njoin w'],
+    ['split w\nassemble w', 'split w\njoin w'],
+  ])
+    assert.deepEqual(film(start + theirs), film(start + ours), theirs);
+  assert.deepEqual(film('molecule w H2O\ndraw w'), film('molecule w "H2O"\ndraw w'));
+  assert.deepEqual(check('draw a water molecule on the left\ndraw a molecule of methane on the right').problems, []);
+  assert.deepEqual(check('draw a circle on the left\ndraw a circle on the right').problems, []);
+  /* these words still work for other things */
+  assert.deepEqual(check(`${START}join c and s\nsplit c into 8 slices`).problems, []);
+  assert.match(check('molecule m "H2 + O2"\ndraw m\nturn m into "H2O"').problems[0].message, /can't appear or vanish/);
+});

@@ -518,6 +518,37 @@ wait 3`,
     for: ['field', 'flow'],
   },
   {
+    part: 'Chemistry',
+    id: 'molecule',
+    word: 'molecule',
+    text: 'Shows a molecule from its formula or its name. It is a flat model, so the angles are not exact.',
+    also: 'chemistry atom bond formula water methane carbon dioxide glucose salt',
+    script: `molecule w "H2O" left
+molecule c "carbon dioxide" right
+draw w and c`,
+    for: ['molecule'],
+  },
+  {
+    id: 'split',
+    word: 'split, join',
+    text: 'Split takes a molecule apart into its atoms. Join puts it back together.',
+    also: 'break apart take apart assemble disassemble together bonds atoms chemistry',
+    script: `molecule m "methane"
+draw m
+split m
+join m`,
+    for: ['split', 'join'],
+  },
+  {
+    id: 'reaction',
+    word: 'reaction',
+    text: 'Turn one side of a reaction into the other, and every atom travels to its new molecule. Both sides need the same atoms, so Ersa tells you when it is not balanced. It counts the atoms, but it does not show the real steps of the reaction.',
+    also: 'chemistry balance equation burn combustion atoms products',
+    script: `molecule m "2H2 + O2"
+draw m
+turn m into "2H2O"`,
+  },
+  {
     part: '3D',
     id: 'solids',
     word: 'cube, sphere, cylinder, cone, pyramid',

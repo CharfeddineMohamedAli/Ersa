@@ -10,8 +10,9 @@ import { SOLIDS } from './solids.js';
 import { sample, setBars, setDots, setIcon, setMark, setNumber, setPath, setSurface, setTable } from './contents.js';
 import { formula } from './formula.js';
 import { times } from './plots.js';
+import { react } from './molecules.js';
 
-export function actionsOf(stage, { layout, setSize, equation, spot, setModel, setPicture, has, view }) {
+export function actionsOf(stage, { layout, setSize, equation, spot, setModel, setMolecule, setPicture, has, view }) {
   const actions = {
     wait(film, row) {
       const { T, die } = row;
@@ -324,6 +325,13 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
             }
           row.dur = 0.8;
           row.hold = 0.35 + w.q.length * 0.035;
+        } else if (o.type === 'molecule') {
+          const from = o.mix;
+          setMolecule(o, w.q);
+          o.mix = react(from, o.mix);
+          setSize(o);
+          row.dur = 3.2;
+          row.hold = 0.6;
         } else if (o.type === 'icon') setIcon(o, w.q);
         else if (o.type === 'model') setModel(o, w.q.trim());
         else if (o.type === 'image') {
@@ -341,7 +349,7 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
           } catch {
             die(`Can't read the formula "${w.q}".`);
           }
-        } else die('Only text, equations, graphs, bars, icons, images and models can turn into something in quotes.');
+        } else die('Only text, equations, graphs, bars, icons, images, molecules and models can turn into something in quotes.');
       } else if (o.type === 'numberline') setMark(o, w === undefined ? NaN : +w);
       else if (o.type === 'dots') {
         row.i = setDots(o, T, row.i - 1);
@@ -393,6 +401,19 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
         o.R = o.w / 2;
       }
       row.dur = 0.9;
+    },
+    /* a molecule comes apart into its atoms, and goes back together */
+    split(film, row) {
+      const { say } = film;
+      const { seenObj, word, die, v } = row;
+
+      const o = seenObj(word('a name'));
+      if (o.type !== 'molecule')
+        die(`Only a molecule can be ${v === 'split' ? 'split into atoms' : 'joined again'}, not ${say(o)}.`);
+      if (o.mix.atoms.length < 2) die('This is one atom, so there is nothing to split.');
+      if (o.apart === (v === 'split')) die(`${say(o)} is ${o.apart ? 'already split' : 'not split'}.`);
+      o.apart = v === 'split';
+      row.dur = 1.8;
     },
     rearrange(film, row) {
       const { say } = film;
@@ -577,5 +598,5 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
       row.dur = 1;
     },
   };
-  return { ...actions, draw: actions.appear, show: actions.appear, fade: actions.appear };
+  return { ...actions, join: actions.split, draw: actions.appear, show: actions.appear, fade: actions.appear };
 }

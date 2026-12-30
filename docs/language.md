@@ -44,6 +44,7 @@ image p "photo.png" (only a file that the person says they have)
 model m "car.glb"   (GLB, STL or OBJ, only a file that the person says they have; "donut" and "rocket" are built in)
 code c python       (put the code on the lines below it, then a line that says end; up to 24 lines)
 dots d 12           dots d 3 by 4   (rows by columns, up to 100 dots)
+molecule w "H2O"    molecule m "2H2 + O2"   (a flat model of the atoms and bonds; knows H2, O2, N2, F2, Cl2, Br2, I2, HF, HCl, HBr, CO, NO, H2O, H2S, CO2, SO2, SO3, NO2, O3, NH3, CH4, H2O2, HCN, C2H2, C2H4, C2H6, C3H8, C4H10, CH2O, CH3OH, C2H5OH, CH3COOH, H2CO3, H2SO4, HNO3, NaCl, KCl, NaF, LiF, MgO, CaO, NaOH, C6H6, C6H12O6, and single atoms such as Na)
 
 USE DATA
 data d "sales.csv"  (only a file that the person says they have)
@@ -93,6 +94,8 @@ turn s into cube    (any shape into any other, flat or 3D)
 turn i into "moon"  (an icon into another icon)
 spin k              spin k 2        (one turn, or two; works on shapes, icons, images and models)
 cut c into 24 slices                (circles only, an even number from 6 to 60)
+split w             join w              (a molecule comes apart into its atoms, and goes back together)
+turn m into "2H2O"  (a reaction: every atom goes to its new molecule; both sides need the same atoms)
 say "One short sentence."   (narration: spoken and captioned while the next lines play)
 rearrange c         (lays the slices out as a near-rectangle)
 wait 2
