@@ -25,6 +25,7 @@
     "docs/language.md",
     "index.html",
     "editor",
+    "theme.css",
     "scripts/serve.js",
     ".env.example"
   ],

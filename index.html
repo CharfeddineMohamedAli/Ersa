@@ -25,27 +25,110 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;500;600;700&family=STIX+Two+Text:ital@0;1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Archivo:wght@400;500;600;700&family=STIX+Two+Text:ital@0;1&family=Unbounded:wght@500;600&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap"
     />
+    <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="editor/style.css" />
   </head>
   <body>
-    <header>
-      <h1>Ersa editor</h1>
-      <p id="lead">
-        Each line of the script is one thing that happens. Change a word and watch.
-        <a href="https://drosofray.github.io/Ersa/learn/">Lessons</a> ·
-        <a href="https://drosofray.github.io/Ersa/reference/">Every command</a>
-      </p>
-      <div id="pick">
-        <h2 id="pickh">What do you want to explain?</h2>
-        <div class="row" id="subjects" role="group" aria-labelledby="pickh"></div>
-        <div id="ex"></div>
-      </div>
+    <header class="top">
+      <a class="brand" href="https://drosofray.github.io/Ersa/">Ersa</a>
+      <nav aria-label="Pages">
+        <a href="https://drosofray.github.io/Ersa/learn/">Lessons</a>
+        <a href="https://drosofray.github.io/Ersa/reference/">Commands</a>
+      </nav>
     </header>
+    <main>
+      <section id="stage" aria-label="Animation">
+        <canvas id="cv" role="img" aria-label="Animation preview"></canvas>
+        <div class="bar">
+          <button class="go" id="play" aria-label="Play"></button>
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the animation" />
+          <span id="time">0.0 s</span>
+        </div>
+      </section>
+      <section id="pick">
+        <h1>Turn a few lines into an animation</h1>
+        <div id="subjects" role="group" aria-label="Subjects"></div>
+        <div id="ex"></div>
+      </section>
+      <section id="write-it" aria-label="Script">
+        <div class="head">
+          <h2><label for="src">Your script</label></h2>
+          <p id="ptitle" aria-live="polite"></p>
+        </div>
+        <p id="linked" hidden><span id="why"></span> <button id="mine">Go back to my script</button></p>
+        <div class="script" id="box">
+          <pre id="colors" aria-hidden="true"></pre>
+          <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+        </div>
+        <p id="tip">Change a word, and the animation changes with it.</p>
+        <ul id="probs"></ul>
+        <div class="row"><button id="cprob" hidden>Copy problems for AI</button></div>
+        <div class="row" id="share-row">
+          <button class="main" id="share">Share</button>
+          <span id="out" class="row" hidden
+            ><button id="make">Make video</button><button class="go" id="save" hidden>Save video</button></span
+          >
+        </div>
+        <p id="shared" aria-live="polite"></p>
+        <p id="note" aria-live="polite"></p>
+        <details id="more">
+          <summary>Format, look, voice and files</summary>
+          <div class="row" id="sound">
+            <label
+              >Format
+              <select id="fmt">
+                <option value="wide">Wide, 16:9</option>
+                <option value="tall">Tall, 9:16</option>
+                <option value="square">Square, 1:1</option>
+              </select></label
+            >
+            <label
+              >Video quality
+              <select id="hd">
+                <option value="0">Standard</option>
+                <option value="1">High</option>
+              </select></label
+            >
+            <label
+              >Look
+              <select id="look">
+                <option value="dark">Dark</option>
+                <option value="night">Night</option>
+                <option value="board">Chalkboard</option>
+                <option value="light">Light</option>
+                <option value="paper">Paper</option>
+              </select></label
+            >
+            <label><input type="checkbox" id="caps" checked />Captions</label>
+            <label><input type="checkbox" id="aloud" />Read aloud</label>
+            <label
+              >Voice language
+              <select id="lang">
+                <option value="">Automatic</option>
+                <option value="en-US">English</option>
+                <option value="pt-PT">Português (Portugal)</option>
+                <option value="pt-BR">Português (Brasil)</option>
+                <option value="es-ES">Español</option>
+                <option value="fr-FR">Français</option>
+                <option value="de-DE">Deutsch</option>
+              </select></label
+            >
+            <label class="file">Add audio file<input type="file" id="afile" accept="audio/*" /></label
+            ><label class="file">Add images<input type="file" id="ifile" accept="image/*" multiple /></label
+            ><label class="file">Add 3D models<input type="file" id="mfile" multiple /></label
+            ><label class="file">Add data files<input type="file" id="dfile" multiple /></label
+            ><button id="noaudio" hidden>Remove audio</button>
+          </div>
+          <p id="snote" aria-live="polite"></p>
+          <div class="row" id="extra"><button id="board">Save all moments as one picture</button></div>
+        </details>
+      </section>
+    </main>
     <section id="ask" hidden>
       <form id="askform">
-        <label class="big"
+        <label class="topic"
           >What should it explain?<input id="topic" maxlength="600" autocomplete="off" placeholder="Why the sky is blue"
         /></label>
         <label
@@ -113,95 +196,13 @@
       </div>
       <button id="undo" hidden>Bring back my last script</button>
     </section>
-    <main>
-      <section>
-        <canvas id="cv" role="img" aria-label="Animation preview"></canvas>
-        <div class="bar">
-          <button class="go" id="play">Play</button
-          ><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position in the animation" /><span id="time"
-            >0.0 / 0.0 s</span
-          >
-        </div>
-        <p id="now"></p>
-        <div class="row" id="sharing"><button id="share">Share this animation</button></div>
-        <p id="shared" aria-live="polite"></p>
-        <details id="more">
-          <summary>Format, look, voice and files</summary>
-          <div class="row" id="sound">
-            <label
-              >Format
-              <select id="fmt">
-                <option value="wide">Wide, 16:9</option>
-                <option value="tall">Tall, 9:16</option>
-                <option value="square">Square, 1:1</option>
-              </select></label
-            >
-            <label
-              >Video quality
-              <select id="hd">
-                <option value="0">Standard</option>
-                <option value="1">High</option>
-              </select></label
-            >
-            <label
-              >Look
-              <select id="look">
-                <option value="dark">Dark</option>
-                <option value="night">Night</option>
-                <option value="board">Chalkboard</option>
-                <option value="light">Light</option>
-                <option value="paper">Paper</option>
-              </select></label
-            >
-            <label><input type="checkbox" id="caps" checked />Captions</label>
-            <label><input type="checkbox" id="aloud" />Read aloud</label>
-            <label
-              >Voice language
-              <select id="lang">
-                <option value="">Automatic</option>
-                <option value="en-US">English</option>
-                <option value="pt-PT">Português (Portugal)</option>
-                <option value="pt-BR">Português (Brasil)</option>
-                <option value="es-ES">Español</option>
-                <option value="fr-FR">Français</option>
-                <option value="de-DE">Deutsch</option>
-              </select></label
-            >
-            <label class="file">Add audio file<input type="file" id="afile" accept="audio/*" /></label
-            ><label class="file">Add images<input type="file" id="ifile" accept="image/*" multiple /></label
-            ><label class="file">Add 3D models<input type="file" id="mfile" multiple /></label
-            ><label class="file">Add data files<input type="file" id="dfile" multiple /></label
-            ><button id="noaudio" hidden>Remove audio</button>
-          </div>
-        </details>
-        <p id="snote" aria-live="polite"></p>
-        <div class="row" id="out" hidden>
-          <button id="board">Save storyboard</button><button id="make">Make video</button
-          ><button class="go" id="save" hidden>Save video</button>
-        </div>
-        <p id="note" aria-live="polite"></p>
-      </section>
-      <section>
-        <h2><label for="src">Script</label></h2>
-        <p id="linked" hidden><span id="why"></span> <button id="mine">Go back to my script</button></p>
-        <textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
-        <h2 id="ptitle" aria-live="polite">Checking</h2>
-        <ul id="probs"></ul>
-        <div class="row"><button id="cprob" hidden>Copy problems for AI</button></div>
-      </section>
-    </main>
     <section class="guide" id="language">
-      <div class="row">
-        <h2>The whole language</h2>
-        <button id="cguide">Copy guide for AI</button>
-      </div>
+      <details>
+        <summary>The whole language on one page, for an AI</summary>
+        <div class="row"><button id="cguide">Copy guide for AI</button></div>
+        <pre id="guide"></pre>
+      </details>
       <p>
-        New here? <a href="https://drosofray.github.io/Ersa/learn/">Learn Ersa step by step</a>, with animations you can change,
-        or <a href="https://drosofray.github.io/Ersa/reference/">look up a command</a>. To use an AI, paste this guide into any
-        chat with your topic, then paste its script above.
-      </p>
-      <pre id="guide"></pre>
-      <p class="end">
         Ersa is open source. See the code, report a problem or help out on
         <a href="https://github.com/drosofray/Ersa">GitHub</a>.
       </p>

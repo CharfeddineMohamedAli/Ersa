@@ -34,7 +34,7 @@ export function highlight(script) {
         if (names.has(word) && !start) kind = 'name';
         else if (own(COL, word)) kind = 'color';
         else if (word !== 'color' && start && (word === 'with' || VERBS.includes(word) || isAction(word))) kind = 'action';
-        else if (TYPES.includes(word) || isThing(word)) kind = 'thing';
+        else if ((TYPES.includes(word) || isThing(word)) && (start || !DETAIL.test(word))) kind = 'thing';
         else if (start && word === 'color') kind = 'action';
         start = word === 'with' || word === 'then';
       }

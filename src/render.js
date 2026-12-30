@@ -31,7 +31,7 @@ export function rendererOf(
 ) {
   const moment = momentOf(stage, { boxAround });
   const { g, background, caption, MID, mix, stroke } = stage;
-  function render(film, time, { width, hold } = {}) {
+  function render(film, time, { width, hold, clear } = {}) {
     const cv = g.canvas,
       pw = Math.round(width || (cv.clientWidth || stage.W) * Math.min(globalThis.devicePixelRatio || 1, 2)),
       ph = Math.round((pw * stage.H) / stage.W);
@@ -42,7 +42,9 @@ export function rendererOf(
     g.setTransform(cv.width / stage.W, 0, 0, cv.width / stage.W, 0, 0);
     g.globalAlpha = 1;
     stage.skin = LOOKS[film.look] ?? LOOKS.dark;
-    background();
+    /* without a background, the page behind the canvas shows through */
+    if (clear) g.clearRect(0, 0, stage.W, stage.H);
+    else background();
     let s = film.steps[0];
     for (const x of film.steps) if (x.t0 <= time) s = x;
     const cue = film.cues?.findLast(c => c.t0 <= time);
@@ -336,7 +338,11 @@ export function rendererOf(
       if (lens.z > 1.01) {
         const top = stage.F.capFloor + 15;
         g.globalAlpha = Math.min(0.8, (lens.z - 1) * 2);
-        background(top, (stage.F.capY - top) * 2);
+        if (clear) {
+          g.globalCompositeOperation = 'destination-out';
+          g.fillRect(0, top, stage.W, (stage.F.capY - top) * 2);
+          g.globalCompositeOperation = 'source-over';
+        } else background(top, (stage.F.capY - top) * 2);
       }
       caption(words);
     }

@@ -4,6 +4,8 @@ import {
   EXAMPLES as EX,
   FORMATS,
   GUIDE,
+  highlight,
+  LOOKS,
   TOPICS,
   readModel,
   readTable,
@@ -18,10 +20,13 @@ const cv = $('cv'),
 $('guide').textContent = GUIDE;
 let rec = null,
   talk = null;
+const floats = film => film.look === 'night';
 const render = (film, time) =>
   engine.render(film, time, {
     width: rec ? FORMATS[$('fmt').value].px * ($('hd').value === '1' ? 1.5 : 1) : undefined,
     hold: talk && !talk.over ? talk.cue : null,
+    /* the night look floats on the page, which is a night sky too. A video keeps its own */
+    clear: floats(film) && !rec,
   });
 
 /* ---- voice: live playback only, since the page never receives this sound ---- */
@@ -664,13 +669,52 @@ let film = { steps: [], cues: [], total: 0, probs: [] },
   last = 0,
   timer;
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const paint = () => {
-  const s = render(film, time);
-  $('seek').value = film.total ? (time / film.total) * 1000 : 0;
-  $('time').textContent = `${time.toFixed(1)} / ${film.total.toFixed(1)} s`;
-  $('now').textContent = s ? `Line ${s.line}: ${s.text}` : 'Write a script to see it here.';
-  $('play').textContent = playing ? 'Pause' : time >= film.total && film.total ? 'Replay' : 'Play';
+const ICONS = {
+  Play: 'M5 2.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8L6.5 1.6A1 1 0 0 0 5 2.5z',
+  Pause:
+    'M3 3.5A1.5 1.5 0 0 1 4.5 2h2A1.5 1.5 0 0 1 8 3.5v13A1.5 1.5 0 0 1 6.5 18h-2A1.5 1.5 0 0 1 3 16.5zM12 3.5A1.5 1.5 0 0 1 13.5 2h2A1.5 1.5 0 0 1 17 3.5v13a1.5 1.5 0 0 1-1.5 1.5h-2a1.5 1.5 0 0 1-1.5-1.5z',
 };
+const paint = () => {
+  const s = render(film, time),
+    part = film.total ? time / film.total : 0,
+    does = playing ? 'Pause' : 'Play';
+  $('seek').value = part * 1000;
+  $('seek').style.setProperty('--done', `${part * 100}%`);
+  $('time').textContent = `${time.toFixed(1)} s`;
+  if ($('play').ariaLabel !== does || !$('play').firstChild) {
+    $('play').setAttribute('aria-label', does);
+    $('play').innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${ICONS[does]}"/></svg>`;
+  }
+  follow(s?.line);
+};
+/* ---- the colored words behind the script ---- */
+let shown = 0;
+const follow = line => {
+  if (line === shown) return;
+  shown = line;
+  for (const row of $('colors').querySelectorAll('.now')) row.classList.remove('now');
+  if (film.steps.length) $('colors').children[line - 1]?.classList.add('now');
+};
+const color = () => {
+  const wrong = new Set(film.probs.map(q => q.line));
+  $('colors').replaceChildren(
+    ...highlight($('src').value).map((words, i) => {
+      const row = document.createElement('div');
+      for (const { text, kind } of words) {
+        const word = document.createElement('span');
+        word.textContent = text;
+        if (kind === 'color') word.style.color = LOOKS.night.colors[text.toLowerCase()].replace('#000000', '#93a0d6');
+        else if (kind !== 'plain') word.className = `k-${kind}`;
+        row.append(word);
+      }
+      if (wrong.has(i + 1)) row.classList.add('wrong');
+      return row;
+    }),
+  );
+  shown = 0;
+};
+const lineUp = () => ($('colors').style.transform = `translate(${-$('src').scrollLeft}px, ${-$('src').scrollTop}px)`);
+$('src').addEventListener('scroll', lineUp, { passive: true });
 const tick = n => {
   if (!playing) return;
   time = advance(Math.min(0.1, (n - last) / 1000));
@@ -705,11 +749,10 @@ const build = () => {
   $('look').value = film.look ?? 'dark';
   time = Math.min(time, film.total);
   const n = film.probs.length;
-  $('ptitle').textContent = n
-    ? `${n} problem${n > 1 ? 's' : ''} to fix`
-    : film.steps.length
-      ? 'No problems found'
-      : 'Nothing to play yet';
+  $('ptitle').textContent = n ? `${n} to fix` : film.steps.length ? 'No mistakes' : 'Nothing to play yet';
+  $('ptitle').className = n ? 'bad' : film.steps.length ? '' : 'idle';
+  cv.classList.toggle('framed', !floats(film));
+  color();
   $('cprob').hidden = !n;
   $('probs').replaceChildren(
     ...film.probs.map(p => {
@@ -724,7 +767,7 @@ const build = () => {
           s = r.slice(0, p.line - 1).join('\n').length + (p.line > 1 ? 1 : 0);
         t.focus();
         t.setSelectionRange(s, s + r[p.line - 1].length);
-        t.scrollTop = Math.max(0, (p.line - 4) * 24);
+        t.scrollTop = Math.max(0, (p.line - 4) * 28);
       };
       li.append(b);
       return li;

@@ -8,10 +8,10 @@ export const TOPICS = [
         title: 'What is chaos?',
         script: `# Four pendulums, one degree apart. Change an angle
 look night
-pendulum a double, angle 120, blue at 50% 50%
-pendulum b double, angle 121, pink at 50% 50%
-pendulum c double, angle 122, yellow at 50% 50%
-pendulum d double, angle 123, green at 50% 50%
+pendulum a double, blue, angle 120, size 1.5 at 50% 50%
+pendulum b double, pink, angle 121, size 1.5 at 50% 50%
+pendulum c double, yellow, angle 122, size 1.5 at 50% 50%
+pendulum d double, green, angle 123, size 1.5 at 50% 50%
 draw a and b and c and d
 run a and b and c and d for 14`,
       },

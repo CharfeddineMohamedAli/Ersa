@@ -9,7 +9,7 @@ const add = name => {
   for (const [, needs] of read(`src/${name}.js`).matchAll(/^import [^;]*from '\.\/(\w+)\.js';/gm)) add(needs);
   order.push(name);
 };
-for (const name of ['words', 'guide', 'examples', 'topics', 'write', 'storyboard', 'models', 'engine']) add(name);
+for (const name of ['words', 'guide', 'examples', 'topics', 'highlight', 'write', 'storyboard', 'models', 'engine']) add(name);
 const library = order
   .map(name =>
     read(`src/${name}.js`)
@@ -28,7 +28,10 @@ const code = read('editor/editor.js'),
 for (const [, name] of imported.exec(code)[1].matchAll(/(\w+)(?: as \w+)?,/g))
   if (!new RegExp(`const \\{[^}]*\\b${name}\\b[^}]*\\} = \\(\\(\\) =>`).test(library))
     throw new Error(`The page needs ${name}, so add its file to the list in scripts/single.js.`);
-const script = code.replace(imported, () => `${library}\nconst EX = EXAMPLES;`);
+/* the library keeps its names to itself, so the page can use the same ones */
+const wanted = imported.exec(code)[1].replace(/(\w+) as (\w+)/g, '$1: $2'),
+  given = [...wanted.matchAll(/(?:^|,)\s*(\w+)/g)].map(m => m[1]);
+const script = code.replace(imported, () => `const {${wanted}} = (() => {\n${library}\nreturn { ${given.join(', ')} };\n})();`);
 if (/^\s*(export|import) /m.test(script)) throw new Error('An import or export was left in the page.');
 /* styles and code go inside the page */
 const page = read('index.html')
