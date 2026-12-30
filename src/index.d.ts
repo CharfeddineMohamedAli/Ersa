@@ -44,6 +44,10 @@ export function check(
 /** The text to give an AI so that it can write scripts. */
 export const GUIDE: string;
 export const EXAMPLES: Record<string, string>;
+/** The words of a script with what they are, line by line, to color them in an editor. */
+export function highlight(
+  script: string,
+): { text: string; kind: 'note' | 'words' | 'number' | 'action' | 'thing' | 'name' | 'color' | 'plain' }[][];
 /** What people can start from in the editor. A topic has its own script, or the name of an example. */
 export const TOPICS: { subject: string; topics: { title: string; script?: string; example?: string }[] }[];
 /** The built-in icons, by name. */

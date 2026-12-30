@@ -8,6 +8,7 @@ export { formula } from './formula.js';
 export { EXAMPLES } from './examples.js';
 export { TOPICS } from './topics.js';
 export { GUIDE } from './guide.js';
+export { highlight } from './highlight.js';
 export { ICONS } from './icons.js';
 export { FORMATS, LOOKS } from './words.js';
 export { AUDIENCES, LENGTHS, writeScript } from './write.js';

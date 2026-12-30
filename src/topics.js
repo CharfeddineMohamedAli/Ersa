@@ -2,11 +2,56 @@
    A topic with "example" uses the script of that name in examples.js. Every script is tested in wide, tall and square. */
 export const TOPICS = [
   {
+    subject: 'Physics',
+    topics: [
+      {
+        title: 'What is chaos?',
+        script: `# Four pendulums, one degree apart. Change an angle
+look night
+pendulum a double, angle 120, blue at 50% 50%
+pendulum b double, angle 121, pink at 50% 50%
+pendulum c double, angle 122, yellow at 50% 50%
+pendulum d double, angle 123, green at 50% 50%
+draw a and b and c and d
+run a and b and c and d for 14`,
+      },
+      {
+        title: 'Long and short pendulums',
+        script: `# Change the lengths. They can go from 0.2 to 2.5 metres
+look night
+title "Which one swings faster?"
+pendulum a, length 0.5, angle 30, blue, left
+pendulum b, length 1.5, angle 30, orange, right
+show the title
+draw a and b
+
+say "The short one swings faster."
+run a and b for 8`,
+      },
+      { title: 'Why do things fall?', example: 'Gravity' },
+      { title: 'What is a gas?', example: 'Bouncing balls' },
+      { title: 'Planets around a sun', example: 'Planets' },
+      {
+        title: 'A weight on a spring',
+        script: `# Take "slowing" away, and it never stops
+look night
+title "Why does it stop?"
+spring s, slowing
+show the title
+draw s
+
+say "Friction takes a little energy from every swing."
+run s for 8`,
+      },
+    ],
+  },
+  {
     subject: 'Maths',
     topics: [
       {
         title: 'How steep is a curve?',
         script: `# Try "sin(x)" instead of "x^2"
+look night
 title "How steep is the curve?"
 graph g "x^2" from -3 to 3, numbers
 tangent t on g at -2
@@ -23,6 +68,7 @@ move t to 2 for 2`,
       {
         title: 'Solve an equation',
         script: `# Change the numbers and solve your own
+look night
 title "What is x?"
 equation e "2x + 3 = 11"
 show the title
@@ -39,6 +85,7 @@ flash e`,
       {
         title: 'What is a fraction?',
         script: `# Color more parts, then change the numbers
+look night
 title "Three quarters"
 square a at 23% 45%, size 0.38, gray
 square b at 41% 45%, size 0.38, gray
@@ -57,6 +104,7 @@ show e`,
       {
         title: 'Sine and cosine',
         script: `# Try "2sin(x)" or "sin(2x)"
+look night
 title "Sine and cosine"
 graph g "sin(x)" from -pi to pi
 show the title
@@ -74,43 +122,12 @@ turn g into "cos(x)"`,
     ],
   },
   {
-    subject: 'Physics',
-    topics: [
-      {
-        title: 'Long and short pendulums',
-        script: `# Change the lengths. They can go from 0.2 to 2.5 metres
-title "Which one swings faster?"
-pendulum a, length 0.5, angle 30, blue, left
-pendulum b, length 1.5, angle 30, orange, right
-show the title
-draw a and b
-
-say "The short one swings faster."
-run a and b for 8`,
-      },
-      { title: 'Why do things fall?', example: 'Gravity' },
-      { title: 'What is chaos?', example: 'Chaos' },
-      { title: 'What is a gas?', example: 'Bouncing balls' },
-      { title: 'Planets around a sun', example: 'Planets' },
-      {
-        title: 'A weight on a spring',
-        script: `# Take "slowing" away, and it never stops
-title "Why does it stop?"
-spring s, slowing
-show the title
-draw s
-
-say "Friction takes a little energy from every swing."
-run s for 8`,
-      },
-    ],
-  },
-  {
     subject: 'Nature',
     topics: [
       {
         title: 'What does a plant need?',
         script: `# Add an arrow for the air
+look night
 title "What a plant needs"
 icon plant "leaf"
 icon light "sun" at top left, size 0.7
@@ -139,6 +156,7 @@ make plant bigger`,
       {
         title: 'Sort some numbers',
         script: `# Compare two neighbors, and swap them if they are the wrong way around
+look night
 title "Sorting 5, 2, 3"
 text a "5" at 30% 50%, size 2, blue
 text b "2" at 50% 50%, size 2, orange
@@ -165,6 +183,7 @@ flash a and b and c`,
       {
         title: 'My own bar chart',
         script: `# Put your own names and numbers here
+look night
 title "Favorite fruit in our class"
 bars b "Apple 7, Banana 5, Mango 9"
 show the title

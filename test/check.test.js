@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { check, EXAMPLES, FORMATS, formula, GUIDE, ICONS, TOPICS } from '../src/index.js';
+import { check, EXAMPLES, FORMATS, formula, GUIDE, highlight, ICONS, TOPICS } from '../src/index.js';
 
 const messages = (script, options) => check(script, options).problems.map(p => `${p.line}: ${p.message}`);
 
@@ -95,3 +95,24 @@ for (const { title, script, example } of TOPICS.flatMap(q => q.topics))
       assert.deepEqual(problems, []);
     }
   });
+
+test('coloring a script never changes it', () => {
+  for (const script of Object.values(EXAMPLES))
+    assert.equal(
+      highlight(script)
+        .map(line => line.map(w => w.text).join(''))
+        .join('\n'),
+      script,
+    );
+  const kinds = highlight('circle c blue, size 0.5\nwith move c to left # no\ntext t "draw c"').map(l =>
+    l
+      .filter(w => w.kind !== 'plain')
+      .map(w => `${w.text}:${w.kind}`)
+      .join(' '),
+  );
+  assert.deepEqual(kinds, [
+    'circle:thing c:name blue:color 0.5:number',
+    'with:action move:action c:name',
+    'text:thing t:name "draw c":words',
+  ]);
+});

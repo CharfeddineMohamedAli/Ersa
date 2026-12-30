@@ -86,6 +86,10 @@ const ACTIONS = {
   ACTION = invert(ACTIONS),
   THING = invert(THINGS);
 
+/** Whether a word can start an action, or stand for a kind of thing. */
+export const isAction = w => Object.hasOwn(ACTION, w) || Object.hasOwn(ACTIONS, w);
+export const isThing = w => Object.hasOwn(THING, w) || Object.hasOwn(SIDES, w);
+
 const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 const isWord = w => typeof w === 'string';
 const isNumber = w => isWord(w) && /^-?(\d+\.?\d*|\.\d+)$/.test(w);
