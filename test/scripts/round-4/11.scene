@@ -1,0 +1,27 @@
+look light
+text t "Merge sort" at top
+square a1 blue
+square a2 blue
+square a3 blue
+square a4 blue
+text q1 "5" inside a1
+text q2 "2" inside a2
+text q3 "9" inside a3
+text q4 "1" inside a4
+say "Merge sort splits a list in half, again and again."
+draw a1 and a2 and a3 and a4 and q1 and q2 and q3 and q4
+group L a1 and a2
+group R a3 and a4
+say "Split the list until each piece holds a single number."
+move L by -15% 0%
+move R by 15% 0%
+wait 1
+say "Merge pairs by putting the smaller number first."
+turn q1 into "2"
+turn q2 into "5"
+turn q3 into "1"
+turn q4 into "9"
+say "Finally, merge the two sorted halves into one list."
+text f "1, 2, 5, 9" at bottom
+draw f
+say "Each merge step keeps the numbers in order."

@@ -1,0 +1,13 @@
+look dark
+circle a red at left
+circle b blue at right
+text ta "Acid: gives H+" below a
+text tb "Base: gives OH-" below b
+say "An acid gives H plus ions. A base gives OH minus ions."
+draw a and b
+say "Each H plus meets one OH minus."
+move a to center
+move b to center
+fade ta and tb
+equation e "H^(+) + OH^(-) -> H_2O" at top
+say "They join to make water, so both cancel out."

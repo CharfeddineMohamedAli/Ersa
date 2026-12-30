@@ -404,13 +404,17 @@ export function makerOf(stage, { setModel, setPicture, equation, setSize }) {
         die(`Can't read the formula "${formulaText}".`);
       }
     }
+    /* both go the same way in every direction, so "from -1 to 5" becomes -5 to 5 */
+    if (v === 'space' || v === 'plane') {
+      const far = Math.max(Math.abs(o.x0), Math.abs(o.x1));
+      Object.assign(o, { x0: -far, x1: far });
+    }
     if (v === 'space') {
       if (!(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 50))
-        die('A space goes the same way in both directions, like: from -3 to 3. Set the height with: z -1 to 5');
+        die('A space can go up to 50, like: from -3 to 3. Set the height with: z -1 to 5');
       if (o.z0 === null) Object.assign(o, { z0: o.x0, z1: o.x1 });
     }
-    if (v === 'plane' && !(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 20))
-      die('A plane goes the same way in both directions, up to 20, like: from -4 to 4');
+    if (v === 'plane' && !(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 20)) die('A plane can go up to 20, like: from -4 to 4');
     if (v === 'table' && !o.rows) die('A table needs its contents in quotes, like: table t "Name, Age; Ana, 30"');
     if (v === 'bars' && !o.vals) die('Bars need names and numbers in quotes, like: bars b "Mon 3, Tue 5"');
     if (SOLIDS.includes(o.parts?.[0].type)) {

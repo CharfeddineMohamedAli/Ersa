@@ -1,0 +1,13 @@
+look dark
+text t "What happens when a gas is heated" at top
+rectangle box white, size 0.8
+balls g 8
+number tmp 20 "C" at bottom
+draw box
+draw tmp
+say "Gas particles move in all directions and bounce off the walls."
+draw g, then run g for 6
+say "When the gas is heated, the particles move faster and hit the walls harder."
+flash box
+with turn tmp into 80 for 4
+say "More hits on the walls push outward, so the gas pressure rises."

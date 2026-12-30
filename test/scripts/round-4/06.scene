@@ -1,0 +1,14 @@
+look dark
+say "A limit asks what value a function heads toward as x gets close to a number."
+graph g "x^2" from -3 to 3 y 0 to 9
+point p on g at -1
+text t "x = -1" below p
+draw g and p and t
+say "Slide x closer to 2 from the left. The height heads toward 4."
+turn p into 1.5
+turn t into "x = 1.5"
+turn p into 1.9
+turn t into "x = 1.9"
+say "At x = 2 the height reaches 4, so the limit is 4."
+turn p into 2
+turn t into "x = 2, f(x) = 4"

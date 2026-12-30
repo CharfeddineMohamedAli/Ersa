@@ -1,0 +1,8 @@
+look dark
+bars b "Food 40%, Rent 30%, Fun 10%, Save 20%"
+say "A budget splits all your money into parts."
+draw b
+say "The parts add up to the whole."
+equation e "40 + 30 + 10 + 20 = 100" at top
+say "Change one part, and another part must change."
+turn b into "Food 35%, Rent 30%, Fun 10%, Save 25%"

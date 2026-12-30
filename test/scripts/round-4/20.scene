@@ -1,0 +1,9 @@
+look dark
+dots sm 2 by 3 at left
+dots lg 10 by 10 at right
+text ts "6 people: rough guess" below sm
+text tl "100 people: closer" below lg
+say "A small sample can miss the true answer by a lot."
+draw sm and lg
+say "A bigger sample gives a steadier estimate."
+flash lg

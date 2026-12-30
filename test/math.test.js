@@ -146,7 +146,8 @@ test('builds a 3D world', () => {
   assert.match(messages(`${ok}turn p into 99`)[0], /from 0 to 12\.57/);
   assert.match(messages('space w\ndraw w\nvector v 1 2 on w')[0], /three numbers/);
   assert.match(messages('space w\ndraw w\npath h "cos(t), sin(t)" on w')[0], /3 formulas/);
-  assert.match(messages('space w from 0 to 3')[0], /both directions/);
+  assert.deepEqual(messages('space w from 0 to 3'), []);
+  assert.match(messages('space w from 0 to 99')[0], /up to 50/);
 });
 
 test('near things hide far ones in a space', () => {

@@ -1,0 +1,12 @@
+look dark
+say "Doubling the side of a cube makes its volume eight times bigger."
+cube k blue at left
+text t "side 1, volume 1" below k
+equation e "V = s^3" at top
+draw k and t and e
+say "Double the side from 1 to 2."
+resize k to 2
+turn t into "side 2, volume 8"
+say "Volume is side times side times side: 2 times 2 times 2 is 8."
+bars b "Old 1, New 8" at right
+draw b

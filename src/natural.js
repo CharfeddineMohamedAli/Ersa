@@ -40,6 +40,21 @@ const ACTIONS = {
   SIZES = { tiny: 0.3, small: 0.5, little: 0.5, big: 1.5, large: 1.5, huge: 2 },
   FINISH = ['filled', 'shiny', 'glowing'],
   EDGES = ['top', 'bottom', 'left', 'right', 'center'],
+  SAME = {
+    colour: 'color',
+    middle: 'center',
+    centre: 'center',
+    grey: 'gray',
+    silver: 'gray',
+    teal: 'cyan',
+    turquoise: 'cyan',
+    aqua: 'cyan',
+    violet: 'purple',
+    gold: 'yellow',
+    magenta: 'pink',
+    navy: 'blue',
+    lime: 'green',
+  },
   /* what can come after a thing that got no name */
   AFTER = [
     'at',
@@ -75,6 +90,13 @@ const own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
 const isWord = w => typeof w === 'string';
 const isNumber = w => isWord(w) && /^-?(\d+\.?\d*|\.\d+)$/.test(w);
 const typeOf = o => (o.math ? 'equation' : o.num !== undefined ? 'number' : o.plain ? 'line' : o.kind || o.type);
+
+/** "draw p, then run p for 6" is two lines. Words in quotes are left alone. */
+export const inTurn = line =>
+  line
+    .replace(/"[^"]*"/g, q => q.replace(/ /g, '\u0000'))
+    .split(/,?\s+(?:and\s+)?then\s+(?=\S)/i)
+    .map(q => q.replaceAll('\u0000', ' '));
 
 /**
  * Gives the lines to play instead of "line", or null when it is fine as it is.
@@ -112,7 +134,7 @@ export function natural(line, { names, taken, made, it }) {
   T = T.map((w, k) => {
     if (!isWord(w) || has(w)) return w;
     if (/^[a-z]+[:;.!]$/.test(w) && (k || w !== 'end.')) w = w.slice(0, -1);
-    return k && !has(w) ? ({ colour: 'color', middle: 'center', centre: 'center', grey: 'gray' }[w] ?? w) : w;
+    return k && !has(w) ? (SAME[w] ?? w) : w;
   });
 
   /* "then draw c", "at the same time move c to left" */

@@ -1,0 +1,8 @@
+look dark
+text t "Invented numbers, for illustration" at top
+bars b "Brown 3, Grey 7"
+say "Animals vary. Some traits suit the environment better."
+draw b
+say "Animals with better-suited traits survive more often."
+turn b into "Brown 8, Grey 2"
+say "Over many generations, the helpful trait becomes common."

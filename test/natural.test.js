@@ -100,3 +100,40 @@ test('any half-written line gives a message, not a crash', () => {
       assert.doesNotMatch(message, /undefined|is not a|Cannot read|NaN|\[object/, `${line}: ${message}`);
   }
 });
+
+test('"then" in the middle of a line makes two lines', () => {
+  const start = 'pendulum p\n';
+  assert.deepEqual(film(`${start}draw p, then run p for 6`), film(`${start}draw p\nrun p for 6`));
+  assert.deepEqual(check('text t "first a, then b"\nshow t').problems, []);
+});
+
+test('what a script makes and never shows is shown for it', () => {
+  const on = script =>
+    film(script).steps.map(s =>
+      s[2]
+        .map(o => JSON.parse(o))
+        .filter(o => o.alpha)
+        .map(o => o.id)
+        .join(' '),
+    );
+  /* where it is made, or together with what it stands next to */
+  assert.deepEqual(on('circle c'), ['c']);
+  assert.deepEqual(on('text t "Title" at top\ncircle c\ntext a "one" below c\ndraw c\nturn c into square'), [
+    't',
+    't c a',
+    't c a',
+  ]);
+  assert.deepEqual(on('circle c\nsquare s right of c\ndraw c\ndraw s'), ['c', 'c s']);
+  /* a path that only leads the way stays hidden */
+  assert.deepEqual(
+    on('plane p from -4 to 4\npath h "3cos(t), 3sin(t)" on p from 0 to 3\ncircle c, size 0.3\ndraw p\ndraw c\nmove c along h').at(
+      -1,
+    ),
+    'p c',
+  );
+});
+
+test('a plane or a space takes any range, and more names of colors work', () => {
+  assert.deepEqual(film('plane p from -1 to 5\ndraw p'), film('plane p from -5 to 5\ndraw p'));
+  assert.deepEqual(film('circle c teal\ndraw c'), film('circle c cyan\ndraw c'));
+});

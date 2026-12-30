@@ -1,0 +1,21 @@
+look dark
+plane p from -1 to 5
+text t "Rectangle: base 4, height 2" at top
+polygon q "0 0, 4 0, 4 2, 0 2" on p
+say "A rectangle with base 4 and height 2."
+draw p
+draw q
+equation e "4 * 2 = 8" below q
+say "Its area is 8 squares."
+wait 2
+say "Now cut it along the diagonal into two triangles."
+line l from 0 0 to 4 2 on p
+draw l
+wait 2
+equation c "1/2 * 4 * 2 = 4" below e
+say "Each triangle has area 4, which is half of 8."
+draw c
+wait 2
+fade t
+fade c
+fade e

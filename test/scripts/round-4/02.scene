@@ -1,0 +1,17 @@
+look dark
+text t "Example numbers: 2, 3, 3, 5, 9" at top
+say "Mode, median and range each find one thing in a list."
+bars b "2 1, 3 2, 5 1, 9 1"
+draw b
+say "Mode: the value that appears most. Here it is 3."
+text md "Mode = 3 (appears twice)" below b
+wait 2
+say "Median: the middle value when sorted. Here it is 3."
+text me "Median = 3 (middle of 5)" below md
+wait 2
+say "Range: largest minus smallest, so 9 minus 2 is 7."
+equation r "9 - 2 = 7" below me
+wait 2
+fade md
+fade me
+fade r

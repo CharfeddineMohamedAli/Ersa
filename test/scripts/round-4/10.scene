@@ -1,0 +1,21 @@
+look dark
+say "A message is cut into small packets. Each packet can take its own route."
+text t "Message" at top
+icon a "computer" at left
+icon n "cloud" at center
+icon b "computer" at right
+arrow r1 from a to n
+arrow r2 from n to b
+square p1 blue, size 0.3, above a
+square p2 green, size 0.3, right of p1
+square p3 orange, size 0.3, right of p2
+draw a and n and b and t
+draw r1 and r2
+draw p1 and p2 and p3
+say "Each packet travels through the network to the receiver."
+move p1 above b for 2
+move p2 above b for 2
+move p3 above b for 2
+say "Packets can take different routes. The receiver puts them back in order."
+move p2 right of p1 for 1
+move p3 right of p2 for 1

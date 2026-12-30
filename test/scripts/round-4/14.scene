@@ -1,0 +1,13 @@
+look dark
+text t "How a pendulum keeps time" at top
+pendulum p, length 1, angle 40
+number n 0 "s" at bottom
+draw n
+say "A pendulum swings back and forth at a steady rate."
+draw p, then run p for 6
+with turn n into 6 for 6
+say "For small swings, each full swing takes the same time."
+wait 1
+text f "Longer string, slower swing" below p
+draw f
+say "The length of the string sets how fast it swings."

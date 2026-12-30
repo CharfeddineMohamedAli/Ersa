@@ -6,7 +6,7 @@ export const GUIDE = `Write a scene script. One instruction per line. The engine
 
 look paper          (optional first line, for the whole video: dark, night, board, light or paper; night glows, board is a chalkboard)
 
-MAKE THINGS (hidden until drawn or shown)
+MAKE THINGS (draw or show each one when its moment comes)
 circle c            square s        rectangle b      triangle t      polygon h 6 (6 sides)
 cube k              sphere p        cylinder y       cone o          pyramid m        (3D)
 text q "Any words"
@@ -59,7 +59,7 @@ turn b into d month costs           (works on bars, graphs, curves and tables)
 {d.sales.max}       {d.sales.min} {d.sales.sum} {d.sales.average} {d.count}, inside any line, also in quotes; {round(d.sales.average)}
 
 ADD TO THE SAME LINE, IN ANY ORDER
-color blue          blue red green yellow orange purple pink white gray black (the background is dark, so black only shows on top of something)
+color blue          blue red green yellow orange purple pink cyan brown white gray black (the background is dark, so black only shows on top of something)
                     (or just the word: circle c red; without one, Ersa picks a color)
 size 1.5            from 0.1 to 5, normal is 1
 filled              (flat shapes in full color)
@@ -131,7 +131,7 @@ pendulum p, length 1, angle 40      (length in metres, up to 2.5; add slowing fo
 spring s                            (a weight on a spring; add slowing for friction)
 balls b 8                           (they bounce off each other in a box; add falling for gravity)
 planets k 4                         (around a sun; the farther ones are slower, distances are not to scale)
-draw p, then run p for 6            (the time that passes, in seconds; they stand still until you run them; run p and s runs both)
+run p for 6         (after drawing it: the time that passes, in seconds; it stands still until you run it; run p and s runs both)
 
 YOUR OWN OBJECTS (when no shape or icon fits)
 define house wall   (a name, then any inputs)

@@ -1,0 +1,12 @@
+look dark
+circle air blue at left
+circle blood red at right
+text ta "Air: oxygen" above air
+text tb "Blood" above blood
+say "Air fills the lungs with oxygen."
+draw air and blood
+arrow ar from air to blood
+say "Oxygen passes through thin walls into the blood."
+flash ar
+say "Then the blood carries oxygen around the body."
+fade ar and ta

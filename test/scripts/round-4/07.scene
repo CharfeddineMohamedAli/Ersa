@@ -1,0 +1,14 @@
+look dark
+say "A quadratic function makes a U-shaped curve. Its numbers change the shape."
+graph g "x^2" from -3 to 3 y -2 to 22
+equation e "y = x^2" above g
+draw g and e
+say "A number in front makes the curve narrower and steeper."
+turn g into "2x^2"
+turn e into "y = 2x^2"
+say "Adding a number moves the whole curve up."
+turn g into "2x^2 + 3"
+turn e into "y = 2x^2 + 3"
+say "A number inside the brackets moves the curve sideways."
+turn g into "(x - 1)^2 + 3"
+turn e into "y = (x - 1)^2 + 3"

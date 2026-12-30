@@ -1,0 +1,16 @@
+look dark
+text q "Dividing by zero" at top
+equation e "6 / 0 = ?"
+say "Division asks how many groups of 0 fit into 6."
+draw e
+wait 2
+equation c "? * 0 = 6" below e
+say "So the answer, times 0, would have to make 6."
+draw c
+wait 2
+say "Any number times 0 is 0, never 6."
+turn c into "? * 0 = 0"
+wait 2
+say "No answer works, so dividing by 0 has no meaning."
+fade c
+fade e

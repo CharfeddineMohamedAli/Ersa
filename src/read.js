@@ -1,6 +1,6 @@
 /* Reads a script and builds the film: what is there before and after every step, and when it happens. */
 import { LOOKS, RESERVED, TYPES, VERBS } from './words.js';
-import { natural } from './natural.js';
+import { inTurn, natural } from './natural.js';
 import { EASES, unroll } from './motion.js';
 import { near } from './tools.js';
 import { box, clash, is3D, isLine } from './layout.js';
@@ -19,13 +19,15 @@ export function readerOf(stage, tools) {
     stage.skin = LOOKS[/^\s*look\s+(\w+)/im.exec(src)?.[1].toLowerCase()] ?? LOOKS.dark;
     let best = null;
     for (stage.K of [1, 0.85, 0.7, 0.55, 0.42]) {
-      const f = attempt(src);
+      let f = attempt(src);
+      /* what a script makes and never shows is shown for it */
+      if (f.unseen.size) f = attempt(src, f.unseen);
       if (!best || f.probs.length < best.probs.length) best = f;
       if (!f.layout) break;
     }
     return best;
   }
-  function attempt(src) {
+  function attempt(src, forgotten = new Set()) {
     const probs = [],
       seen = new Set(),
       steps = [],
@@ -81,6 +83,12 @@ export function readerOf(stage, tools) {
         if ((line.match(/"/g) || []).length % 2) die('A quote mark is missing.');
         /* what people write in their own way becomes a line, or a few, in the words of the language */
         if (!extra.plain && extra.body === undefined) {
+          const parts = inTurn(line);
+          if (parts.length > 1)
+            return parts.forEach((q, k) => {
+              run(q, L, fresh && !k, extra);
+              remember();
+            });
           const instead = natural(line, {
             names: film.st,
             taken: w => film.st.has(w) || groups.has(w) || sheets.has(w),
@@ -331,7 +339,29 @@ export function readerOf(stage, tools) {
       )
         [script[i - 1], script[i]] = [q, early];
     });
-    for (const { line, at, fresh, ...extra } of script) run(line, at, fresh, extra);
+    /* a forgotten thing appears where it is made, or together with what it belongs to or stands next to */
+    let alone = null;
+    const remember = () => {
+      for (let again = true; again;) {
+        again = false;
+        for (const id of forgotten) {
+          const o = film.st.get(id);
+          if (!o || o.alpha) continue;
+          const others = [o.rel?.ref, o.of, o.from, o.to].filter(q => film.st.has(q));
+          if (others.some(q => !film.st.get(q).alpha)) continue;
+          forgotten.delete(id);
+          const step = steps.at(-1),
+            joins = step && (others.length || step === alone);
+          run(`${joins ? 'with ' : ''}${o.type === 'text' ? 'show' : 'draw'} ${id}`, o.line, false, { plain: true });
+          if (!others.length) alone = steps.at(-1);
+          again = true;
+        }
+      }
+    };
+    for (const { line, at, fresh, ...extra } of script) {
+      run(line, at, fresh, extra);
+      if (forgotten.size) remember();
+    }
     const hidden = new Set();
     for (const s of steps)
       for (const o of s.b.values())
@@ -343,10 +373,14 @@ export function readerOf(stage, tools) {
           );
         }
     const shown = new Set(steps.flatMap(s => [...s.b.values()].filter(o => o.alpha).map(o => o.id)));
-    for (const o of film.st.values()) if (!shown.has(o.id)) add(o.line, `${say(o)} is made but never shown.`);
+    /* a path can stay hidden when something only moves along it */
+    const guides = new Set([...src.matchAll(/\balong\s+(\w+)/gi)].map(m => m[1].toLowerCase())),
+      unseen = new Set([...film.st.values()].filter(o => !shown.has(o.id) && !guides.has(o.id)).map(o => o.id));
+    for (const id of unseen) add(film.st.get(id).line, `${say(film.st.get(id))} is made but never shown.`);
     if (cues.length) film.t = Math.max(film.t, cues.at(-1).end + 0.3);
     return {
       layout: probs.some(p => / at [\d.]+s\./.test(p.msg)),
+      unseen,
       steps,
       cues,
       look: film.look,

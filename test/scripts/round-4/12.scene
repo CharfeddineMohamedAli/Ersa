@@ -1,0 +1,16 @@
+look dark
+text t "Why the tides rise and fall" at top
+circle e blue filled
+icon m "moon" right of e
+circle b1 cyan, size 0.3, right of e
+circle b2 cyan, size 0.3, left of e
+arrow a from m to b1
+text w "Moon's pull" above a
+say "The Moon's pull lifts the ocean into a bulge on the side facing it."
+draw e and m and b1 and b2 and a and w
+say "A second bulge forms on the far side, where the water is left behind."
+group earth e and b1 and b2
+say "As the Earth turns, each coast passes through the bulges."
+spin earth 2 for 6
+fade w
+say "So most coasts see about two high tides every day."

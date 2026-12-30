@@ -1,0 +1,16 @@
+look dark
+equation e "3 + (-5) = ?" at top
+numberline n from -4 to 4 mark 3
+say "Start at 3 on the number line."
+draw n
+wait 1
+text w "adding -5 = 5 steps left" below n
+say "Adding -5 means moving 5 steps to the left."
+turn n into -2
+wait 2
+say "We land on -2, so 3 + (-5) = -2."
+turn e into "3 + (-5) = -2"
+wait 2
+fade w
+fade n
+fade e

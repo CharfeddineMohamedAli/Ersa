@@ -1,0 +1,20 @@
+look dark
+say "A for loop repeats a set number of times. A while loop repeats until its condition fails."
+code f python at left
+for i in range(3):
+    print(i)
+end
+code w python at right
+count = 0
+while count < 3:
+    print(count)
+    count = count + 1
+end
+draw f and w
+say "The for loop counts through its steps: 0, 1 and 2."
+highlight f 1 to 1
+say "The while loop checks its condition each time, so it needs a counter."
+highlight f all
+highlight w 2 to 2
+highlight w all
+say "Both print 0, 1 and 2 here."

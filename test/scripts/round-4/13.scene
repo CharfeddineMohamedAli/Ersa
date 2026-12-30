@@ -1,0 +1,18 @@
+look dark
+text t "Why a spinning skater speeds up" at top
+icon p "person"
+circle a1 yellow, size 0.2, left of p
+circle a2 yellow, size 0.2, right of p
+text c1 "Arms out: slow" below p
+say "When a skater spins with her arms out, she turns slowly."
+draw p and a1 and a2 and c1
+group sk p and a1 and a2
+spin sk 2 for 4
+fade c1
+say "Pulling her arms in moves the weight closer to the spin axis."
+move a1 right of p for 1
+move a2 left of p for 1
+text c2 "Arms in: fast" below p
+draw c2
+say "Her spin speeds up, because the spin is kept steady as the weight moves in."
+spin sk 3 for 3
