@@ -117,6 +117,89 @@ turn g into "cos(x)"`,
       },
       { title: 'Area of a circle', example: 'Circle area' },
       { title: 'Pythagoras', example: 'Right triangle' },
+      {
+        title: 'Square of a + b + c',
+        script: `# A square with sides a + b + c, cut into nine pieces
+title "What is (a + b + c)^2 ?"
+plane p from -4 to 4, gray, size 0.98 at 50% 45%
+
+polygon aa "-3 3, 0 3, 0 0, -3 0" on p, blue
+polygon bb "0 0, 2 0, 2 -2, 0 -2" on p, green
+polygon cc "2 -2, 3 -2, 3 -3, 2 -3" on p, orange
+polygon ba "0 3, 2 3, 2 0, 0 0" on p, purple
+polygon ab "-3 0, 0 0, 0 -2, -3 -2" on p, purple
+polygon ca "2 3, 3 3, 3 0, 2 0" on p, pink
+polygon ac "-3 -2, 0 -2, 0 -3, -3 -3" on p, pink
+polygon cb "2 0, 3 0, 3 -2, 2 -2" on p, yellow
+polygon bc "0 -2, 2 -2, 2 -3, 0 -3" on p, yellow
+
+# what is written on them
+equation taa "a^2" inside aa, size 0.9
+equation tbb "b^2" inside bb, size 0.9
+equation tcc "c^2" inside cc, size 0.55
+equation tba "ab" inside ba, size 0.9
+equation tab "ab" inside ab, size 0.9
+equation tca "ac" inside ca, size 0.55
+equation tac "ac" inside ac, size 0.55
+equation tcb "bc" inside cb, size 0.55
+equation tbc "bc" inside bc, size 0.55
+
+# the sides
+equation xa "a" above aa, size 0.8
+equation xb "b" above ba, size 0.8
+equation xc "c" above ca, size 0.8
+equation ya "a" left of aa, size 0.8
+equation yb "b" left of ab, size 0.8
+equation yc "c" left of ac, size 0.8
+equation f "a^2+b^2+c^2" at 50% 73%, size 0.8
+
+show the title
+show p for 0.1
+with dim p to 1% for 0.1
+say "Each side is a + b + c."
+draw aa and bb and cc and ab and ba and ac and ca and bc and cb
+show xa and xb and xc and ya and yb and yc
+say "Three pieces are squares."
+show taa and tbb and tcc
+flash aa and bb and cc
+show f
+color f "a^2" blue
+with color f "b^2" green
+with color f "c^2" orange
+say "The others come in pairs."
+show tba and tab
+flash ba and ab
+turn f into "a^2+b^2+c^2+2ab"
+with color f "2ab" purple
+show tca and tac
+flash ca and ac
+turn f into "a^2+b^2+c^2+2ab+2ac"
+with color f "2ac" pink
+show tcb and tbc
+flash cb and bc
+turn f into "a^2+b^2+c^2+2ab+2ac+2bc"
+with color f "2bc" yellow
+say "Nine pieces, one square."
+fade xa and xb and xc and ya and yb and yc
+turn aa into "-3.3 3.3, -0.3 3.3, -0.3 0.3, -3.3 0.3"
+with turn cc into "2.3 -2.3, 3.3 -2.3, 3.3 -3.3, 2.3 -3.3"
+with turn ba into "0 3.3, 2 3.3, 2 0.3, 0 0.3"
+with turn ab into "-3.3 0, -0.3 0, -0.3 -2, -3.3 -2"
+with turn ca into "2.3 3.3, 3.3 3.3, 3.3 0.3, 2.3 0.3"
+with turn ac into "-3.3 -2.3, -0.3 -2.3, -0.3 -3.3, -3.3 -3.3"
+with turn cb into "2.3 0, 3.3 0, 3.3 -2, 2.3 -2"
+with turn bc into "0 -2.3, 2 -2.3, 2 -3.3, 0 -3.3"
+turn aa into "-3 3, 0 3, 0 0, -3 0"
+with turn cc into "2 -2, 3 -2, 3 -3, 2 -3"
+with turn ba into "0 3, 2 3, 2 0, 0 0"
+with turn ab into "-3 0, 0 0, 0 -2, -3 -2"
+with turn ca into "2 3, 3 3, 3 0, 2 0"
+with turn ac into "-3 -2, 0 -2, 0 -3, -3 -3"
+with turn cb into "2 0, 3 0, 3 -2, 2 -2"
+with turn bc into "0 -2, 2 -2, 2 -3, 0 -3"
+flash f
+wait 2`,
+      },
       { title: 'Times tables', example: 'Dots' },
       { title: 'Double a cube', example: '3D cube' },
     ],
