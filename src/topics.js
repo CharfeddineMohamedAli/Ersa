@@ -122,6 +122,93 @@ turn g into "cos(x)"`,
     ],
   },
   {
+    subject: 'Chemistry',
+    topics: [
+      {
+        title: 'How water is made',
+        script: `# Take a 2 away and see what Ersa says
+look night
+title "How water is made"
+molecule m "2H2 + O2"
+equation e "2H_2 + O_2 -> 2H_2O" at bottom
+show the title
+draw m
+
+say "Two hydrogen molecules and one oxygen molecule."
+show e
+say "The bonds break, and the atoms find new partners."
+turn m into "2H2O"
+say "Now there are two water molecules, with the same atoms."
+wait 1`,
+      },
+      {
+        title: 'Take a molecule apart',
+        script: `# Try "ammonia", "ethanol" or "benzene"
+look night
+title "Methane"
+molecule m "CH4"
+show the title
+draw m
+
+say "One carbon atom holds four hydrogen atoms."
+wait 1
+split m
+say "Every line between them was a bond."
+wait 1
+join m`,
+      },
+      {
+        title: 'What happens when gas burns?',
+        script: `# Count the atoms before and after
+look night
+title "Methane burns"
+molecule m "CH4 + 2O2"
+equation e "CH_4 + 2O_2 -> CO_2 + 2H_2O" at bottom
+show the title
+draw m
+show e
+
+say "The gas needs oxygen from the air."
+wait 1
+say "It becomes carbon dioxide and water, and gives off heat."
+turn m into "CO2 + 2H2O"
+wait 1`,
+      },
+      {
+        title: 'What a leaf does with light',
+        script: `# Count the atoms. In a real leaf, they take a longer way
+look night
+title "Photosynthesis"
+molecule m "6CO2 + 6H2O"
+equation e "6CO_2 + 6H_2O -> C_6H_12O_6 + 6O_2" at bottom
+show the title
+draw m
+show e
+
+say "A leaf takes in carbon dioxide and water."
+wait 1
+say "With energy from light, they become sugar and oxygen."
+turn m into "C6H12O6 + 6O2" for 5
+wait 1`,
+      },
+      {
+        title: 'How table salt forms',
+        script: `# Now try "2K + Cl2" and "2KCl"
+look night
+title "How table salt forms"
+molecule m "2Na + Cl2"
+show the title
+draw m
+
+say "Sodium is a soft metal, and chlorine is a poisonous gas."
+wait 1
+turn m into "2NaCl"
+say "Together they make the salt on your table."
+wait 1`,
+      },
+    ],
+  },
+  {
     subject: 'Nature',
     topics: [
       {

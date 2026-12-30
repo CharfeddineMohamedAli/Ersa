@@ -235,6 +235,20 @@ end`,
     next: 'Highlight line 1 at the end.',
   },
   {
+    id: 'molecule',
+    title: 'Build and split molecules',
+    text: [
+      'Write the formula in quotes. Split takes the molecule apart, and join puts it back together.',
+      'Turn one side of a reaction into the other, and the atoms find their new molecules. No atom can vanish, so both sides need the same ones.',
+    ],
+    script: `molecule m "2H2 + O2"
+draw m
+split m
+join m
+turn m into "2H2O"`,
+    next: 'Change O2 to 2O2 and read the message.',
+  },
+  {
     part: 'Make a video',
     id: 'say',
     title: 'Tell the story',
