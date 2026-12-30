@@ -39,6 +39,12 @@ test('dims the glow together with the thing', { skip }, async () => {
   assert.ok(dim.every((v, i) => Math.abs(v - empty[i]) < 12));
 });
 
+test('writes numbers on a plane', { skip }, async () => {
+  const draw = extra => renderFrame({ script: `plane p from -3 to 3${extra}\ndraw p` });
+  assert.ok(!(await draw(', numbers')).equals(await draw('')));
+  assert.ok((await draw(' with numbers')).equals(await draw(', numbers')));
+});
+
 test('uses images in the folder and refuses the ones outside it', { skip }, async () => {
   const picture = canvas.createCanvas(40, 20).toBuffer('image/png');
   writeFileSync(join(folder, 'in.png'), picture);

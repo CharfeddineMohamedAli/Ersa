@@ -22,7 +22,7 @@ graph g "x^2 - 1" from -3 to 3      (add numbers to label the axes; add y -2 to 
 curve k "x + 1" on g                (another curve on the same axes)
 point p on g at 1   tangent t on g at 1             (at an x value; g can also be a curve)
 area a under g from 0 to 2          area a under g from 0 to 2 in 8 bars
-plane p from -4 to 4                (a grid that matrices can change)
+plane p from -4 to 4                (a grid that matrices can change; add numbers to label the axes)
 vector v 2 1 on p
 field f "-y, x" on p                (an arrow at every place; three formulas in a space)
 flow f "-y, x" on p                 (the same as moving streams)

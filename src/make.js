@@ -328,7 +328,7 @@ export function makerOf(stage, { setModel, setMolecule, setPicture, equation, se
       } else if ((w === 'length' && v === 'line' && !joins) || (w === 'degrees' && v === 'angle')) {
         row.i++;
         o.measure = true;
-      } else if (w === 'numbers' && (v === 'graph' || v === 'space')) {
+      } else if (w === 'numbers' && ['graph', 'plane', 'space'].includes(v)) {
         row.i++;
         o.numbers = true;
       } else if ((w === 'on' || w === 'in') && (SOLIDS.includes(v) || v === 'model' || SOLIDS.includes(o.parts?.[0].type))) {

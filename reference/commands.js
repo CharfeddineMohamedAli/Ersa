@@ -472,9 +472,9 @@ apply "0 -1; 1 0" to p`,
   {
     id: 'corners',
     word: 'polygon on a plane',
-    text: 'Draws a shape from its corners. Add length to a line to write how long it is.',
+    text: 'Draws a shape from its corners. Add numbers to label the grid, and length to a line to write how long it is.',
     also: 'triangle pythagoras corners coordinates length side',
-    script: `plane p from -4 to 4
+    script: `plane p from -4 to 4, numbers
 polygon t "-2 -1, 2 -1, -2 2" on p
 line l from 2 -1 to -2 2 on p length
 draw p

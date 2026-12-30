@@ -279,6 +279,20 @@ export function plotter({ g, stroke, fitText, lerp, num, skin }) {
           stroke([at(-far * part, k), at(far * part, k)], 1);
         }
       });
+      if (!b.numbers) return;
+      /* each number sits in the corner of its two lines, so what is drawn along them doesn't cover it */
+      const marks = ticks(b.x0, b.x1, b.x1 > 6 ? 5 : b.x1 * 2),
+        size = Math.min(26, Math.max(20, unit * 0.36));
+      g.fillStyle = skin().colors.ink;
+      g.globalAlpha = al * Math.max(0, part * 2 - 1);
+      for (const v of marks.at) {
+        if (Math.abs(v) < 1e-9) continue;
+        const text = num(v, marks.digits),
+          half = (text.length * size) / 3.6 + 8;
+        for (const [x, y] of [at(v, 0), at(0, v)])
+          if (Math.abs(x - o.x) <= o.w / 2 + 1 && Math.abs(y - o.y) <= o.h / 2 + 1)
+            fitText(text, x - half, y + size * 0.75, size, unit * 2);
+      }
     },
     vector(o, host, part, al, p) {
       const { a, b } = o,
