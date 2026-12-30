@@ -6,7 +6,7 @@ export const LESSONS = [
     title: 'Your first animation',
     text: [
       'The first line makes a circle and names it c. The second line draws it.',
-      'Things stay hidden until you draw or show them.',
+      'Things stay hidden until you draw or show them. You can also say it in your own words: draw a red circle.',
     ],
     script: `circle c
 draw c`,

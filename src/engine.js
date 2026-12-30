@@ -2,6 +2,7 @@ import { typesetter } from './equation.js';
 import { formula } from './formula.js';
 import { ICON_COLORS, ICONS } from './icons.js';
 import { EASES, unroll } from './motion.js';
+import { natural } from './natural.js';
 import { through } from './data.js';
 import { codeSize, cornersFrom, evenly, extras, middleOf, numbersFrom, partsFrom, setCode, setField } from './extras.js';
 import { assembled, BUILT_IN_MODELS, builtInModel, extent, paintModel, solidModel } from './models.js';
@@ -1072,21 +1073,24 @@ export function createEngine(canvas, options = {}) {
         probs.push({ line, msg });
       }
     };
-    let look = null;
+    let look = null,
+      recent = null;
     const defs = new Map(),
       sheets = new Map();
     const say = o =>
-      o.kind
-        ? `${o.kind} ${o.id}`
-        : o.plain
-          ? `line ${o.id}`
-          : o.math
-            ? `equation ${o.id}`
-            : o.num !== undefined
-              ? `number ${o.id}`
-              : o.type === 'text'
-                ? `text ${o.id}`
-                : `${o.type} ${o.id}`;
+      o.id === (o.kind ?? (o.math ? 'equation' : o.num !== undefined ? 'number' : o.type))
+        ? `the ${o.id}`
+        : o.kind
+          ? `${o.kind} ${o.id}`
+          : o.plain
+            ? `line ${o.id}`
+            : o.math
+              ? `equation ${o.id}`
+              : o.num !== undefined
+                ? `number ${o.id}`
+                : o.type === 'text'
+                  ? `text ${o.id}`
+                  : `${o.type} ${o.id}`;
     const clone = () => new Map([...st].map(([k, o]) => [k, { ...o, rel: o.rel && { ...o.rel } }]));
     const groups = new Map();
     const run = (line, L, fresh, extra = {}) => {
@@ -1096,6 +1100,16 @@ export function createEngine(canvas, options = {}) {
       };
       try {
         if ((line.match(/"/g) || []).length % 2) die('A quote mark is missing.');
+        /* what people write in their own way becomes a line, or a few, in the words of the language */
+        if (!extra.plain && extra.body === undefined) {
+          const instead = natural(line, {
+            names: st,
+            taken: w => st.has(w) || groups.has(w) || sheets.has(w),
+            made: w => defs.has(w),
+            it: recent,
+          });
+          if (instead) return instead.forEach((q, k) => run(q, L, fresh && !k, { ...extra, plain: true }));
+        }
         const T = [...line.matchAll(/"([^"]*)"|[^\s,"]+/g)].map(m => (m[1] !== undefined ? { q: m[1] } : m[0].toLowerCase()));
         let i = 0;
         const word = what => {
@@ -1104,7 +1118,9 @@ export function createEngine(canvas, options = {}) {
           return w;
         };
         const known = (w, s = st) =>
-          s.get(w) || die(`Nothing is named "${w}" yet.${near(w, s.keys()) || ' Make it on an earlier line.'}`);
+          (w?.q !== undefined && die(`Use the name of the thing here, not "${w.q}" in quotes.`)) ||
+          s.get(w) ||
+          die(`Nothing is named "${w}" yet.${near(w, s.keys()) || ' Make it on an earlier line.'}`);
         const position = () => {
           let w = T[i];
           if (w === 'to' || w === 'at') {
@@ -1134,6 +1150,7 @@ export function createEngine(canvas, options = {}) {
             i += 2;
             return { xy };
           }
+          if (st.has(w)) die(`Say which side of ${w}, like: right of ${w}, above ${w} or inside ${w}`);
           die('Position not understood. Try "at top", "above c" or "at 25% 60%".');
         };
         /* "d month sales rows 1 to 8": which columns and rows of some data. T[i] is the name of the data */
@@ -1352,7 +1369,8 @@ export function createEngine(canvas, options = {}) {
         }
         if (TYPES.includes(v) || defs.has(v)) {
           const id = word('a name after ' + (counts ? 'number' : v));
-          if (RESERVED.includes(id)) die(`"${id}" is a word of the language. Pick another name.`);
+          if (RESERVED.includes(id) && !(extra.plain && id === (eq ? 'equation' : v)))
+            die(`"${id}" is a word of the language. Pick another name.`);
           if (st.has(id) || groups.has(id)) die(`The name "${id}" is already used.`);
           const o = {
             id,
@@ -1713,9 +1731,9 @@ export function createEngine(canvas, options = {}) {
               o.size = s;
             } else if (w === 'from' && (v === 'graph' || v === 'numberline' || v === 'plane' || v === 'space')) {
               i++;
-              const a = +word('a number');
+              const a = amount();
               if (word('"to"') !== 'to') die('Write it like: from -3 to 3');
-              const b = +word('a number');
+              const b = amount();
               if (!(b > a)) die('The range must go from a smaller to a larger number.');
               o.x0 = a;
               o.x1 = b;
@@ -1759,6 +1777,7 @@ export function createEngine(canvas, options = {}) {
           if (mark !== undefined) setMark(o, mark);
           setSize(o);
           st.set(id, o);
+          recent = id;
           return;
         }
         if (!VERBS.includes(v)) die(`Unknown word "${v}".${near(v, [...TYPES, ...VERBS])}`);
@@ -1773,6 +1792,8 @@ export function createEngine(canvas, options = {}) {
           if (T[i]) add(L, 'Extra words after the narration are ignored.');
           return;
         }
+        const about = T.slice(i).filter(w => st.has(w));
+        if (about.length) recent = ['draw', 'show', 'fade'].includes(v) ? about.at(-1) : about[0];
         layout(st);
         const last =
           together && !fresh && steps.length && steps.at(-1).v !== 'wait' && (cues.at(-1)?.t0 ?? 0) <= steps.at(-1).t0

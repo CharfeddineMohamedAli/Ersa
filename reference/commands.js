@@ -2,6 +2,30 @@
    "also" holds the other words people search for, and "for" the words of the language that the entry explains. */
 export const COMMANDS = [
   {
+    part: 'Start here',
+    id: 'own-words',
+    word: 'In your own words',
+    text: 'Write it the way you would say it. "Hide the circle" and "fade c" both work. "It" is the last thing you used.',
+    also: 'natural simple english easy beginner start the it make hide',
+    script: `draw a red circle on the left
+draw a blue square on the right
+move the circle to the top
+make it bigger
+turn the square into a triangle
+hide the circle`,
+  },
+  {
+    id: 'names',
+    word: 'Names',
+    text: 'A name helps when a script has many things. Write it after the kind of thing: here, a and b are names.',
+    also: 'name call letter variable a b c',
+    script: `circle a at left, size 0.6
+circle b at right, size 0.6
+draw a and b
+move a to top
+with move b to bottom`,
+  },
+  {
     part: 'Shapes and words',
     id: 'circle',
     word: 'circle, square, rectangle, triangle',

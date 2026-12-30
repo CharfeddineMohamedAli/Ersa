@@ -4,7 +4,13 @@ export function formula(s, letters = ['x']) {
   const words =
     s
       .toLowerCase()
-      .replace(/^\s*[yz]\s*=/, '')
+      .replace(/^\s*(?:[yz]|[a-z]\s*\([a-z\s,]*\))\s*=/, '')
+      /* the way it looks on paper: x², 2 × 3, √x */
+      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => '^' + [...m].map(c => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''))
+      .replace(/[×·]/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/−/g, '-')
+      .replace(/√/g, 'sqrt ')
       .match(/\d+\.?\d*|\.\d+|[a-z]+|\S/g) || [];
   let i = 0;
   const F = {
@@ -84,9 +90,23 @@ export function formula(s, letters = ['x']) {
     if (k === 'pi' || k === 'π') return () => Math.PI;
     if (k === 'e') return () => Math.E;
     if (k !== undefined && Object.hasOwn(F, k)) {
-      if (t[i] !== '(') throw 0;
-      const a = atom();
-      return x => F[k](a(x));
+      /* sin(x), sin x, sin 2x and sin^2 x */
+      let power = null;
+      if (t[i] === '^') {
+        i++;
+        power = atom();
+      }
+      let a;
+      if (t[i] === '(') a = atom();
+      else {
+        a = pow();
+        while (i < t.length && !'+-*/)'.includes(t[i]) && !Object.hasOwn(F, t[i])) {
+          const l = a,
+            r = pow();
+          a = x => l(x) * r(x);
+        }
+      }
+      return power ? x => F[k](a(x)) ** power(x) : x => F[k](a(x));
     }
     if (k !== undefined && !isNaN(k)) return () => +k;
     throw 0;

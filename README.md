@@ -31,6 +31,16 @@ show e
 flash d
 ```
 
+You don't have to know the exact words. This works too:
+
+```text
+draw a red circle on the left
+move it to the top
+turn it into a blue square
+wait 2 seconds
+hide it
+```
+
 Don't want to write it yourself? The guide to the language fits on [one page](docs/language.md). Paste it into any AI chat with your topic, then paste the answer into the editor.
 
 ## Explain math
@@ -236,6 +246,7 @@ To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 | ------------------- | ---------------------------------------------------------------- |
 | `src/words.js`      | The vocabulary, colors and video formats                         |
 | `src/engine.js`     | Reads the script, lays it out, checks it and draws it            |
+| `src/natural.js`    | Turns everyday wording into the words of the language            |
 | `src/solids.js`     | The 3D shapes                                                    |
 | `src/models.js`     | Reads and draws 3D model files                                   |
 | `src/space.js`      | The 3D view that shapes and models share                         |

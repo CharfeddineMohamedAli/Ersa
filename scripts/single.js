@@ -9,12 +9,13 @@ const order = [
   'plots',
   'space',
   'world',
+  'solids',
   'models',
   'simulate',
-  'solids',
   'words',
   'data',
   'motion',
+  'natural',
   'guide',
   'examples',
   'write',
@@ -22,6 +23,10 @@ const order = [
   'storyboard',
   'engine',
 ];
+for (const name of order)
+  for (const [, needs] of read(`src/${name}.js`).matchAll(/^import [^;]*from '\.\/(\w+)\.js';/gm))
+    if (!order.slice(0, order.indexOf(name)).includes(needs))
+      throw new Error(`src/${name}.js needs src/${needs}.js, so put "${needs}" before it in scripts/single.js.`);
 const library = order
   .map(name =>
     read(`src/${name}.js`)
