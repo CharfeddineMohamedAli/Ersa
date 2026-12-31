@@ -5,8 +5,10 @@ import { COL, LOOKS } from '../data/looks.js';
 import { EASES } from '../engine/ease.js';
 import { SOLIDS } from '../engine/solids.js';
 import { isCountry } from '../things/globe.js';
+import { THINGS } from '../things/index.js';
 import { MOLECULES, MOLECULE_NAMES, isFormula } from '../things/molecules.js';
-import { SHAPES, TYPES, VERBS } from './words.js';
+import { SHAPES } from '../things/shapes.js';
+import { TYPES, VERBS } from './words.js';
 
 const ACTIONS = {
     draw: 'create sketch',
@@ -30,7 +32,7 @@ const ACTIONS = {
     clear: '',
     background: 'theme',
   },
-  THINGS = {
+  SYNONYMS = {
     text: 'label title heading subtitle',
     equation: 'formula',
     graph: 'plot function',
@@ -78,19 +80,9 @@ const ACTIONS = {
     ...EDGES,
     ...FINISH,
   ],
-  /* and what only some kinds have */
-  EXTRAS = {
-    graph: ['numbers'],
-    plane: ['numbers', 'plain'],
-    space: ['numbers', 'plain'],
-    numberline: ['mark'],
-    pendulum: ['length', 'angle', 'double', 'slowing'],
-    spring: ['slowing'],
-    balls: ['falling'],
-  },
   invert = lists => Object.fromEntries(Object.entries(lists).flatMap(([to, words]) => words.split(' ').map(w => [w, to]))),
   ACTION = invert(ACTIONS),
-  THING = invert(THINGS);
+  THING = invert(SYNONYMS);
 
 /** Whether a word can start an action, or stand for a kind of thing. */
 export const isAction = w => Object.hasOwn(ACTION, w) || Object.hasOwn(ACTIONS, w);
@@ -322,7 +314,7 @@ export function natural(line, { names, taken, made, it }) {
     T = was;
     /* "text top "Hello"" and "cube big" have names that look like something else */
     const next = rest[0],
-      detail = own(COL, next) || AFTER.includes(next) || EXTRAS[kind.type]?.includes(next) || /^-?[\d.]+%?$/.test(next),
+      detail = own(COL, next) || AFTER.includes(next) || THINGS[kind.type]?.words?.includes(next) || /^-?[\d.]+%?$/.test(next),
       nameless =
         !isWord(next) ||
         (['graph', 'curve'].includes(kind.type) && !/^[a-z]\w*$/.test(next)) ||
@@ -602,8 +594,7 @@ export function natural(line, { names, taken, made, it }) {
       return close(T);
     }
     if (v === 'turn') {
-      if (type === 'globe' && rest.length > 1 && rest.slice(1).every(isWord)) rest = [rest[0], { q: rest.slice(1).join(' ') }];
-      if (type === 'molecule' && rest.length > 1 && rest.slice(1).every(isWord)) rest = [rest[0], { q: rest.slice(1).join(' ') }];
+      if (THINGS[type]?.loose && rest.length > 1 && rest.slice(1).every(isWord)) rest = [rest[0], { q: rest.slice(1).join(' ') }];
       if (rest[0] === 'from' && rest.includes('to') && type !== 'area') rest.splice(0, rest.indexOf('to'));
       if (rest[0] === 'to') rest[0] = 'into';
       if (rest[0] === 'back' && ['to', 'into'].includes(rest[1])) rest.splice(0, 2, 'into');

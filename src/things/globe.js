@@ -1,6 +1,6 @@
 /* The Earth with its real countries, seen from any side. */
 import { COUNTRIES } from '../data/countries.js';
-import { lerp, near, within } from '../engine/tools.js';
+import { blend, lerp, near, within } from '../engine/tools.js';
 
 const RAD = Math.PI / 180,
   /* other names for the same countries */
@@ -87,9 +87,11 @@ const world = () =>
     }),
   })));
 
-export function globes({ g, fitText, skin, blend }) {
+function pen({ g, fitText, stage }) {
   /* turned: how far around it is turned, lean: how far north we look from, both in radians */
-  return function drawGlobe(o, a, b, p, part, al) {
+  return (o, { from: a, p, part, al }) => {
+    const { b } = o;
+    g.translate(o.x, o.y);
     const r = (o.w / 2) * lerp(0.8, 1, part),
       [cy, sy] = [Math.cos(o.yaw), Math.sin(o.yaw)],
       [ct, st] = [Math.cos(o.tilt), Math.sin(o.tilt)],
@@ -98,7 +100,7 @@ export function globes({ g, fitText, skin, blend }) {
           Z = x * sy + z * cy;
         return [X, y * ct - Z * st, y * st + Z * ct];
       },
-      dark = skin().hides !== 'white',
+      dark = stage.skin.hides !== 'white',
       sea = dark ? ['#2f6fb5', '#123a6e'] : ['#a9d3ee', '#6fb0da'],
       land = dark ? '#6aa77a' : '#9cc48f',
       edge = dark ? '#1d4a3c' : '#ffffff';
@@ -203,3 +205,28 @@ export function globes({ g, fitText, skin, blend }) {
     g.restore();
   };
 }
+
+export const globe = {
+  glow: false,
+  spins: -1,
+  /* "turn g to South Africa" works without quotes */
+  loose: true,
+  size: () => [460, 460],
+  /* it starts with Africa and Europe in front */
+  make: o => void Object.assign(o, { yaw: 0.25, tilt: 0.35 }),
+  turn(o, w, row) {
+    if (!w?.q) row.die(`Say which country to turn to, like: turn ${o.id} to "Brazil"`);
+    const { lon, lat } = country(w.q),
+      to = lon * RAD;
+    /* the short way around */
+    o.yaw = to + Math.round((o.yaw - to) / (2 * Math.PI)) * 2 * Math.PI;
+    o.tilt = lat * RAD;
+    row.dur = 1.8;
+    return true;
+  },
+  tint(o, part, color) {
+    o.lit = { ...o.lit, [country(part).name]: color };
+    return true;
+  },
+  pen,
+};

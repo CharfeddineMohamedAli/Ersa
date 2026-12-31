@@ -113,7 +113,7 @@ test('checks camera moves', () => {
 });
 
 test('zoom and pan always fit what they look at', async () => {
-  const { createEngine } = await import('../src/engine/engine.js');
+  const { createEngine } = await import('../src/engine.js');
   const canvas = {
     getContext: () =>
       new Proxy({}, { get: (o, k) => (k === 'measureText' ? t => ({ width: t.length * 30 }) : (o[k] ?? (() => {}))) }),

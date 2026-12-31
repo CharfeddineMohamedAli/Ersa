@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
-import { createEngine } from '../src/engine/engine.js';
+import { createEngine } from '../src/engine.js';
 import { extent, paintModel, solidModel } from '../src/engine/models.js';
 import { SOLIDS } from '../src/engine/solids.js';
 import { builder, turning } from '../src/engine/world.js';

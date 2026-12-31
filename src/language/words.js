@@ -1,44 +1,9 @@
 /* The vocabulary of the language. */
-import { SOLIDS } from '../engine/solids.js';
-import { WORLDS } from '../things/simulate.js';
+import { THINGS } from '../things/index.js';
+import { SHAPES } from '../things/shapes.js';
 
-export const SHAPES = ['circle', 'square', 'rectangle', 'triangle', 'polygon'],
-  TYPES = [
-    ...SHAPES,
-    'text',
-    'equation',
-    'radius',
-    'arrow',
-    'graph',
-    'bars',
-    'numberline',
-    'dots',
-    ...SOLIDS,
-    'icon',
-    'image',
-    'model',
-    'number',
-    'curve',
-    'point',
-    'tangent',
-    'area',
-    'plane',
-    'vector',
-    'table',
-    'space',
-    'surface',
-    'path',
-    'brace',
-    'box',
-    'line',
-    'angle',
-    'field',
-    'flow',
-    'code',
-    'molecule',
-    'globe',
-    ...WORLDS,
-  ],
+/** Every thing that a script can make. */
+export const TYPES = Object.keys(THINGS).filter(type => type !== 'custom'),
   VERBS = [
     'draw',
     'show',

@@ -1,5 +1,8 @@
 /* Small worlds that follow the laws of physics: pendulums, springs, balls and planets.
    Each one gives the same movement every time, so a video looks the same whenever it is made. */
+import { lerp } from '../engine/tools.js';
+import { switchOn } from './reading.js';
+
 const G = 9.8,
   RATE = 60;
 const rad = d => (d * Math.PI) / 180;
@@ -148,8 +151,7 @@ export const WORLDS = Object.keys(MAKERS);
 /** Makes a simulation. "at(t)" gives its state after t seconds. */
 export const simulate = (kind, options = {}) => ({ kind, ...options, ...MAKERS[kind](options) });
 
-/** Draws simulations in their own box around 0, 0. */
-export function worlds({ g, stroke, lerp, colors }) {
+function pen({ g, stroke, stage }) {
   const ball = (x, y, r, solid = 1) => {
     const al = g.globalAlpha;
     g.beginPath();
@@ -159,7 +161,7 @@ export function worlds({ g, stroke, lerp, colors }) {
     g.globalAlpha = al;
   };
   const hang = (x, y, s) => {
-    g.strokeStyle = colors().gray;
+    g.strokeStyle = stage.skin.colors.gray;
     g.lineWidth = 6 * s;
     stroke(
       [
@@ -169,10 +171,13 @@ export function worlds({ g, stroke, lerp, colors }) {
       1,
     );
   };
-  return function draw(o, t, part, al, col) {
-    const { sim } = o.b,
+  return (o, { p, part, al, col }) => {
+    const { a, b } = o,
+      { sim } = b,
       s = o.w / sim.size[0],
+      t = lerp(a.clock, b.clock, p),
       now = sim.at(t);
+    g.translate(o.x, o.y);
     g.globalAlpha = al;
     g.lineCap = g.lineJoin = 'round';
     if (sim.kind === 'pendulum') {
@@ -199,7 +204,7 @@ export function worlds({ g, stroke, lerp, colors }) {
       g.globalAlpha = al;
       const P = [[0, y0], ...arms(now)];
       hang(0, y0, s);
-      g.strokeStyle = colors().gray;
+      g.strokeStyle = stage.skin.colors.gray;
       g.lineWidth = 5 * s;
       stroke(P, 1);
       g.fillStyle = col;
@@ -221,7 +226,7 @@ export function worlds({ g, stroke, lerp, colors }) {
       g.fill();
     } else if (sim.kind === 'balls') {
       const [w, h] = [o.w / 2, o.h / 2];
-      g.strokeStyle = colors().gray;
+      g.strokeStyle = stage.skin.colors.gray;
       g.lineWidth = 5 * s;
       stroke(
         [
@@ -242,7 +247,7 @@ export function worlds({ g, stroke, lerp, colors }) {
           Math.cos((k / 48) * Math.PI) * r * o.w,
           Math.sin((k / 48) * Math.PI) * r * o.w,
         ]);
-        g.strokeStyle = colors().gray;
+        g.strokeStyle = stage.skin.colors.gray;
         g.lineWidth = 2.5 * s;
         g.globalAlpha = al * 0.45;
         stroke(ring, part);
@@ -251,9 +256,44 @@ export function worlds({ g, stroke, lerp, colors }) {
       g.fillStyle = col;
       ball(0, 0, 40 * s * part);
       sim.orbits.forEach(({ r }, i) => {
-        g.fillStyle = g.shadowColor = colors()[names[i]];
+        g.fillStyle = g.shadowColor = stage.skin.colors[names[i]];
         ball(Math.cos(now[i]) * r * o.w, -Math.sin(now[i]) * r * o.w, (11 + ((i * 5) % 8)) * s * part);
       });
     }
   };
 }
+
+/* which words each kind knows */
+const KNOWS = { pendulum: ['double', 'slowing', 'length', 'angle'], spring: ['slowing'], balls: ['falling'], planets: [] },
+  MOST = { balls: 40, planets: 8 };
+const world = type => ({
+  ink: 'next',
+  fits: true,
+  words: KNOWS[type],
+  size: o => o.sim.size,
+  make(o, row) {
+    const { T, die } = row,
+      most = MOST[type];
+    o.how = {};
+    o.color = type === 'planets' ? 'yellow' : 'blue';
+    if (!most || !/^\d+$/.test(T[row.i])) return;
+    o.how.count = +T[row.i++];
+    if (!(o.how.count >= 1 && o.how.count <= most)) die(`Use 1 to ${most} ${type}, like: ${type} ${o.id} 5`);
+  },
+  word(o, w, row) {
+    const { T, word, die } = row,
+      measured = w === 'length' || w === 'angle';
+    if (!KNOWS[type].includes(w)) return ['double', 'slowing', 'falling'].includes(w) && die(`"${w}" doesn't fit ${type}.`);
+    if (!measured) return switchOn(o.how, row, w);
+    row.i++;
+    const n = +String(word('a number')).replace(/°|deg(rees)?$/, '');
+    if (w === 'length' && !(n >= 0.2 && n <= 2.5)) die('The length must be from 0.2 to 2.5 metres.');
+    if (w === 'angle' && !(Math.abs(n) >= 1 && Math.abs(n) <= 179)) die('The angle must be from 1 to 179 degrees.');
+    if (/^(degrees?|deg|m|metres?|meters?)$/.test(T[row.i])) row.i++;
+    o.how[w] = n;
+    return true;
+  },
+  finish: o => void Object.assign(o, { sim: simulate(type, o.how), clock: 0 }),
+  pen,
+});
+export const worlds = Object.fromEntries(WORLDS.map(type => [type, world(type)]));

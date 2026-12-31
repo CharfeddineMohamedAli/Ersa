@@ -166,18 +166,3 @@ export function holds(text, names, values, world) {
     if (typeof v !== 'number') throw new Error(`"${q.trim()}" isn't a number, so ${sign} can't compare it.`);
   return { '>': a > b, '<': a < b, '>=': a >= b - 1e-9, '<=': a <= b + 1e-9 }[sign];
 }
-
-/** A line through points, as a function. Outside of them there is nothing. */
-export function through(points) {
-  const P = [...points].sort((a, b) => a[0] - b[0]);
-  return x => {
-    let [low, high] = [0, P.length - 1];
-    if (!(x >= P[low][0] - 1e-9 && x <= P[high][0] + 1e-9)) return NaN;
-    while (high - low > 1) {
-      const middle = (low + high) >> 1;
-      P[middle][0] <= x ? (low = middle) : (high = middle);
-    }
-    const [a, b] = [P[low], P[high]];
-    return b[0] === a[0] ? a[1] : a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
-  };
-}

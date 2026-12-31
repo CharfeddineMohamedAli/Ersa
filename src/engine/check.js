@@ -1,6 +1,6 @@
 /* Stands in for a canvas, so scripts can be checked where there is none, such as Node.
    Text widths are estimates based on Arial, so a very tight fit can be judged differently in a browser. */
-import { createEngine } from './engine.js';
+import { createEngine } from '../engine.js';
 
 const NARROW = /[iljtfrI.,:;'!|()[\] ]/;
 const WIDE = /[mwMW%@—]/;

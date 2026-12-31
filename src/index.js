@@ -1,4 +1,4 @@
-export { createEngine } from './engine/engine.js';
+export { createEngine } from './engine.js';
 export { createPlayer } from './engine/player.js';
 export { check } from './engine/check.js';
 export { drawStoryboard } from './engine/storyboard.js';

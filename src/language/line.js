@@ -3,12 +3,12 @@ import { ICONS } from '../data/icons.js';
 import { COL } from '../data/looks.js';
 import { SOLIDS } from '../engine/solids.js';
 import { near } from '../engine/tools.js';
-import { fillBars, setPoints } from '../things/contents.js';
-import { partsFrom } from '../things/extras.js';
+import { partsFrom } from '../things/custom.js';
+import { THINGS } from '../things/index.js';
+import { SHAPES } from '../things/shapes.js';
 import { unroll } from './repeat.js';
-import { SHAPES } from './words.js';
 
-export function lineReader(stage, { equation, spot }) {
+export function lineReader(stage, { equation, spot, has, resize }) {
   return function readLine(film, row) {
     const { st, sheets, say, defs, add } = film;
     const { line } = row;
@@ -104,41 +104,7 @@ export function lineReader(stage, { equation, spot }) {
 
     const show = v => (typeof v === 'number' ? String(+v.toFixed(2)) : v);
 
-    const useData = o => {
-      const kind = o.type;
-      if (kind === 'table') {
-        const { name, sheet, cols, rows } = fromData(kind);
-        if (rows.length > 8)
-          die(
-            `A table has room for 8 rows, and this has ${rows.length}. Write it like: table ${o.id} from ${name} rows 1 to 8, or: top 5`,
-          );
-        o.rows = [cols.map(k => sheet.heads[k]), ...rows.map(q => cols.map(k => show(q[k])))];
-      } else if (kind === 'bars') {
-        const { name, sheet, cols, rows } = fromData(kind, 2);
-        if (rows.length > 8)
-          die(
-            `Bars have room for 8 rows, and this has ${rows.length}. Write it like: bars ${o.id} from ${name} ${cols.map(k => sheet.columns[k]).join(' ')} top 8`,
-          );
-        if (rows.some(q => typeof q[cols[1]] !== 'number'))
-          die(`The column "${sheet.columns[cols[1]]}" needs a number in every row.`);
-        const was = o.vals;
-        fillBars(
-          o,
-          rows.map(q => [null, show(q[cols[0]]), show(q[cols[1]]), '']),
-        );
-        return was;
-      } else {
-        const { sheet, cols, rows } = fromData(kind, 2),
-          [x, y] = cols,
-          /* names such as months go side by side */
-          named = rows.some(q => typeof q[x] !== 'number'),
-          points = rows.map((q, k) => [named ? k + 1 : q[x], q[y]]).filter(q => typeof q[1] === 'number');
-        if (!points.length) die(`The column "${sheet.columns[y]}" has no numbers.`);
-        const dotted = T[row.i] === 'points' || T[row.i] === 'dots';
-        if (dotted) row.i++;
-        setPoints(o, points, named ? rows.map(q => show(q[x])) : null, dotted);
-      }
-    };
+    const useData = o => THINGS[o.type].data(o, row);
 
     const isData = k => T[k] === 'from' && sheets.has(T[k + 1]);
 
@@ -193,6 +159,12 @@ export function lineReader(stage, { equation, spot }) {
       }
     };
     return Object.assign(row, {
+      film,
+      stage,
+      equation,
+      spot,
+      has,
+      resize,
       die,
       T,
       word,

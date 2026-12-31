@@ -1,11 +1,11 @@
 /* Reads a script and builds the film: what is there before and after every step, and when it happens. */
 import { LOOKS } from '../data/looks.js';
 import { EASES } from '../engine/ease.js';
-import { box, clash, is3D, isLine } from '../engine/layout.js';
+import { boxOf, clash, is3D, isLine } from '../engine/places.js';
 import { near } from '../engine/tools.js';
 import { actionsOf } from './act.js';
 import { lineReader } from './line.js';
-import { makerOf } from './make.js';
+import { make } from './make.js';
 import { inTurn, natural } from './natural.js';
 import { unroll } from './repeat.js';
 import { RESERVED, TYPES, VERBS } from './words.js';
@@ -14,7 +14,6 @@ export function readerOf(stage, tools) {
   const { wrap, EDGE } = stage,
     { layout, view } = tools,
     readLine = lineReader(stage, tools),
-    make = makerOf(stage, tools),
     actions = actionsOf(stage, tools);
   /* try full size first, and shrink the shapes only if that solves layout problems */
   function compile(src) {
@@ -289,7 +288,7 @@ export function readerOf(stage, tools) {
           V = [...b.values()].filter(o => o.alpha);
         for (const o of V) {
           if (isLine(o)) continue;
-          const q = box(o),
+          const q = boxOf(o),
             s = q[0] < -1 ? 'left' : q[2] > stage.W + 1 ? 'right' : q[1] < -1 ? 'top' : q[3] > EDGE() + 1 ? 'bottom' : '';
           if (s)
             note(

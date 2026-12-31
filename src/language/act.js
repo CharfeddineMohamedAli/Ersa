@@ -2,19 +2,15 @@
    row.b holds the things as they will be after it, and row.dur is how many seconds it takes. */
 import { COL } from '../data/looks.js';
 import { formula } from '../engine/formula.js';
-import { MARKS, hostOf, is3D, isLine } from '../engine/layout.js';
-import { SOLIDS } from '../engine/solids.js';
+import { is3D, isLine } from '../engine/places.js';
 import { CORNER, LAMPS, VIEWS } from '../engine/space.js';
-import { near, pretty } from '../engine/tools.js';
-import { sample, setBars, setDots, setIcon, setMark, setNumber, setPath, setSurface, setTable } from '../things/contents.js';
-import { cornersFrom, numbersFrom, setCode, setField } from '../things/extras.js';
-import { country } from '../things/globe.js';
-import { react } from '../things/molecules.js';
-import { times } from '../things/plots.js';
+import { near } from '../engine/tools.js';
+import { THINGS } from '../things/index.js';
+import { times } from '../things/plane.js';
+import { numbersFrom } from '../things/reading.js';
 import { WORLDS } from '../things/simulate.js';
-import { SHAPES } from './words.js';
 
-export function actionsOf(stage, { layout, setSize, equation, spot, setModel, setMolecule, setPicture, has, view }) {
+export function actionsOf(stage, { layout, view }) {
   const actions = {
     wait(film, row) {
       const { T, die } = row;
@@ -220,196 +216,27 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
       if (!free) row.dur = 1.2;
     },
     turn(film, row) {
-      const { defs, say, sheets } = film;
-      const { seenObj, word, die, T, b, checkPart, extra, built, useData } = row;
+      const { seenObj, word, die, T } = row;
 
       const o = seenObj(word('a name'));
       if (word('"into"') !== 'into') die('Write it like: turn c into square');
       const w = T[row.i++];
       row.dur = 1.4;
-      const range = () => {
-        const c = hostOf(b, o);
-        return x =>
-          x >= c.x0 && x <= c.x1 ? x : die(`Use a number from ${c.x0} to ${c.x1}, because that is what the graph shows.`);
-      };
-      if (MARKS.includes(o.type)) {
-        if (w?.q === undefined) die(`Say which part it goes to, like: turn ${o.id} into "2x"`);
-        o.part = w.q;
-        o.nth = /^\d+$/.test(T[row.i]) ? +T[row.i++] : undefined;
-        checkPart(o, b.get(o.of));
-        row.dur = 1;
-      } else if (o.type === 'field' || o.type === 'flow') {
-        const c = b.get(o.of);
-        if (!w?.q) die(`Write it like: turn ${o.id} into "x, -y"`);
-        setField(o, w.q, c.type === 'space' ? 3 : 2, c.x1);
-        row.dur = 1.8;
-      } else if (o.type === 'point' && o.pts) {
-        const [n, k] = numbersFrom(T, row.i - 1);
-        if (n.length !== 2) die(`Write it like: turn ${o.id} into 3 1`);
-        row.i = k;
-        o.pts = [n];
-      } else if (o.type === 'polygon' && o.pts) {
-        if (!w?.q) die(`Give the new corners, like: turn ${o.id} into "0 0, 2 0, 2 2"`);
-        o.pts = cornersFrom(w.q, o.pts[0].length);
-      } else if (o.pts) {
-        const size = o.pts[0].length,
-          [from, j] = numbersFrom(T, row.i - 1),
-          [to, k] = numbersFrom(T, j + 1);
-        if (from.length !== size || to.length !== size || T[j] !== 'to')
-          die(`Write it like: turn ${o.id} into ${size === 3 ? '0 0 0 to 1 1 2' : '0 0 to 4 1'}`);
-        row.i = k;
-        o.pts = o.type === 'angle' ? [o.pts[0], from, to] : [from, to];
-      } else if (o.type === 'code') {
-        const text = extra.body ?? w?.q?.replace(/\\n/g, '\n');
-        if (text === undefined) die(`Put the new code on the lines below, like: turn ${o.id} into code`);
-        const lang = extra.body !== undefined && typeof T[row.i] === 'string' ? T[row.i++] : o.lang;
-        setCode(o, text, lang);
-        setSize(o);
-        row.hold = 0.6;
-      } else if (o.parts) {
-        if (!defs.has(w)) die(`${say(o)} can turn into another object that you defined, like: turn ${o.id} into ${o.kind}`);
-        o.parts = built(w);
-        o.kind = w;
-        if (SOLIDS.includes(o.parts[0].type)) die('A flat object can only turn into another flat one.');
-      } else if (o.type === 'globe') {
-        if (!w?.q) die(`Say which country to turn to, like: turn ${o.id} to "Brazil"`);
-        const { lon, lat } = country(w.q),
-          to = (lon * Math.PI) / 180;
-        /* the short way around */
-        o.yaw = to + Math.round((o.yaw - to) / (2 * Math.PI)) * 2 * Math.PI;
-        o.tilt = (lat * Math.PI) / 180;
-        row.dur = 1.8;
-      } else if (o.num !== undefined) {
-        setNumber(o, w);
-        row.dur = 1.6;
-      } else if (o.type === 'point' && o.xyz) {
-        o.xyz = [w, T[row.i++], T[row.i++]].map(q => (typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN));
-        if (o.xyz.some(Number.isNaN)) die('Write it like: turn p into 1 2 0');
-        row.dur = 1.6;
-      } else if (o.type === 'point' && b.get(o.of).type === 'path') {
-        const c = b.get(o.of);
-        try {
-          o.at = formula(String(w), [])(0);
-        } catch {
-          die('Write it like: turn p into 3');
-        }
-        if (!(o.at >= c.from - 1e-9 && o.at <= c.till + 1e-9))
-          die(`Use a number from ${+c.from.toFixed(2)} to ${+c.till.toFixed(2)}, because that is where the path goes.`);
-        row.dur = 2.4;
-      } else if (o.type === 'point' || o.type === 'tangent') {
-        o.at = range()(+w);
-        row.dur = 2;
-      } else if (o.type === 'area') {
-        const ok = range(),
-          from = ok(+w);
-        if (T[row.i++] !== 'to') die('Write it like: turn a into 0 to 3');
-        const till = ok(+T[row.i++]);
-        if (!(till > from)) die('The area must go from a smaller to a larger number.');
-        Object.assign(o, { from, till });
-      } else if (o.type === 'vector') {
-        const xy = [w, T[row.i++], ...(o.vz === undefined ? [] : [T[row.i++]])].map(q =>
-          typeof q === 'string' ? +q.replace(/[()]/g, '') : NaN,
-        );
-        if (xy.some(Number.isNaN)) die(`Write it like: turn v into ${o.vz === undefined ? '3 1' : '3 1 2'}`);
-        [o.vx, o.vy, o.vz] = xy;
-      } else if (
-        ['bars', 'table', 'graph', 'curve'].includes(o.type) &&
-        (sheets.has(w) || (w === 'from' && sheets.has(T[row.i])))
-      ) {
-        if (w !== 'from') row.i--;
-        const { x0, x1 } = o;
-        useData(o);
-        if (o.type === 'graph') Object.assign(o, { x0: Math.min(x0, o.x0), x1: Math.max(x1, o.x1) });
-        if (o.type === 'table') setSize(o);
-      } else if (w?.q !== undefined) {
-        if (o.type === 'graph' || o.type === 'curve') Object.assign(o, { spots: null, labels: null });
-        if (o.type === 'text') {
-          if (!w.q.trim()) die('Put the new words in quotes.');
-          if (o.math) equation(w.q, 84);
-          o.text = o.math ? w.q : pretty(w.q);
-          for (const q of b.values())
-            if (q.alpha && MARKS.includes(q.type) && q.of === o.id && q.part) {
-              if (o.math ? spot(o.text, 84, q.part, q.nth) : o.text.split(q.part).length > (q.nth ?? 1)) continue;
-              q.alpha = 0;
-              for (const t of b.values()) if (t.type === 'text' && t.rel?.ref === q.id) t.alpha = 0;
-            }
-          row.dur = 0.8;
-          row.hold = 0.35 + w.q.length * 0.035;
-        } else if (o.type === 'molecule') {
-          const from = o.mix;
-          setMolecule(o, w.q);
-          o.mix = react(from, o.mix);
-          setSize(o);
-          row.dur = 3.2;
-          row.hold = 0.6;
-        } else if (o.type === 'icon') setIcon(o, w.q);
-        else if (o.type === 'model') setModel(o, w.q.trim());
-        else if (o.type === 'image') {
-          setPicture(o, w.q.trim());
-          setSize(o);
-        } else if (o.type === 'bars') setBars(o, w.q);
-        else if (o.type === 'table') {
-          setTable(o, w.q);
-          setSize(o);
-        } else if (o.type === 'surface') setSurface(o, w.q);
-        else if (o.type === 'path') setPath(o, w.q, hostOf(b, o).type === 'space' ? 3 : 2);
-        else if (o.type === 'graph' || o.type === 'curve') {
-          try {
-            sample(o, w.q);
-          } catch {
-            die(`Can't read the formula "${w.q}".`);
-          }
-        } else die('Only text, equations, graphs, bars, icons, images, molecules and models can turn into something in quotes.');
-      } else if (o.type === 'numberline') setMark(o, w === undefined ? NaN : +w);
-      else if (o.type === 'dots') {
-        row.i = setDots(o, T, row.i - 1);
-        setSize(o);
-      } else {
-        const forms = [...SHAPES, ...SOLIDS];
-        if (o.spot) {
-          if (!SOLIDS.includes(o.type)) die('Only shapes can turn into shapes.');
-          if (!SOLIDS.includes(w)) die(`In a space, turn it into ${SOLIDS.join(', ')}.${near(String(w), SOLIDS)}`);
-        }
-        if (!forms.includes(o.type)) die('Only shapes can turn into shapes.');
-        const to = forms.includes(w) ? w : null;
-        if (!to) die(`Turn it into ${forms.join(', ')}.${near(w || '', forms)}`);
-        if ([...b.values()].some(q => q.of === o.id && q.type === 'radius' && q.alpha) && to !== 'circle')
-          die('Fade its radius first.');
-        const s = 360 * Math.min(o.size * stage.K, (stage.W - 100) / (to === 'rectangle' ? 576 : 360));
-        if (o.u && to === 'rectangle') {
-          o.w = Math.PI * o.R;
-          o.h = o.R;
-        } else {
-          o.w = to === 'rectangle' ? s * 1.6 : s;
-          o.h = s;
-        }
-        if (to === 'polygon') {
-          o.sides = +T[row.i++];
-          if (!(Number.isInteger(o.sides) && o.sides >= 3 && o.sides <= 24))
-            die(`Say how many sides, like: turn ${o.id} into polygon 6`);
-        }
-        o.type = to;
-        o.n = 0;
-        o.u = 0;
-      }
+      if (THINGS[o.type].turn?.(o, w, row)) return;
+      die(
+        w?.q !== undefined
+          ? 'Only text, equations, graphs, bars, icons, images, molecules and models can turn into something in quotes.'
+          : 'Only shapes can turn into shapes.',
+      );
     },
     cut(film, row) {
       const { seenObj, word, T, die } = row;
 
       const o = seenObj(word('a name'));
       if (T[row.i] === 'into') row.i++;
-      if (o.type === 'area') {
-        o.bars = +word('a number');
-        if (T[row.i] === 'bars') row.i++;
-        if (!(Number.isInteger(o.bars) && o.bars >= 1 && o.bars <= 200)) die('Use 1 to 200 bars, like: cut a into 30 bars');
-      } else {
-        if (o.type !== 'circle') die('Only a circle can be cut into slices, and only an area into bars.');
-        const n = +word('a number');
-        if (T[row.i] === 'slices') row.i++;
-        if (!(n >= 6 && n <= 60 && n % 2 === 0)) die('Use an even number of slices from 6 to 60.');
-        o.n = n;
-        o.R = o.w / 2;
-      }
+      const { cut } = THINGS[o.type];
+      if (!cut) die('Only a circle can be cut into slices, and only an area into bars.');
+      cut(o, row);
       row.dur = 0.9;
     },
     /* a molecule comes apart into its atoms, and goes back together */
@@ -451,14 +278,9 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
         const o = known(w, b);
         if (part === undefined) Object.assign(o, { color: c, painted: true });
         else {
-          if (o.type === 'globe') {
-            o.lit = { ...o.lit, [country(part).name]: stage.skin.colors[c] };
-            continue;
-          }
-          if (!o.math) die('Only an equation or a globe can have a part colored, like: color e "x^2" red');
-          equation(part, 84);
-          if (!has(o.text, part)) die(`"${part}" isn't in equation ${o.id}.`);
-          o.tints = [...(o.tints ?? []), { part, color: stage.skin.colors[c] }];
+          const { tint } = THINGS[o.type];
+          if (!tint?.(o, part, stage.skin.colors[c], row))
+            die('Only an equation or a globe can have a part colored, like: color e "x^2" red');
         }
       }
       row.dur = 0.8;
@@ -474,7 +296,7 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
       if (o.n) die('Resize the circle before cutting it.');
       if (o.spot) o.big = z;
       else o.size = z;
-      if (o.type !== 'text') setSize(o);
+      if (o.type !== 'text') row.resize(o);
     },
     rotate(film, row) {
       const { seenObj, word, T, die } = row;
@@ -483,8 +305,7 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
         turn = parseFloat(word('a number of degrees'));
       if (/^(degrees?|deg|°)$/.test(T[row.i])) row.i++;
       if (!(Math.abs(turn) <= 3600)) die('Say how many degrees, like: rotate c 45. Use -45 to go the other way.');
-      if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model', 'space', 'text', 'custom'].includes(o.type))
-        die('Only shapes, icons, images, models and text can rotate.');
+      if (!THINGS[o.type].rotates) die('Only shapes, icons, images, models and text can rotate.');
       if (o.n) die('Rotate the circle before cutting it.');
       let axis = 'z';
       if (T[row.i] === 'around') {
@@ -590,16 +411,15 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
       const { seenObj, word, die, T } = row;
 
       const o = seenObj(word('a name'));
-      if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model', 'space', 'custom', 'globe'].includes(o.type))
-        die('Only shapes, icons, images, models and a globe can spin.');
+      const { spins: way } = THINGS[o.type];
+      if (!way) die('Only shapes, icons, images, models and a globe can spin.');
       if (o.n) die('Spin the circle before cutting it.');
       const n = T[row.i] === undefined ? 1 : +T[row.i++];
       if (T[row.i] === 'times' || T[row.i] === 'time') row.i++;
       if (!(n > 0 && n <= 10)) die('Say how many turns, from 0.25 to 10, like: spin c 2');
-      if (!is3D(o) && o.type !== 'globe' && n % 0.5) die('Flat things need whole or half turns, like: spin c 2');
+      if (!is3D(o) && way > 0 && n % 0.5) die('Flat things need whole or half turns, like: spin c 2');
       if (o.spot) o.turns = [...(o.turns ?? []), ['z', n * Math.PI * 2]];
-      /* the Earth turns toward the east */
-      else o.yaw = (o.yaw || 0) + (o.type === 'globe' ? -n : n) * Math.PI * 2;
+      else o.yaw = (o.yaw || 0) + way * n * Math.PI * 2;
       row.dur = Math.max(0.8, 2.4 * n);
     },
     flash(film, row) {

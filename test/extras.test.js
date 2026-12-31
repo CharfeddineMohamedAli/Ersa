@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
-import { createEngine } from '../src/engine/engine.js';
-import { degreesOf } from '../src/things/extras.js';
+import { createEngine } from '../src/engine.js';
+import { degreesOf } from '../src/engine/corners.js';
 import { assembled, extent, paintModel, solidModel } from '../src/engine/models.js';
 import { LAMPS } from '../src/engine/space.js';
 

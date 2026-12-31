@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
-import { createEngine } from '../src/engine/engine.js';
+import { createEngine } from '../src/engine.js';
 import { EASES } from '../src/engine/ease.js';
 import { unroll } from '../src/language/repeat.js';
 

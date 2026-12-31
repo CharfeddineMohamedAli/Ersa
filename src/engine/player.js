@@ -1,5 +1,5 @@
 /** Plays a script on a canvas. See the README for the options and methods. */
-import { createEngine } from './engine.js';
+import { createEngine } from '../engine.js';
 import { readModel } from './models.js';
 
 export function createPlayer(

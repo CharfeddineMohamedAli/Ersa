@@ -233,7 +233,7 @@ export function mixture(text, wide = 1.9) {
 }
 
 /** Small molecules are drawn large, and many of them together smaller. */
-export const sizeOf = ({ w, h }) => {
+const sizeOf = ({ w, h }) => {
   const unit = Math.min(165, 1150 / w, 560 / h);
   return [w * unit, h * unit];
 };
@@ -272,10 +272,12 @@ export function react(from, to) {
 }
 
 /** Draws a mixture on its way from a to b. The middle of the picture is at 0 0. */
-export function chemist({ g, fitText, skin }) {
+function pen({ g, fitText, stage }) {
   const smooth = p => p * p * (3 - 2 * p);
-  return function drawMolecule(o, a, b, p, part, al, painted) {
-    const [A, B] = [a.mix, b.mix],
+  return (o, { from: a, p, part, al, col }) => {
+    const { b } = o,
+      painted = b.painted ? col : null,
+      [A, B] = [a.mix, b.mix],
       u = [a.w / A.w, b.w / B.w],
       grow = o.w / (lerp(a.w, b.w, p) || 1),
       changes = A !== B || a.apart !== b.apart,
@@ -306,7 +308,7 @@ export function chemist({ g, fitText, skin }) {
         [nx, ny] = [-(t.y - s.y) / far, (t.x - s.x) / far],
         lines = { '-': [0], '=': [-0.1, 0.1], '#': [-0.17, 0, 0.17] }[kind];
       g.globalAlpha = al * k * Math.min(s.late, t.late);
-      g.strokeStyle = skin().soft;
+      g.strokeStyle = stage.skin.soft;
       g.lineWidth = unit * (kind === '-' ? 0.13 : 0.085);
       for (const d of lines) {
         g.beginPath();
@@ -315,6 +317,7 @@ export function chemist({ g, fitText, skin }) {
         g.stroke();
       }
     };
+    g.translate(o.x, o.y);
     g.save();
     g.lineCap = 'butt';
     for (const q of had) if (!keep.has(key(q))) stick(q, 1 - within(p / 0.3));
@@ -334,7 +337,7 @@ export function chemist({ g, fitText, skin }) {
       g.fillStyle = light;
       g.fill();
       g.lineWidth = Math.max(1.5, r * 0.06);
-      g.strokeStyle = skin().soft;
+      g.strokeStyle = stage.skin.soft;
       g.stroke();
       if (r > 9) {
         g.fillStyle = ['H', 'F', 'S', 'Au', 'He', 'Ne', 'Ar', 'Ag', 'Al', 'Si'].includes(el) && !painted ? '#1a1f2e' : '#ffffff';
@@ -344,3 +347,34 @@ export function chemist({ g, fitText, skin }) {
     g.restore();
   };
 }
+
+/* the atoms spread out over a wide picture, or over a tall one */
+function setMolecule(stage, o, text) {
+  o.mix = mixture(text, stage.W / (stage.F.floor - stage.F.top));
+  o.formula = o.mix.formula;
+  o.apart = false;
+}
+
+export const molecule = {
+  glow: false,
+  fits: true,
+  /* "turn m into 2H2O" works without quotes */
+  loose: true,
+  size: o => sizeOf(o.mix),
+  make(o, row) {
+    const w = row.T[row.i++];
+    if (!w?.q) row.die('A molecule needs a formula in quotes, like: molecule w "H2O"');
+    setMolecule(row.stage, o, w.q);
+  },
+  turn(o, w, row) {
+    if (w?.q === undefined) return false;
+    const from = o.mix;
+    setMolecule(row.stage, o, w.q);
+    o.mix = react(from, o.mix);
+    row.resize(o);
+    row.dur = 3.2;
+    row.hold = 0.6;
+    return true;
+  },
+  pen,
+};

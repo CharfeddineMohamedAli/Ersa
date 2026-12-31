@@ -23,3 +23,12 @@ export const blend = (a, b, p) => {
   const [x, y] = [a, b].map(c => (c[0] === '#' ? rgb(c) : c.match(/\d+/g).map(Number)));
   return `rgb(${x.map((v, i) => Math.round(lerp(v, y[i], p)))})`;
 };
+/** Marks at round steps that divide a range into about "count" parts. */
+export function ticks(low, high, count) {
+  const rough = (high - low) / count,
+    size = 10 ** Math.floor(Math.log10(rough)),
+    step = [1, 2, 5, 10].map(m => m * size).find(m => m >= rough - 1e-12),
+    out = [];
+  for (let k = Math.ceil(low / step - 1e-9); k * step <= high + 1e-9 * step; k++) out.push(k * step);
+  return { at: out, digits: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
+}

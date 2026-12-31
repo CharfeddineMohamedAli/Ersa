@@ -1,58 +1,26 @@
-/* Models, and the 3D space with everything that stands in it. */
-import { bodyOf, hostOf, onStage, seatOf } from '../engine/layout.js';
-import { builtInModel, extent, paintModel } from '../engine/models.js';
+/* The 3D space, everything that stands in it, and its surfaces. */
+import { evenly, middleOf } from '../engine/corners.js';
+import { formula } from '../engine/formula.js';
+import { extent, paintModel } from '../engine/models.js';
+import { bodyOf, hostOf, onStage, seat, turnsNow } from '../engine/places.js';
 import { CORNER, DISTANCE, FINISHES, turner } from '../engine/space.js';
 import { lerp, num, places, within } from '../engine/tools.js';
-import { axes, builder, project, toUnit, turning, unitOf } from '../engine/world.js';
-import { evenly, middleOf } from './extras.js';
+import { axes, builder, project, toUnit, unitOf } from '../engine/world.js';
+import { bothWays, finishFrom, heightFrom, hostFrom, rangeFrom, switchOn } from './reading.js';
 
-export const seat = (space, { a, b }, p) => {
-  const from = seatOf(space, a);
-  if (b.track && b.track !== a.track) {
-    /* rides along a path, after a short glide to where it begins */
-    const { pos, start, end } = b.track,
-      first = toUnit(space, pos(start)),
-      glide = a.alpha ? Math.max(0, 1 - p * 5) ** 2 : 0;
-    return toUnit(space, pos(lerp(start, end, p))).map((v, k) => v + (from[k] - first[k]) * glide);
+function setSurface(o, text) {
+  try {
+    o.fn = formula(text, ['x', 'y']);
+  } catch {
+    throw new Error(`Can't read the formula "${text}". Use x and y, like: surface f "x^2 - y^2" on w`);
   }
-  return seatOf(space, b).map((v, k) => lerp(from[k], v, p));
-};
-export const turnsNow = (a, b, p) => {
-  const old = a.turns?.length ?? 0;
-  return turning((b.turns ?? []).map(([axis, angle], i) => [axis, i < old ? angle : angle * p]));
-};
+  o.src = text;
+}
 
-export function spacesOf(stage, { drawPicture }) {
-  const { g, mix, fitText } = stage;
-  /* a model is painted into its own small canvas, and painted again only when something about it changes */
-  const paintings = new Map();
-  function drawModel(q, size, yaw, tilt, rgb, al, part, scale, most, look) {
-    if (!q.model) return drawPicture({ name: q.name }, size, size, al);
-    const side = Math.max(16, Math.min(most, Math.round((size * 1.1 * scale * 2) / 8) * 8)),
-      key = [q.name, side, yaw.toFixed(4), tilt.toFixed(4), rgb, look.finish, look.light.map(v => v.toFixed(3))].join();
-    let kept = paintings.get(q.id);
-    if (kept?.key !== key || kept.model !== q.model) {
-      const mesh = typeof q.model === 'string' ? builtInModel(q.model) : q.model;
-      if (kept?.canvas.width !== side) kept = { canvas: stage.makeCanvas(side, side) };
-      const c = kept.canvas.getContext('2d'),
-        image = c.createImageData(side, side);
-      image.data.set(paintModel(mesh, side, yaw, tilt, rgb, look));
-      c.putImageData(image, 0, 0);
-      paintings.set(q.id, Object.assign(kept, { key, model: q.model }));
-    }
-    const s = size * 1.1;
-    g.save();
-    /* drawing a model reveals it from the ground up */
-    if (part < 1) {
-      g.beginPath();
-      g.rect(-s / 2, s / 2 - s * part, s, s * part);
-      g.clip();
-    }
-    g.globalAlpha = al;
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(kept.canvas, -s / 2, -s / 2, s, s);
-    g.restore();
-  }
+function pen({ g, stage, fitText }) {
+  const { mix } = stage,
+    /* the mesh of each space, built again only when something in it changes */
+    paintings = new Map();
   /* everything in a space is built as one mesh, so that near things hide far ones */
   function drawSpace(o, space, things, s, scale, most) {
     const shapeOf = q => JSON.stringify([q.spot, q.big, q.turns, q.type, q.name, q.painted, q.track, q.finish]);
@@ -236,5 +204,49 @@ export function spacesOf(stage, { drawPicture }) {
       for (const n of ticks(space.z0, space.z1, 6)) if (Math.abs(n - floor) > 1e-6) write(n, [-off, off, n]);
     }
   }
-  return { paintings, drawModel, drawSpace };
+  return (o, { things, host, step, scale, sharp }) => {
+    const { id } = o.b;
+    drawSpace(o, { ...host({ b: { of: id } }), id }, [...things.values()], step, scale, 1800 * sharp);
+  };
 }
+
+export const space = {
+  glow: false,
+  spins: 1,
+  rotates: true,
+  words: ['numbers', 'plain'],
+  size: () => [640, 640],
+  make: o => void Object.assign(o, { x0: -3, x1: 3, z0: null, z1: null }),
+  word(o, w, row) {
+    if (w === 'numbers') return switchOn(o, row, 'numbers');
+    if (w === 'plain') return switchOn(o, row, 'bare');
+    if (w !== 'z') return rangeFrom(o, w, row);
+    [o.z0, o.z1] = heightFrom('z', '-1 to 5', row);
+    return true;
+  },
+  finish(o, { die }) {
+    bothWays(o);
+    if (!(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 50))
+      die('A space can go up to 50, like: from -3 to 3. Set the height with: z -1 to 5');
+    if (o.z0 === null) Object.assign(o, { z0: o.x0, z1: o.x1 });
+  },
+  pen,
+};
+
+/* the space it is in draws it */
+export const surface = {
+  ink: 'blue',
+  make(o, row) {
+    const w = row.T[row.i++],
+      like = 'surface f "x^2 - y^2" on w';
+    if (!w?.q) row.die(`A surface needs a formula in quotes, like: ${like}`);
+    hostFrom(o, row, { of: ['space'], like }, 'on');
+    setSurface(o, w.q);
+  },
+  word: finishFrom,
+  turn(o, w) {
+    if (w?.q === undefined) return false;
+    setSurface(o, w.q);
+    return true;
+  },
+};

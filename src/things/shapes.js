@@ -1,8 +1,15 @@
-/* Flat shapes, slices of a circle, icons and pictures. */
-import { ICONS } from '../data/icons.js';
-import { lerp } from '../engine/tools.js';
+/* Flat shapes and 3D shapes, which can all turn into each other, and a circle that is cut into slices. */
+import { solidModel } from '../engine/models.js';
+import { is3D } from '../engine/places.js';
+import { SOLIDS, drawSolid } from '../engine/solids.js';
+import { CORNER, FINISHES } from '../engine/space.js';
+import { lerp, near } from '../engine/tools.js';
+import { cornersPen } from './geometry.js';
+import { cornersFrom, finishFrom, hostFrom, standFrom, switchOn } from './reading.js';
 
-export const radial = {
+export const SHAPES = ['circle', 'square', 'rectangle', 'triangle', 'polygon'];
+
+const radial = {
   circle: () => 0.5,
   square: (c, s) => 0.5 / Math.max(Math.abs(c), Math.abs(s)),
   triangle: (c, s) => Math.min(...[0.5 / s, 0.25 / (c - 0.5 * s), 0.25 / (-c - 0.5 * s)].filter(r => r > 0)),
@@ -24,37 +31,41 @@ export const outline = ({ type, sides }, w, h) =>
     return [c * r * w, s * r * h];
   });
 
-export function shapesOf(stage) {
-  const { g, fitText } = stage,
-    icons = new Map();
-  function drawIcon(name, size, al, col, part) {
-    if (!icons.has(name))
-      icons.set(name, { area: ICONS[name].area.map(d => new stage.Path(d)), line: ICONS[name].line.map(d => new stage.Path(d)) });
-    const { area, line } = icons.get(name);
-    g.save();
-    g.scale(size / 100, size / 100);
-    g.translate(-50, -50);
-    g.fillStyle = g.strokeStyle = col;
-    g.globalAlpha = al * 0.22 * Math.max(0, part * 2 - 1);
-    for (const p of area) g.fill(p);
-    g.globalAlpha = al;
-    g.lineWidth = Math.max(3, 600 / size);
-    if (part < 1) g.setLineDash([400 * part, 400]);
-    if (part > 0.01) for (const p of [...area, ...line]) g.stroke(p);
-    g.restore();
+const sidesFrom = (row, message) => {
+  const n = +row.T[row.i++];
+  return Number.isInteger(n) && n >= 3 && n <= 24 ? n : row.die(message);
+};
+
+function turn(o, w, row) {
+  const { T, die, b, stage } = row;
+  if (o.pts) {
+    if (!w?.q) die(`Give the new corners, like: turn ${o.id} into "0 0, 2 0, 2 2"`);
+    o.pts = cornersFrom(w.q, o.pts[0].length);
+    return true;
   }
-  function drawPicture(q, w, h, al) {
-    g.save();
-    g.globalAlpha = al;
-    if (q.picture) g.drawImage(q.picture, -w / 2, -h / 2, w, h);
-    else {
-      g.strokeStyle = g.fillStyle = stage.skin.line;
-      g.lineWidth = 4;
-      g.strokeRect(-w / 2, -h / 2, w, h);
-      fitText(q.name, 0, 0, 36, w * 0.9);
-    }
-    g.restore();
+  if (w?.q !== undefined) return false;
+  if (o.spot && !SOLIDS.includes(w)) die(`In a space, turn it into ${SOLIDS.join(', ')}.${near(String(w), SOLIDS)}`);
+  const forms = [...SHAPES, ...SOLIDS];
+  if (!forms.includes(w)) die(`Turn it into ${forms.join(', ')}.${near(w || '', forms)}`);
+  if (w !== 'circle' && [...b.values()].some(q => q.of === o.id && q.type === 'radius' && q.alpha)) die('Fade its radius first.');
+  const s = 360 * Math.min(o.size * stage.K, (stage.W - 100) / (w === 'rectangle' ? 576 : 360));
+  if (o.u && w === 'rectangle') {
+    o.w = Math.PI * o.R;
+    o.h = o.R;
+  } else {
+    o.w = w === 'rectangle' ? s * 1.6 : s;
+    o.h = s;
   }
+  if (w === 'polygon') o.sides = sidesFrom(row, `Say how many sides, like: turn ${o.id} into polygon 6`);
+  o.type = w;
+  o.n = 0;
+  o.u = 0;
+  return true;
+}
+
+function pen(tools) {
+  const { g, stroke, shape, change, drawModel, stage } = tools,
+    onPlane = cornersPen(tools);
   function slices(o, u, col) {
     const n = o.n,
       R = o.R,
@@ -82,5 +93,107 @@ export function shapesOf(stage) {
       g.stroke();
     }
   }
-  return { drawIcon, drawPicture, slices };
+
+  /* a flat shape and a 3D one can't be blended point by point, so they fade across instead */
+  function mixed(o, { p, part, al, col, scale, sharp }) {
+    const rgb = col.match(/\d+/g).map(Number),
+      yaw = o.yaw + CORNER.yaw;
+    change(o, p, (q, k) => {
+      if (!SOLIDS.includes(q.type)) {
+        g.rotate(o.yaw);
+        const P = outline(q, o.w, o.h);
+        g.globalAlpha = al * k * (q.fill ?? 0.22);
+        shape(P);
+        g.fill();
+        g.globalAlpha = al * k;
+        stroke(P, 1);
+      } else if (q.finish && q.finish !== 'matte')
+        drawModel(
+          { id: q.id, name: q.type, model: solidModel(q.type) },
+          o.h,
+          yaw,
+          o.tilt,
+          rgb,
+          al * k,
+          part,
+          scale,
+          2000 * sharp,
+          { light: o.lamp, finish: FINISHES[q.finish] },
+        );
+      else drawSolid(g, q.type, o.h, yaw, o.tilt, rgb, al * k, part, o.lamp);
+    });
+  }
+  return (o, now) => {
+    const { a, b } = o,
+      { p, part, al, col, drawing } = now;
+    if (b.pts) return onPlane(o, now);
+    g.translate(o.x, o.y);
+    if (is3D(a) || is3D(b)) return mixed(o, now);
+    g.rotate(o.yaw);
+    const solid = k => {
+      const A = outline(a, o.w, o.h),
+        B = outline(b, o.w, o.h),
+        P = A.map((q, i) => [lerp(q[0], B[i][0], p), lerp(q[1], B[i][1], p)]);
+      g.globalAlpha = al * k * lerp(a.fill ?? 0.22, b.fill ?? 0.22, p) * (drawing ? Math.max(0, p * 2 - 1) : 1);
+      g.beginPath();
+      P.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
+      g.fill();
+      g.globalAlpha = al * k;
+      if (part > 0.005) stroke(P, part);
+    };
+    if (a.n && b.n) slices(b, lerp(a.u, b.u, p), col);
+    else if (b.n) {
+      solid(1 - p);
+      g.globalAlpha = al * p;
+      slices(b, 0, col);
+    } else if (a.n) {
+      g.globalAlpha = al * (1 - p);
+      slices(a, a.u, col);
+      g.fillStyle = g.strokeStyle = col;
+      g.lineWidth = 7;
+      solid(p);
+    } else solid(1);
+  };
 }
+
+const flat = {
+  ink: 'next',
+  spins: 1,
+  rotates: true,
+  word: (o, w, row) => w === 'filled' && switchOn(o, row, 'fill', 1),
+  turn,
+  pen,
+};
+const solid = { ...flat, word: (o, w, row) => finishFrom(o, w, row) || standFrom(o, w, row) };
+
+export const circle = {
+  ...flat,
+  /* into slices */
+  cut(o, row) {
+    const n = +row.word('a number');
+    if (row.T[row.i] === 'slices') row.i++;
+    if (!(n >= 6 && n <= 60 && n % 2 === 0)) row.die('Use an even number of slices from 6 to 60.');
+    o.n = n;
+    o.R = o.w / 2;
+  },
+};
+export const square = flat;
+export const rectangle = { ...flat, size: () => [576, 360] };
+export const triangle = flat;
+export const polygon = {
+  ...flat,
+  make(o, row) {
+    const { T } = row;
+    if (T[row.i]?.q === undefined) {
+      o.sides = sidesFrom(
+        row,
+        'Say how many sides, from 3 to 24, like: polygon q 6. Or give its corners: polygon q "0 0, 3 0, 0 4" on p',
+      );
+      return;
+    }
+    const text = T[row.i++].q,
+      c = hostFrom(o, row, { of: ['plane', 'graph', 'space'], like: 'polygon q "0 0, 3 0, 0 4" on p' }, 'on');
+    o.pts = cornersFrom(text, c.type === 'space' ? 3 : 2);
+  },
+};
+export const solids = Object.fromEntries(SOLIDS.map(type => [type, solid]));

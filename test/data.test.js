@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { check, readTable, writeScript } from '../src/index.js';
-import { createEngine } from '../src/engine/engine.js';
+import { createEngine } from '../src/engine.js';
 import { holds } from '../src/language/data.js';
 
 const messages = (script, options) => check(script, options).problems.map(p => `${p.line}: ${p.message}`);

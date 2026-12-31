@@ -1,7 +1,6 @@
 /* Where everything is at one moment: its place, size and angle, and how far along its change is. */
-import { seat } from '../things/scene3d.js';
 import { EASES } from './ease.js';
-import { CARRIED, MARKS, fromUnit, hostOf, markPlace, onStage, where } from './layout.js';
+import { CARRIED, MARKS, fromUnit, hostOf, markPlace, onStage, seat, where } from './places.js';
 import { CORNER, LIGHT } from './space.js';
 import { lerp, within } from './tools.js';
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
-import { createEngine } from '../src/engine/engine.js';
+import { createEngine } from '../src/engine.js';
 import { simulate } from '../src/things/simulate.js';
 
 const messages = script => check(script).problems.map(p => `${p.line}: ${p.message}`);
