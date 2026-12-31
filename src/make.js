@@ -331,6 +331,9 @@ export function makerOf(stage, { setModel, setMolecule, setPicture, equation, se
       } else if (w === 'numbers' && ['graph', 'plane', 'space'].includes(v)) {
         row.i++;
         o.numbers = true;
+      } else if (w === 'plain' && (v === 'plane' || v === 'space')) {
+        row.i++;
+        o.bare = true;
       } else if ((w === 'on' || w === 'in') && (SOLIDS.includes(v) || v === 'model' || SOLIDS.includes(o.parts?.[0].type))) {
         row.i++;
         const c = known(word('the name of a space'));

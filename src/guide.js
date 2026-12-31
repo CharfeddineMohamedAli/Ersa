@@ -22,7 +22,7 @@ graph g "x^2 - 1" from -3 to 3      (add numbers to label the axes; add y -2 to 
 curve k "x + 1" on g                (another curve on the same axes)
 point p on g at 1   tangent t on g at 1             (at an x value; g can also be a curve)
 area a under g from 0 to 2          area a under g from 0 to 2 in 8 bars
-plane p from -4 to 4                (a grid that matrices can change; add numbers to label the axes)
+plane p from -4 to 4                (a grid that matrices can change; add numbers to label the axes, or plain to hide the grid)
 vector v 2 1 on p
 field f "-y, x" on p                (an arrow at every place; three formulas in a space)
 flow f "-y, x" on p                 (the same as moving streams)
@@ -31,7 +31,7 @@ point c on p at 2 1                 (a point on a plane; turn c into 3 0 moves i
 line l from 0 0 to 3 4 on p         (add length to write how long it is)
 angle a at 0 0 from 3 0 to 0 4 on p (add degrees to write its size)
 path h "2cos(t), 2sin(t)" on p from 0 to 2pi        (a curve through x and y; works on a graph, a plane or a space)
-space w from -3 to 3                (a 3D graph; add z -1 to 5 to set the height, and numbers to label the axes)
+space w from -3 to 3                (a 3D graph; add z -1 to 5 to set the height, numbers to label the axes, or plain to hide them)
 surface f "x^2 - y^2" on w          path h "cos(t), sin(t), t / 4" on w from 0 to 4pi
 point p on w at 1 2 0               vector v 1 2 2 on w              (three numbers in a space)
 cube k on w at 1 2                  (any 3D shape or model; two numbers: it stands on the floor)

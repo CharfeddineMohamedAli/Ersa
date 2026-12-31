@@ -250,6 +250,7 @@ export function plotter({ g, stroke, fitText, lerp, num, skin }) {
         n = Math.ceil(Math.max(-b.x0, b.x1)),
         far = n * 4,
         at = (x, y) => [o.x + (m[0] * x + m[1] * y) * unit, o.y - (m[2] * x + m[3] * y) * unit];
+      if (b.bare) return;
       inside(o, 2, () => {
         g.lineWidth = 2;
         g.strokeStyle = skin().line;

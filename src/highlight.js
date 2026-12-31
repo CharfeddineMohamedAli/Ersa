@@ -5,7 +5,7 @@ import { COL, TYPES, VERBS } from './words.js';
 const own = (o, k) => Object.hasOwn(o, k);
 /* words that can follow a kind of thing and are not its name */
 const DETAIL =
-  /^(at|above|below|inside|left|right|top|bottom|center|middle|size|color|from|on|of|in|to|and|the|under|over|around|with|filled|shiny|glowing|numbers|length|angle|double|slowing|falling|mark|small|big)$/;
+  /^(at|above|below|inside|left|right|top|bottom|center|middle|size|color|from|on|of|in|to|and|the|under|over|around|with|filled|shiny|glowing|numbers|plain|length|angle|double|slowing|falling|mark|small|big)$/;
 
 /**
  * Gives a list of lines, each a list of { text, kind }. Joined together, the texts are the script again.

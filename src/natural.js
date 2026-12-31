@@ -79,8 +79,8 @@ const ACTIONS = {
   /* and what only some kinds have */
   EXTRAS = {
     graph: ['numbers'],
-    plane: ['numbers'],
-    space: ['numbers'],
+    plane: ['numbers', 'plain'],
+    space: ['numbers', 'plain'],
     numberline: ['mark'],
     pendulum: ['length', 'angle', 'double', 'slowing'],
     spring: ['slowing'],

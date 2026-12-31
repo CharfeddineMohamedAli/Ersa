@@ -106,7 +106,7 @@ export function spacesOf(stage, { drawPicture }) {
     if (!kept || kept.shape !== key || kept.film !== s.b) {
       const build = builder(),
         on = id => things.find(q => q.b.id === id);
-      axes(build, space, own.part, stage.skin.axes);
+      if (!o.b.bare) axes(build, space, own.part, stage.skin.axes);
       for (const { q, p, part, al, rgb: tint, flash } of inside) {
         const { a, b } = q,
           at = v => toUnit(space, v),
@@ -191,6 +191,7 @@ export function spacesOf(stage, { drawPicture }) {
     g.globalAlpha = own.al;
     g.imageSmoothingQuality = 'high';
     g.drawImage(kept.canvas, space.x - size / 2, space.y - size / 2, size, size);
+    if (o.b.bare) return;
     g.globalAlpha = own.al * Math.max(0, own.part * 2 - 1);
     /* a label with something solid in front of it isn't drawn */
     const covered = v => {

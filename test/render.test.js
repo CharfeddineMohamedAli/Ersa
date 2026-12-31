@@ -45,6 +45,14 @@ test('writes numbers on a plane', { skip }, async () => {
   assert.ok((await draw(' with numbers')).equals(await draw(', numbers')));
 });
 
+test('hides the grid and axes of a plain plane or space', { skip }, async () => {
+  const draw = script => renderFrame({ script });
+  const nothing = await draw('circle c\nshow c\nfade c');
+  assert.ok((await draw('plane p from -3 to 3, plain\ndraw p')).equals(nothing));
+  assert.ok((await draw('space w from -3 to 3, plain\ndraw w')).equals(nothing));
+  assert.ok(!(await draw('space w plain\nsphere s on w at 0 0 0\ndraw w\ndraw s')).equals(nothing));
+});
+
 test('uses images in the folder and refuses the ones outside it', { skip }, async () => {
   const picture = canvas.createCanvas(40, 20).toBuffer('image/png');
   writeFileSync(join(folder, 'in.png'), picture);
