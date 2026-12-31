@@ -2,8 +2,8 @@
 import { solidModel } from '../engine/models.js';
 import { is3D } from '../engine/places.js';
 import { SOLIDS, drawSolid } from '../engine/solids.js';
-import { CORNER, FINISHES } from '../engine/space.js';
 import { lerp, near } from '../engine/tools.js';
+import { CORNER, FINISHES } from '../engine/view3d.js';
 import { cornersPen } from './geometry.js';
 import { cornersFrom, finishFrom, hostFrom, standFrom, switchOn } from './reading.js';
 
@@ -135,8 +135,7 @@ function pen(tools) {
         B = outline(b, o.w, o.h),
         P = A.map((q, i) => [lerp(q[0], B[i][0], p), lerp(q[1], B[i][1], p)]);
       g.globalAlpha = al * k * lerp(a.fill ?? 0.22, b.fill ?? 0.22, p) * (drawing ? Math.max(0, p * 2 - 1) : 1);
-      g.beginPath();
-      P.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
+      shape(P);
       g.fill();
       g.globalAlpha = al * k;
       if (part > 0.005) stroke(P, part);

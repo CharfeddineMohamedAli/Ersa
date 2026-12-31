@@ -1,8 +1,8 @@
 /* Where everything is at one moment: its place, size and angle, and how far along its change is. */
 import { EASES } from './ease.js';
 import { CARRIED, MARKS, fromUnit, hostOf, markPlace, onStage, seat, where } from './places.js';
-import { CORNER, LIGHT } from './space.js';
 import { lerp, within } from './tools.js';
+import { CORNER, LIGHT } from './view3d.js';
 
 export function momentOf(stage, { boxAround }) {
   /* s is the step that is playing and time is in seconds */

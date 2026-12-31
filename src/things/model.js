@@ -1,7 +1,7 @@
 /* 3D models, from files or built in. */
 import { BUILT_IN_MODELS } from '../engine/models.js';
-import { CORNER, FINISHES } from '../engine/space.js';
 import { near } from '../engine/tools.js';
+import { CORNER, FINISHES } from '../engine/view3d.js';
 import { finishFrom, standFrom } from './reading.js';
 
 function setModel(stage, o, name) {

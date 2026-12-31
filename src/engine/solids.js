@@ -1,6 +1,6 @@
 /* 3D shapes, drawn on an ordinary 2D canvas. All of them are convex, so a face
    is visible exactly when it points at the viewer, and no depth sorting is needed. */
-import { DISTANCE, LIGHT, turner } from './space.js';
+import { DISTANCE, LIGHT, turner } from './view3d.js';
 
 const circle = (count, radius, y) =>
   Array.from({ length: count }, (_, i) => {

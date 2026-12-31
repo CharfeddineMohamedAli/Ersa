@@ -1,6 +1,6 @@
 /* What several things need while their line is read. "row" is that line, and row.T holds its words. */
 import { formula } from '../engine/formula.js';
-import { FINISHES } from '../engine/space.js';
+import { FINISHES } from '../engine/view3d.js';
 
 const NUMBER = /^\(?-?[\d.]+\)?$/;
 export const plainNumber = w => (typeof w === 'string' && NUMBER.test(w) ? +w.replace(/[()]/g, '') : NaN);

@@ -1,6 +1,7 @@
 /* A path that a formula describes, on a plane, a graph or in a space. */
 import { formula } from '../engine/formula.js';
-import { hostOf, inner, onStage } from '../engine/places.js';
+import { clipTo } from '../engine/pens.js';
+import { hostOf, onStage } from '../engine/places.js';
 import { lerp } from '../engine/tools.js';
 import { amountFrom, hostFrom } from './reading.js';
 
@@ -19,14 +20,6 @@ function setPath(o, text, size) {
   }
   o.src = text;
   o.pos = t => f.map(q => q(t));
-}
-
-/** Keeps what is drawn next inside the graph or plane, with some room around it. */
-export function clipTo(g, host, room = 0) {
-  const d = host.type === 'graph' ? inner(host, host.numbers) : host;
-  g.beginPath();
-  g.rect(d.x - d.w / 2 - room, d.y - d.h / 2 - room, d.w + room * 2, d.h + room * 2);
-  g.clip();
 }
 
 export const path = {

@@ -3,8 +3,8 @@ import { evenly, middleOf } from '../engine/corners.js';
 import { formula } from '../engine/formula.js';
 import { extent, paintModel } from '../engine/models.js';
 import { bodyOf, hostOf, onStage, seat, turnsNow } from '../engine/places.js';
-import { CORNER, DISTANCE, FINISHES, turner } from '../engine/space.js';
 import { lerp, num, places, within } from '../engine/tools.js';
+import { CORNER, DISTANCE, FINISHES, turner } from '../engine/view3d.js';
 import { axes, builder, project, toUnit, unitOf } from '../engine/world.js';
 import { bothWays, finishFrom, heightFrom, hostFrom, rangeFrom, switchOn } from './reading.js';
 

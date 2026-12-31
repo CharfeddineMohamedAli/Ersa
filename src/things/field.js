@@ -1,8 +1,8 @@
 /* Vector fields: arrows that show a direction everywhere, and lines that flow along them. */
 import { formula } from '../engine/formula.js';
+import { clipTo } from '../engine/pens.js';
 import { onStage } from '../engine/places.js';
 import { lerp, within } from '../engine/tools.js';
-import { clipTo } from './path.js';
 import { hostFrom } from './reading.js';
 
 function setField(o, text, size, range) {

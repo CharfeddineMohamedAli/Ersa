@@ -4,7 +4,7 @@ import { check } from '../src/index.js';
 import { createEngine } from '../src/engine.js';
 import { degreesOf } from '../src/engine/corners.js';
 import { assembled, extent, paintModel, solidModel } from '../src/engine/models.js';
-import { LAMPS } from '../src/engine/space.js';
+import { LAMPS } from '../src/engine/view3d.js';
 
 const messages = script => check(script).problems.map(p => `${p.line}: ${p.message}`);
 const g = new Proxy(

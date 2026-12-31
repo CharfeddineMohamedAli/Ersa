@@ -1,9 +1,9 @@
 /* A point: on a graph, on a curve or path, or anywhere on a plane or in a space. */
 import { formula } from '../engine/formula.js';
+import { clipTo } from '../engine/pens.js';
 import { hostOf } from '../engine/places.js';
 import { cornersPen } from './geometry.js';
 import { holder, plotter } from './graph.js';
-import { clipTo } from './path.js';
 import { amountFrom, hostFrom, numbersFrom, plainNumbers, shownOn } from './reading.js';
 
 const alongPath = (c, { die }, at) =>

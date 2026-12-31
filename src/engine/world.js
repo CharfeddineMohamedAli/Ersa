@@ -1,6 +1,6 @@
 /* The 3D space: axes, surfaces, paths, points and arrows that share one world.
    They are built as one mesh and painted together, so what is in front hides what is behind. */
-import { DISTANCE, turner } from './space.js';
+import { DISTANCE, turner } from './view3d.js';
 
 const REACH = 0.68,
   TALL = 0.8;

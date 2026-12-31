@@ -263,54 +263,39 @@ How well does AI write it? On the first try, a small model that had only read th
 
 To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 
-| File                | What it does                                                     |
-| ------------------- | ---------------------------------------------------------------- |
-| `src/words.js`      | The vocabulary, colors and video formats                         |
-| `src/engine.js`     | Puts the parts below together                                    |
-| `src/read.js`       | Reads a script and builds the film, step by step                 |
-| `src/line.js`       | Reads one line: names, places, sizes                             |
-| `src/make.js`       | Makes things, such as `circle c`                                 |
-| `src/act.js`        | Does the actions, such as `move` and `turn`                      |
-| `src/layout.js`     | Decides where everything goes, and finds overlaps                |
-| `src/moment.js`     | Works out where everything is at one moment                      |
-| `src/render.js`     | Draws that moment                                                |
-| `src/stage.js`      | The size, colors and pen that the parts share                    |
-| `src/contents.js`   | What a graph, table or chart holds                               |
-| `src/molecules.js`  | Molecules, and where every atom goes in a reaction               |
-| `src/globe.js`      | The globe, with the outlines in `countries.js`                   |
-| `src/shapes.js`     | Flat shapes, icons and pictures                                  |
-| `src/charts.js`     | Bars, number lines and dots                                      |
-| `src/scene3d.js`    | Models, and the 3D space with what is in it                      |
-| `src/tools.js`      | Small helpers                                                    |
-| `src/natural.js`    | Turns everyday wording into the words of the language            |
-| `src/solids.js`     | The 3D shapes                                                    |
-| `src/models.js`     | Reads and draws 3D model files                                   |
-| `src/space.js`      | The 3D view that shapes and models share                         |
-| `src/icons.js`      | The built-in icons                                               |
-| `src/equation.js`   | Sets equations and moves their parts                             |
-| `src/plots.js`      | Graphs, planes and what belongs to them                          |
-| `src/world.js`      | The 3D space                                                     |
-| `pages/`            | What the lessons and the commands page share                     |
-| `learn/`            | The lessons on the "Learn Ersa" page                             |
-| `reference/`        | The "Every command" page, with an example for each               |
-| `src/extras.js`     | Braces, fields, geometry, code and objects that a script defines |
-| `src/data.js`       | Data files, and the questions in `if`                            |
-| `src/simulate.js`   | Pendulums, springs, balls and planets                            |
-| `src/motion.js`     | How movements feel, and repeated lines                           |
-| `src/topics.js`     | The topics people can start from in the editor                   |
-| `src/guide.js`      | The language on one page                                         |
-| `src/storyboard.js` | A whole video as one picture                                     |
-| `src/player.js`     | Plays a script on a canvas                                       |
-| `src/check.js`      | Checks a script without a canvas                                 |
-| `src/write.js`      | Asks an AI for a script, checks it and has it fixed              |
-| `node/ai.js`        | Talks to Ollama and the AI services                              |
-| `node/server.js`    | The editor's local server                                        |
-| `node/render.js`    | Makes videos and pictures without a browser                      |
-| `bin/ersa.js`       | The command line                                                 |
-| `index.html`        | The editor's page                                                |
-| `theme.css`         | The look that all pages share                                    |
-| `src/highlight.js`  | Says what each word of a script is, to color it                  |
-| `editor/`           | Its styles and code                                              |
+| File                      | What it does                                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `src/engine.js`           | Puts the parts below together                                                                                        |
+| `src/language/`           | Reads a script                                                                                                       |
+| `src/language/read.js`    | Builds the film, step by step                                                                                        |
+| `src/language/line.js`    | Reads one line: names, places, sizes                                                                                 |
+| `src/language/make.js`    | Makes things, such as `circle c`                                                                                     |
+| `src/language/act.js`     | Does the actions, such as `move` and `turn`                                                                          |
+| `src/language/natural.js` | Turns everyday wording into the words of the language                                                                |
+| `src/language/repeat.js`  | Repeated lines, and lines that depend on `if`                                                                        |
+| `src/language/guide.js`   | The language on one page                                                                                             |
+| `src/language/write.js`   | Asks an AI for a script, checks it and has it fixed                                                                  |
+| `src/things/`             | What a script can make. Each thing has its own file, such as `globe.js`, that says how it is read, changed and drawn |
+| `src/things/index.js`     | The list of all things, and what their files can say                                                                 |
+| `src/engine/`             | Places and draws everything                                                                                          |
+| `src/engine/layout.js`    | Decides where everything goes, and finds overlaps                                                                    |
+| `src/engine/moment.js`    | Works out where everything is at one moment                                                                          |
+| `src/engine/render.js`    | Draws that moment                                                                                                    |
+| `src/engine/pens.js`      | What several things draw with: icons, pictures, models                                                               |
+| `src/engine/equation.js`  | Sets equations and moves their parts                                                                                 |
+| `src/engine/player.js`    | Plays a script on a canvas                                                                                           |
+| `src/engine/check.js`     | Checks a script without a canvas                                                                                     |
+| `src/data/`               | Colors, icons, countries, examples and topics                                                                        |
+| `node/ai.js`              | Talks to Ollama and the AI services                                                                                  |
+| `node/server.js`          | The editor's local server                                                                                            |
+| `node/render.js`          | Makes videos and pictures without a browser                                                                          |
+| `bin/ersa.js`             | The command line                                                                                                     |
+| `index.html`              | The editor's page                                                                                                    |
+| `editor/`                 | Its styles and code. `editor.js` starts it, and each part has its own file                                           |
+| `theme.css`               | The look that all pages share                                                                                        |
+| `pages/`                  | What the lessons and the commands page share                                                                         |
+| `learn/`                  | The lessons on the "Learn Ersa" page                                                                                 |
+| `reference/`              | The "Every command" page, with an example for each                                                                   |
 
 The editor's AI box needs `ersa editor`, because the local server is what keeps keys private. On an ordinary website, or as a single file, the editor works without it and people copy the guide instead.
 

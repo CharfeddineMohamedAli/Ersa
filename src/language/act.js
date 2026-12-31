@@ -3,8 +3,8 @@
 import { COL } from '../data/looks.js';
 import { formula } from '../engine/formula.js';
 import { is3D, isLine } from '../engine/places.js';
-import { CORNER, LAMPS, VIEWS } from '../engine/space.js';
 import { near } from '../engine/tools.js';
+import { CORNER, LAMPS, VIEWS } from '../engine/view3d.js';
 import { THINGS } from '../things/index.js';
 import { times } from '../things/plane.js';
 import { numbersFrom } from '../things/reading.js';

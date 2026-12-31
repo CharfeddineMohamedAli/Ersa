@@ -2,8 +2,8 @@
 import { middleOf } from './corners.js';
 import { builtInModel, extent, solidModel } from './models.js';
 import { SOLIDS } from './solids.js';
-import { CORNER } from './space.js';
 import { lerp } from './tools.js';
+import { CORNER } from './view3d.js';
 import { project, toUnit, turning, unitOf } from './world.js';
 
 /* the triangles of a shape or model that stands in a space. Null when its file isn't there */
@@ -73,7 +73,7 @@ export const onStage = (host, v) => {
   ];
 };
 export const boxOf = o => [o.x - o.w / 2, o.y - o.h / 2, o.x + o.w / 2, o.y + o.h / 2];
-export const inBox = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[2] <= b[2] + 1 && a[3] <= b[3] + 1;
+const inBox = (a, b) => a[0] >= b[0] - 1 && a[1] >= b[1] - 1 && a[2] <= b[2] + 1 && a[3] <= b[3] + 1;
 export function clash(a, b) {
   if (isLine(a) || isLine(b)) return false;
   const p = boxOf(a),

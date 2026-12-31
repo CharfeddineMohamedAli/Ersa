@@ -1,6 +1,6 @@
 /* A flat plane with a grid that a matrix can bend, and the vectors on it. */
+import { clipTo } from '../engine/pens.js';
 import { lerp, num, ticks } from '../engine/tools.js';
-import { clipTo } from './path.js';
 import { bothWays, hostFrom, plainNumbers, rangeFrom, switchOn } from './reading.js';
 
 export const times = (a, b) => [
@@ -34,34 +34,32 @@ export const plane = {
       if (b.bare) return;
       g.save();
       clipTo(g, o, 2);
-      {
-        g.lineWidth = 2;
-        g.strokeStyle = stage.skin.line;
-        g.globalAlpha = al * 0.28 * part;
-        for (let k = -n; k <= n; k++) {
-          stroke(
-            [
-              [o.x + k * unit, o.y - o.h / 2],
-              [o.x + k * unit, o.y + o.h / 2],
-            ],
-            1,
-          );
-          stroke(
-            [
-              [o.x - o.w / 2, o.y + k * unit],
-              [o.x + o.w / 2, o.y + k * unit],
-            ],
-            1,
-          );
-        }
-        for (let k = -far; k <= far; k++) {
-          const main = k === 0;
-          g.strokeStyle = main ? stage.skin.colors.ink : col;
-          g.lineWidth = main ? 4 : 2.5;
-          g.globalAlpha = al * (main ? 0.9 : 0.55);
-          stroke([at(k, -far * part), at(k, far * part)], 1);
-          stroke([at(-far * part, k), at(far * part, k)], 1);
-        }
+      g.lineWidth = 2;
+      g.strokeStyle = stage.skin.line;
+      g.globalAlpha = al * 0.28 * part;
+      for (let k = -n; k <= n; k++) {
+        stroke(
+          [
+            [o.x + k * unit, o.y - o.h / 2],
+            [o.x + k * unit, o.y + o.h / 2],
+          ],
+          1,
+        );
+        stroke(
+          [
+            [o.x - o.w / 2, o.y + k * unit],
+            [o.x + o.w / 2, o.y + k * unit],
+          ],
+          1,
+        );
+      }
+      for (let k = -far; k <= far; k++) {
+        const main = k === 0;
+        g.strokeStyle = main ? stage.skin.colors.ink : col;
+        g.lineWidth = main ? 4 : 2.5;
+        g.globalAlpha = al * (main ? 0.9 : 0.55);
+        stroke([at(k, -far * part), at(k, far * part)], 1);
+        stroke([at(-far * part, k), at(far * part, k)], 1);
       }
       g.restore();
       if (!b.numbers) return;

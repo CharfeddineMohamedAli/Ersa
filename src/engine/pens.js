@@ -1,6 +1,15 @@
 /* The pens that several things draw with: icons, pictures, 3D models and lists of corners. */
 import { ICONS } from '../data/icons.js';
 import { builtInModel, paintModel } from './models.js';
+import { inner } from './places.js';
+
+/** Keeps what is drawn next inside the graph or plane, with some room around it. */
+export function clipTo(g, host, room = 0) {
+  const d = host.type === 'graph' ? inner(host, host.numbers) : host;
+  g.beginPath();
+  g.rect(d.x - d.w / 2 - room, d.y - d.h / 2 - room, d.w + room * 2, d.h + room * 2);
+  g.clip();
+}
 
 export function pensOf(stage) {
   const { g, fitText } = stage,

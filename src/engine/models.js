@@ -1,7 +1,7 @@
 /* Reads 3D model files and draws them. A model is a plain object:
    { points: Float32Array (9 numbers for each triangle), normals: the same, colors: 3 numbers for each triangle, or null } */
 import { SOLIDS, solidPoints } from './solids.js';
-import { DISTANCE, LIGHT, turner } from './space.js';
+import { DISTANCE, LIGHT, turner } from './view3d.js';
 
 const MOST = 400000;
 const problem = message => Object.assign(new Error(message), { readable: true });
