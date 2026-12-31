@@ -549,6 +549,21 @@ draw m
 turn m into "2H2O"`,
   },
   {
+    part: 'The world',
+    id: 'globe',
+    word: 'globe',
+    text: 'Shows the Earth with its real countries. Turn it to a country to bring that country to the front, and color a country to point it out with its name. The borders come from Natural Earth, a free map. They are simplified, and some borders in the world are disputed.',
+    also: 'earth world map country countries geography planet continent',
+    script: `globe g
+draw g
+turn g to "Brazil"
+color g "Brazil" green
+wait 1
+turn g to "Japan"
+color g "Japan" red`,
+    for: ['globe'],
+  },
+  {
     part: '3D',
     id: 'solids',
     word: 'cube, sphere, cylinder, cone, pyramid',

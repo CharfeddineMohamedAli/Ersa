@@ -282,6 +282,8 @@ export function makerOf(stage, { setModel, setMolecule, setPicture, equation, se
       if (!w?.q) die('A molecule needs a formula in quotes, like: molecule w "H2O"');
       setMolecule(o, w.q);
     }
+    /* it starts with Africa and Europe in front */
+    if (v === 'globe') Object.assign(o, { yaw: 0.25, tilt: 0.35 });
     if (v === 'model') {
       const w = T[row.i++];
       if (!w?.q?.trim()) die('A model needs a name in quotes, like: model m "car.glb"');

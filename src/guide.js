@@ -45,6 +45,7 @@ model m "car.glb"   (GLB, STL or OBJ, only a file that the person says they have
 code c python       (put the code on the lines below it, then a line that says end; up to 24 lines)
 dots d 12           dots d 3 by 4   (rows by columns, up to 100 dots)
 molecule w "H2O"    molecule m "2H2 + O2"   (a flat model of the atoms and bonds; knows ${MOLECULES.join(', ')}, and single atoms such as Na)
+globe g             (the Earth with its real countries)
 
 USE DATA
 data d "sales.csv"  (only a file that the person says they have)
@@ -95,6 +96,8 @@ turn i into "moon"  (an icon into another icon)
 spin k              spin k 2        (one turn, or two; works on shapes, icons, images and models)
 cut c into 24 slices                (circles only, an even number from 6 to 60)
 split w             join w              (a molecule comes apart into its atoms, and goes back together)
+turn g to "Brazil"   (turns the globe until that country is in front; spin g turns it all the way around)
+color g "Brazil" green                (colors a country on the globe and writes its name)
 turn m into "2H2O"  (a reaction: every atom goes to its new molecule; both sides need the same atoms)
 say "One short sentence."   (narration: spoken and captioned while the next lines play)
 rearrange c         (lays the slices out as a near-rectangle)

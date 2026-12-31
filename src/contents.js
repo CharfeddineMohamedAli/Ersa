@@ -152,6 +152,7 @@ export const base = o =>
     rectangle: [576, 360],
     dots: [o.cols * 64, o.rows * 64],
     molecule: o.mix && sizeOf(o.mix),
+    globe: [460, 460],
   })[o.type] ||
   o.sim?.size || [360, 360];
 

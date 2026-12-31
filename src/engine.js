@@ -2,6 +2,7 @@ import { chartsOf } from './charts.js';
 import { contentsOf } from './contents.js';
 import { typesetter } from './equation.js';
 import { extras } from './extras.js';
+import { globes } from './globe.js';
 import { layoutOf } from './layout.js';
 import { chemist } from './molecules.js';
 import { plotter } from './plots.js';
@@ -42,6 +43,7 @@ export function createEngine(canvas, options = {}) {
       plots: plotter({ g, stroke, fitText, lerp, num, skin: () => stage.skin }),
       drawWorld: worlds({ g, stroke, lerp, colors: () => stage.skin.colors }),
       drawMolecule: chemist({ g, fitText, skin: () => stage.skin }),
+      drawGlobe: globes({ g, fitText, skin: () => stage.skin, blend }),
       more: extras({ g, stroke, fitText, lerp, drawIcon: shapes.drawIcon, blend, colorOf: c => stage.skin.colors[c] }),
     });
   return { compile, render, setFormat, setCaptions, setImages, setModels, setData };

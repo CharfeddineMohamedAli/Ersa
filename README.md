@@ -100,6 +100,17 @@ turn m into "2H2O"
 
 The bonds break, and every atom travels to its new molecule. If the two sides don't have the same atoms, Ersa says which ones are missing. `split m` takes molecules apart into atoms, and `join m` puts them back together. It knows about 40 common molecules, by formula or by name.
 
+## Show the world
+
+```text
+globe g
+draw g
+turn g to "Brazil"
+color g "Brazil" green
+```
+
+The globe has the real countries. It turns to the one you name, and a country with a color shows its name too. The map is from [Natural Earth](https://www.naturalearthdata.com), which is free for everyone. The borders are simplified, and some of them are disputed.
+
 ## Let physics do the moving
 
 ```text
@@ -266,6 +277,7 @@ To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 | `src/stage.js`      | The size, colors and pen that the parts share                    |
 | `src/contents.js`   | What a graph, table or chart holds                               |
 | `src/molecules.js`  | Molecules, and where every atom goes in a reaction               |
+| `src/globe.js`      | The globe, with the outlines in `countries.js`                   |
 | `src/shapes.js`     | Flat shapes, icons and pictures                                  |
 | `src/charts.js`     | Bars, number lines and dots                                      |
 | `src/scene3d.js`    | Models, and the 3D space with what is in it                      |

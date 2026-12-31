@@ -2,6 +2,7 @@
    It turns such a line into the words of the language. A line that is already written that way stays as it is. */
 import { ICONS } from './icons.js';
 import { EASES } from './motion.js';
+import { isCountry } from './globe.js';
 import { isFormula, MOLECULE_NAMES, MOLECULES } from './molecules.js';
 import { SOLIDS } from './solids.js';
 import { COL, LOOKS, SHAPES, TYPES, VERBS } from './words.js';
@@ -527,6 +528,13 @@ export function natural(line, { names, taken, made, it }) {
     return finish([[...T, ...tail]]);
   }
   if (v === 'color') {
+    /* "color Brazil green", when there is a globe */
+    const land = T.slice(1, -1).filter(w => w !== 'on' && w !== 'to'),
+      planets = objects.filter(o => o.type === 'globe'),
+      planet = planets.find(o => land.includes(o.id)) ?? only(planets),
+      name = land.filter(w => w !== (planet?.id ?? planet));
+    if (planet && name.length && name.every(isWord) && !name.some(has) && isCountry(name.join(' ')))
+      return finish([['color', planet.id ?? planet, { q: name.join(' ') }, T.at(-1)]]);
     T = T.filter((w, k) => !(k > 1 && w === 'in' && !has(w)));
     return finish([[...T, ...tail]]);
   }
@@ -593,6 +601,7 @@ export function natural(line, { names, taken, made, it }) {
       return close(T);
     }
     if (v === 'turn') {
+      if (type === 'globe' && rest.length > 1 && rest.slice(1).every(isWord)) rest = [rest[0], { q: rest.slice(1).join(' ') }];
       if (type === 'molecule' && rest.length > 1 && rest.slice(1).every(isWord)) rest = [rest[0], { q: rest.slice(1).join(' ') }];
       if (rest[0] === 'from' && rest.includes('to') && type !== 'area') rest.splice(0, rest.indexOf('to'));
       if (rest[0] === 'to') rest[0] = 'into';

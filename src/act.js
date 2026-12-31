@@ -10,6 +10,7 @@ import { SOLIDS } from './solids.js';
 import { sample, setBars, setDots, setIcon, setMark, setNumber, setPath, setSurface, setTable } from './contents.js';
 import { formula } from './formula.js';
 import { times } from './plots.js';
+import { country } from './globe.js';
 import { react } from './molecules.js';
 
 export function actionsOf(stage, { layout, setSize, equation, spot, setModel, setMolecule, setPicture, has, view }) {
@@ -269,6 +270,14 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
         o.parts = built(w);
         o.kind = w;
         if (SOLIDS.includes(o.parts[0].type)) die('A flat object can only turn into another flat one.');
+      } else if (o.type === 'globe') {
+        if (!w?.q) die(`Say which country to turn to, like: turn ${o.id} to "Brazil"`);
+        const { lon, lat } = country(w.q),
+          to = (lon * Math.PI) / 180;
+        /* the short way around */
+        o.yaw = to + Math.round((o.yaw - to) / (2 * Math.PI)) * 2 * Math.PI;
+        o.tilt = (lat * Math.PI) / 180;
+        row.dur = 1.8;
       } else if (o.num !== undefined) {
         setNumber(o, w);
         row.dur = 1.6;
@@ -441,7 +450,11 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
         const o = known(w, b);
         if (part === undefined) Object.assign(o, { color: c, painted: true });
         else {
-          if (!o.math) die('Only an equation can have a part colored, like: color e "x^2" red');
+          if (o.type === 'globe') {
+            o.lit = { ...o.lit, [country(part).name]: stage.skin.colors[c] };
+            continue;
+          }
+          if (!o.math) die('Only an equation or a globe can have a part colored, like: color e "x^2" red');
           equation(part, 84);
           if (!has(o.text, part)) die(`"${part}" isn't in equation ${o.id}.`);
           o.tints = [...(o.tints ?? []), { part, color: stage.skin.colors[c] }];
@@ -576,15 +589,16 @@ export function actionsOf(stage, { layout, setSize, equation, spot, setModel, se
       const { seenObj, word, die, T } = row;
 
       const o = seenObj(word('a name'));
-      if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model', 'space', 'custom'].includes(o.type))
-        die('Only shapes, icons, images and models can spin.');
+      if (![...SHAPES, ...SOLIDS, 'icon', 'image', 'model', 'space', 'custom', 'globe'].includes(o.type))
+        die('Only shapes, icons, images, models and a globe can spin.');
       if (o.n) die('Spin the circle before cutting it.');
       const n = T[row.i] === undefined ? 1 : +T[row.i++];
       if (T[row.i] === 'times' || T[row.i] === 'time') row.i++;
       if (!(n > 0 && n <= 10)) die('Say how many turns, from 0.25 to 10, like: spin c 2');
-      if (!is3D(o) && n % 0.5) die('Flat things need whole or half turns, like: spin c 2');
+      if (!is3D(o) && o.type !== 'globe' && n % 0.5) die('Flat things need whole or half turns, like: spin c 2');
       if (o.spot) o.turns = [...(o.turns ?? []), ['z', n * Math.PI * 2]];
-      else o.yaw = (o.yaw || 0) + n * Math.PI * 2;
+      /* the Earth turns toward the east */
+      else o.yaw = (o.yaw || 0) + (o.type === 'globe' ? -n : n) * Math.PI * 2;
       row.dur = Math.max(0.8, 2.4 * n);
     },
     flash(film, row) {

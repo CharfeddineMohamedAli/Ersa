@@ -146,6 +146,7 @@ export const SHAPES = ['circle', 'square', 'rectangle', 'triangle', 'polygon'],
     'flow',
     'code',
     'molecule',
+    'globe',
     ...WORLDS,
   ],
   VERBS = [

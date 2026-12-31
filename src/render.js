@@ -25,6 +25,7 @@ export function rendererOf(
     drawDots,
     drawIcon,
     drawMolecule,
+    drawGlobe,
     drawPicture,
     drawModel,
     slices,
@@ -85,7 +86,7 @@ export function rendererOf(
       g.save();
       if (
         stage.skin.glow &&
-        !['text', 'space', 'plane', 'field', 'flow', 'code', 'table', 'image', 'model', 'molecule'].includes(b.type)
+        !['text', 'space', 'plane', 'field', 'flow', 'code', 'table', 'image', 'model', 'molecule', 'globe'].includes(b.type)
       ) {
         /* shadows are measured in real pixels, so they have to grow with the picture */
         g.shadowColor = stage.fadeGlow && al < 1 ? col.replace(')', `, ${al})`) : col;
@@ -184,6 +185,9 @@ export function rendererOf(
       } else if (b.type === 'molecule') {
         g.translate(o.x, o.y);
         drawMolecule(o, a.alpha ? a : b, b, p, part, al, b.painted ? col : null);
+      } else if (b.type === 'globe') {
+        g.translate(o.x, o.y);
+        drawGlobe(o, a.alpha ? a : b, b, p, part, al);
       } else if (b.type === 'code') {
         g.translate(o.x, o.y);
         more.code(o, part, al, p);
