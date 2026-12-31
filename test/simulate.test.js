@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
-import { createEngine } from '../src/engine.js';
-import { simulate } from '../src/simulate.js';
+import { createEngine } from '../src/engine/engine.js';
+import { simulate } from '../src/things/simulate.js';
 
 const messages = script => check(script).problems.map(p => `${p.line}: ${p.message}`);
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what ?? ''} ${a} should be near ${b}`);

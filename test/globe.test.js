@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { renderFrame } from '../node/render.js';
-import { COUNTRIES } from '../src/countries.js';
-import { country } from '../src/globe.js';
+import { COUNTRIES } from '../src/data/countries.js';
+import { country } from '../src/things/globe.js';
 import { check, createEngine } from '../src/index.js';
 
 const skip = (await import('@napi-rs/canvas').catch(() => null))

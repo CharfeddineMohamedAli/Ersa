@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
-import { createEngine } from '../src/engine.js';
-import { degreesOf } from '../src/extras.js';
-import { assembled, extent, paintModel, solidModel } from '../src/models.js';
-import { LAMPS } from '../src/space.js';
+import { createEngine } from '../src/engine/engine.js';
+import { degreesOf } from '../src/things/extras.js';
+import { assembled, extent, paintModel, solidModel } from '../src/engine/models.js';
+import { LAMPS } from '../src/engine/space.js';
 
 const messages = script => check(script).problems.map(p => `${p.line}: ${p.message}`);
 const g = new Proxy(

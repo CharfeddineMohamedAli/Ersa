@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
-import { createEngine } from '../src/engine.js';
-import { formula } from '../src/formula.js';
-import { paintModel } from '../src/models.js';
-import { builder, toUnit } from '../src/world.js';
-import { typesetter } from '../src/equation.js';
-import { ticks, times } from '../src/plots.js';
+import { createEngine } from '../src/engine/engine.js';
+import { formula } from '../src/engine/formula.js';
+import { paintModel } from '../src/engine/models.js';
+import { builder, toUnit } from '../src/engine/world.js';
+import { typesetter } from '../src/engine/equation.js';
+import { ticks, times } from '../src/things/plots.js';
 
 const messages = script => check(script).problems.map(p => `${p.line}: ${p.message}`);
 /* a canvas that only writes down what is drawn on it */

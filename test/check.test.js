@@ -61,7 +61,8 @@ test('reads formulas without eval', () => {
 });
 
 test('every word in the language is in the guide', async () => {
-  const { TYPES, VERBS, COL } = await import('../src/words.js');
+  const { TYPES, VERBS } = await import('../src/language/words.js');
+  const { COL } = await import('../src/data/looks.js');
   for (const word of [...TYPES, ...VERBS, ...Object.keys(COL)]) assert.match(GUIDE, new RegExp(`\\b${word}\\b`), word);
 });
 

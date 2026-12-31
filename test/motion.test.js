@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
-import { createEngine } from '../src/engine.js';
-import { EASES, unroll } from '../src/motion.js';
+import { createEngine } from '../src/engine/engine.js';
+import { EASES } from '../src/engine/ease.js';
+import { unroll } from '../src/language/repeat.js';
 
 const messages = script => check(script).problems.map(p => `${p.line}: ${p.message}`);
 /* writes down where circles are drawn, by the point their outline starts from */

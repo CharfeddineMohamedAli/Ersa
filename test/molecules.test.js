@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { build, mixture, MOLECULES, react } from '../src/molecules.js';
+import { build, mixture, MOLECULES, react } from '../src/things/molecules.js';
 
 const HOLDS = { H: [1], F: [1], Cl: [1], Br: [1], I: [1], O: [2], C: [4], N: [3], S: [2, 4, 6] };
 /* with charges or an odd electron, the simple rule doesn't hold */

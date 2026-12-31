@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { COMMANDS } from '../reference/commands.js';
 import { check, FORMATS } from '../src/index.js';
-import { TYPES, VERBS } from '../src/words.js';
+import { TYPES, VERBS } from '../src/language/words.js';
 
 test('every command has its own name', () => {
   assert.equal(new Set(COMMANDS.map(c => c.id)).size, COMMANDS.length);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check, readModel } from '../src/index.js';
-import { BUILT_IN_MODELS, builtInModel, paintModel } from '../src/models.js';
+import { BUILT_IN_MODELS, builtInModel, paintModel } from '../src/engine/models.js';
 
 const text = t => new TextEncoder().encode(t);
 const messages = (script, options) => check(script, options).problems.map(p => `${p.line}: ${p.message}`);
@@ -113,7 +113,7 @@ test('checks camera moves', () => {
 });
 
 test('zoom and pan always fit what they look at', async () => {
-  const { createEngine } = await import('../src/engine.js');
+  const { createEngine } = await import('../src/engine/engine.js');
   const canvas = {
     getContext: () =>
       new Proxy({}, { get: (o, k) => (k === 'measureText' ? t => ({ width: t.length * 30 }) : (o[k] ?? (() => {}))) }),

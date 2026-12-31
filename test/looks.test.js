@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check, drawStoryboard, LOOKS } from '../src/index.js';
-import { moments } from '../src/storyboard.js';
-import { COL } from '../src/words.js';
+import { moments } from '../src/engine/storyboard.js';
+import { COL } from '../src/data/looks.js';
 
 const messages = script => check(script).problems.map(p => `${p.line}: ${p.message}`);
 const light = hex => {
