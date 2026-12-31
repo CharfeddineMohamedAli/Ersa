@@ -44,10 +44,18 @@ const hush = () => {
   } else self.speechSynthesis?.cancel();
 };
 const guess = t => (/[ãõ]|\b(não|uma|são|os|é)\b/i.test(t) ? 'pt-PT' : /[ñ¿¡]|\b(los|una|el|es)\b/i.test(t) ? 'es-ES' : 'en-US');
+/* the button next to Play, when the script has something to say */
+const voiced = () => {
+  $('voice').hidden = !film?.cues.length;
+  $('voice').textContent = aloud ? 'Voice on' : 'Voice off';
+  $('voice').setAttribute('aria-pressed', aloud);
+};
 const quiet = m => {
   aloud = false;
   $('aloud').checked = false;
   hear(m);
+  $('note').textContent = m;
+  voiced();
 };
 function speak(cue) {
   const me = (talk = { cue, started: false, over: false, at: performance.now() }),
@@ -276,6 +284,7 @@ $('caps').onchange = () => {
 $('aloud').onchange = () => {
   aloud = $('aloud').checked;
   hush();
+  voiced();
   if (aloud && !tts && !self.speechSynthesis) {
     quiet("Reading aloud isn't available here. The captions still show the words.");
     return;
@@ -293,10 +302,13 @@ $('aloud').onchange = () => {
     );
   if (aloud) {
     halt();
-    time = 0;
     play();
     paint();
   }
+};
+$('voice').onclick = () => {
+  $('aloud').checked = !$('aloud').checked;
+  $('aloud').onchange();
 };
 const halt = () => {
   playing = false;
@@ -748,6 +760,7 @@ const build = () => {
   film = compile($('src').value);
   $('look').value = film.look ?? 'dark';
   time = Math.min(time, film.total);
+  voiced();
   const n = film.probs.length;
   $('ptitle').textContent = n ? `${n} to fix` : film.steps.length ? 'No mistakes' : 'Nothing to play yet';
   $('ptitle').className = n ? 'bad' : film.steps.length ? '' : 'idle';

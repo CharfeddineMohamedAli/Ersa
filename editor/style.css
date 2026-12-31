@@ -34,6 +34,15 @@ main {
   padding: 0;
   border-radius: 28px;
 }
+#voice {
+  flex: none;
+  padding: 0 14px;
+  font-size: 15px;
+}
+#voice[aria-pressed='true'] {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
 #play svg {
   width: 20px;
   height: 20px;
