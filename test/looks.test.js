@@ -34,6 +34,12 @@ test('look changes the film, and explains mistakes', () => {
   assert.match(messages('look paper\nlook night\ncircle c\ndraw c')[0], /one look/);
   assert.match(messages('look light\ntext q "Hi" white\nshow q')[0], /can't be seen, because it is white on a light background/);
   assert.match(messages('text q "Hi" black\nshow q')[0], /black on a dark background/);
+  /* on top of a bright shape it is easy to read */
+  assert.deepEqual(messages('circle c orange filled\ntext q "Hi" inside c, black\ndraw c\nshow q'), []);
+  assert.match(
+    messages('circle c orange filled\ntext q "Hi" inside c, black\ndraw c\nshow q\nfade c')[0],
+    /black on a dark background/,
+  );
   assert.deepEqual(messages('look light\ncircle c white filled\ndraw c'), []);
 });
 

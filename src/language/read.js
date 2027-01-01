@@ -1,7 +1,7 @@
 /* Reads a script and builds the film: what is there before and after every step, and when it happens. */
 import { LOOKS } from '../data/looks.js';
 import { EASES } from '../engine/ease.js';
-import { boxOf, clash, is3D, isLine } from '../engine/places.js';
+import { backs, boxOf, clash, is3D, isLine, sticksOut } from '../engine/places.js';
 import { near } from '../engine/tools.js';
 import { actionsOf } from './act.js';
 import { lineReader } from './line.js';
@@ -287,7 +287,8 @@ export function readerOf(stage, tools) {
         const at = (film.t + row.dur).toFixed(1),
           V = [...b.values()].filter(o => o.alpha);
         for (const o of V) {
-          if (isLine(o)) continue;
+          /* a plain plane shows nothing of its own, so it can be as large as it likes */
+          if (isLine(o) || (o.type === 'plane' && o.bare)) continue;
           const q = boxOf(o),
             s = q[0] < -1 ? 'left' : q[2] > stage.W + 1 ? 'right' : q[1] < -1 ? 'top' : q[3] > EDGE() + 1 ? 'bottom' : '';
           if (s)
@@ -298,7 +299,8 @@ export function readerOf(stage, tools) {
         }
         V.forEach((p, j) =>
           V.slice(j + 1).forEach(q => {
-            if (clash(p, q)) note(q.line, `${say(q)} overlaps ${say(p)} at ${at}s. Move one, or fade the first.`);
+            if (clash(p, q) || sticksOut(p, q) || sticksOut(q, p))
+              note(q.line, `${say(q)} overlaps ${say(p)} at ${at}s. Move one, or fade the first.`);
           }),
         );
         const camB = view(b, film.cam),
@@ -386,10 +388,17 @@ export function readerOf(stage, tools) {
       run(line, at, fresh, extra);
       if (forgotten.size) remember();
     }
-    const hidden = new Set();
+    const hidden = new Set(),
+      glows = LOOKS[film.look]?.glow;
     for (const s of steps)
       for (const o of s.b.values())
-        if (o.alpha && o.color === stage.skin.hides && ['text', 'arrow', 'line'].includes(o.type) && !hidden.has(o.id)) {
+        if (
+          o.alpha &&
+          o.color === stage.skin.hides &&
+          ['text', 'arrow', 'line'].includes(o.type) &&
+          !hidden.has(o.id) &&
+          ![...s.b.values()].some(q => backs(q, o, glows))
+        ) {
           hidden.add(o.id);
           add(
             o.line,

@@ -90,6 +90,25 @@ export function clash(a, b) {
     (s.type === 'graph' || s.type === 'plane' || s.type === 'space' || (s.type === 'circle' && inBox(boxOf(t), boxOf(s))));
   return !(radial(a, b) || radial(b, a));
 }
+const FLAT = ['circle', 'square', 'rectangle', 'triangle', 'polygon'];
+/* text that an exact place puts half on a shape and half off it is hard to read, and never on purpose */
+export function sticksOut(text, shape) {
+  if (text.type !== 'text' || !['circle', 'square', 'rectangle'].includes(shape.type) || !(text.rel?.xy || shape.rel?.xy))
+    return false;
+  const away = Math.abs(text.y - shape.y) / (shape.h / 2);
+  if (away > 0.9) return false;
+  /* a circle is less wide above and below its middle */
+  const half = (shape.w / 2) * (shape.type === 'circle' ? Math.sqrt(1 - away * away) : 1),
+    both = Math.min(text.x + text.w / 2, shape.x + half) - Math.max(text.x - text.w / 2, shape.x - half);
+  return both > 20 && both < text.w - 20 && both < half * 2 - 20;
+}
+/* whether a shape fills the picture behind something, so that a color that the background hides can be read on it */
+export const backs = (shape, o, glows) =>
+  shape.alpha > 0.5 &&
+  shape.color !== o.color &&
+  ((FLAT.includes(shape.type) && (shape.fill === 1 || glows)) || SOLIDS.includes(shape.type) || shape.type === 'image') &&
+  Math.abs(o.x - shape.x) < shape.w / 2 &&
+  Math.abs(o.y - shape.y) < shape.h / 2;
 /* text goes in front, then points and vectors, then the rest; areas go behind their curve */
 export const depth = o =>
   ({ area: 0, text: 4, point: 3, vector: 3, tangent: 2, path: 2, brace: 3, box: 3, line: 2, angle: 2 })[o.type] ?? 1;

@@ -16,6 +16,8 @@ test('suggests a word for a typo, with the line number', () => {
 });
 
 test('reports overlap that layout cannot solve', () => {
+  assert.ok(messages('circle a at 40% 50%\ntext q "Too close" at 52% 50%\ndraw a\nshow q').some(m => m.includes('overlaps')));
+  assert.deepEqual(messages('plane p from -4 to 4, plain, size 3.5\nline l from 0 0 to 1 0 on p\nshow p\ndraw l'), []);
   assert.ok(messages('circle a at center\nsquare b at center\ndraw a and b').some(m => m.includes('overlaps')));
 });
 
