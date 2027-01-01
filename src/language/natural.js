@@ -115,11 +115,13 @@ export const inTurn = line =>
  * "names" is what the script has made so far (a Map), "taken(name)" says if a name is in use for anything,
  * "made(word)" if the script defines an object with that name, and "it" is the thing that was used last.
  */
-export function natural(line, { names, taken, made, it }) {
+export function natural(line, { names, taken, made, it, failed = new Set() }) {
   /* "1. circle c", "- circle c" and "// a note" */
   const plain = line.replace(/^(?:\d+[.)]|[-*•])\s+(?=[a-z])/i, '');
   if (/^(\/\/|--)/.test(plain)) return [];
   const split = s => [...s.matchAll(/"([^"]*)"|[^\s,"]+/g)].map(m => (m[1] !== undefined ? { q: m[1] } : m[0].toLowerCase()));
+  const quiet = /^(.*\bcolou?r\b.*?)[\s,]+(?:without|with no)\s+(?:a\s+|its\s+|the\s+)?names?$/i.exec(plain);
+  if (quiet) return (natural(quiet[1], { names, taken, made, it, failed }) ?? [quiet[1]]).map(q => `${q} without name`);
   let T = split(chemical(plain));
   const before = JSON.stringify(split(line)),
     out = t => t.map(w => (isWord(w) ? w : `"${w.q}"`)).join(' '),
@@ -131,7 +133,7 @@ export function natural(line, { names, taken, made, it }) {
   const missing = k => {
     const kind = kindAt(k),
       w = T[k];
-    if (!isWord(w) || has(w)) return;
+    if (!isWord(w) || has(w) || failed.has(w)) return;
     if (kind && T[k + 1] !== 'and')
       throw new Error(
         `There is no ${T[kind.k]} yet. Make it first, like: draw ${/^[aeiou]/.test(T[kind.k]) ? 'an' : 'a'} ${T[kind.k]}`,

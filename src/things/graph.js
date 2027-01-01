@@ -1,12 +1,12 @@
 /* Graphs and what belongs to them: curves, tangents and areas. Points are in point.js.
    Everything is drawn from the box of the graph, so it follows when that moves or changes. */
-import { formula } from '../engine/formula.js';
+import { formula, why } from '../engine/formula.js';
 import { hostOf, inner } from '../engine/places.js';
 import { lerp, num, ticks } from '../engine/tools.js';
 import { dataFrom, heightFrom, hostFrom, rangeFrom, sheetFrom, shownOn, switchOn } from './reading.js';
 
-function sample(o, s) {
-  const f = formula(s),
+function sample(o, s, own) {
+  const f = formula(s, ['x'], own),
     ys = [];
   for (let i = 0; i <= 200; i++) {
     const y = f(lerp(o.x0, o.x1, i / 200));
@@ -46,7 +46,7 @@ function setPoints(o, points, labels, dotted) {
 /** A line through points, as a function. Outside of them there is nothing. */
 function through(points) {
   const P = [...points].sort((a, b) => a[0] - b[0]);
-  return x => {
+  const f = x => {
     let [low, high] = [0, P.length - 1];
     if (!(x >= P[low][0] - 1e-9 && x <= P[high][0] + 1e-9)) return NaN;
     while (high - low > 1) {
@@ -56,6 +56,23 @@ function through(points) {
     const [a, b] = [P[low], P[high]];
     return b[0] === a[0] ? a[1] : a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0]);
   };
+  /* rows of data are always joined */
+  f.joined = true;
+  return f;
+}
+/* Where a curve jumps between two values of x, such as tan(x) at 90 degrees: the last x before it and the first one after.
+   A steep curve that holds together gets flatter when you look closer, and a jump doesn't. */
+function jump(f, from, to) {
+  const gap = () => Math.abs(f(to) - f(from)),
+    first = gap();
+  for (let k = 0; k < 30; k++) {
+    const middle = (from + to) / 2,
+      y = f(middle);
+    if (!Number.isFinite(y)) break;
+    if (Math.abs(y - f(from)) > Math.abs(f(to) - y)) to = middle;
+    else from = middle;
+  }
+  return gap() > first / 2 ? [from, to] : null;
 }
 const slope = (f, x) => {
   const h = 1e-4 * Math.max(1, Math.abs(x));
@@ -68,11 +85,11 @@ function piecesFrom(row, like) {
   if (!(Number.isInteger(n) && n >= 1 && n <= 200)) row.die(`Use 1 to 200 bars, like: ${like}`);
   return n;
 }
-function formulaFor(o, text, { die }) {
+function formulaFor(o, text, { die, film }) {
   try {
-    sample(o, text);
-  } catch {
-    die(`Can't read the formula "${text}".`);
+    sample(o, text, film.own);
+  } catch (e) {
+    die(`Can't read the formula "${text}".${why(e)}`);
   }
 }
 /* the shared part of the pens below */
@@ -102,10 +119,12 @@ export function plotter({ g, stroke, fitText, stage }) {
     g.restore();
   };
   function line(host, f, x0, x1, part, p) {
-    const { X, Y } = frame(host, p),
-      n = 240;
+    const { X, Y, sy } = frame(host, p),
+      n = 240,
+      point = (x, y) => [X(x), Math.max(-1e4, Math.min(1e4, Y(y)))];
     g.beginPath();
-    let up = true;
+    let up = true,
+      last = null;
     for (let i = 0; i <= n * part; i++) {
       const x = lerp(x0, x1, i / n),
         y = f(x);
@@ -113,9 +132,15 @@ export function plotter({ g, stroke, fitText, stage }) {
         up = true;
         continue;
       }
-      const at = [X(x), Math.max(-1e4, Math.min(1e4, Y(y)))];
-      up ? g.moveTo(...at) : g.lineTo(...at);
+      /* nothing joins the two sides of a jump */
+      const apart = !up && !f.joined && Math.abs(y - last.y) * sy > host.h * 0.05 && jump(f, last.x, x);
+      if (apart) {
+        g.lineTo(...point(apart[0], f(apart[0])));
+        g.moveTo(...point(apart[1], f(apart[1])));
+      }
+      up ? g.moveTo(...point(x, y)) : g.lineTo(...point(x, y));
       up = false;
+      last = { x, y };
     }
     g.stroke();
   }
@@ -149,7 +174,7 @@ export function plotter({ g, stroke, fitText, stage }) {
       } else line(host, mixed(a.fn, b.fn, p), host.b.x0, host.b.x1, part, p);
     });
   };
-  const mixed = (a, b, p) => (a === b ? a : x => lerp(a(x), b(x), p));
+  const mixed = (a, b, p) => (a === b ? a : Object.assign(x => lerp(a(x), b(x), p), { joined: a.joined || b.joined }));
 
   return {
     graph(o, part, al, col, p) {

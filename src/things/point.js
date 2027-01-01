@@ -2,8 +2,10 @@
 import { formula } from '../engine/formula.js';
 import { clipTo } from '../engine/pens.js';
 import { hostOf } from '../engine/places.js';
+import { lerp, places } from '../engine/tools.js';
 import { cornersPen } from './geometry.js';
 import { holder, plotter } from './graph.js';
+import { drawMark } from './numberline.js';
 import { amountFrom, hostFrom, numbersFrom, plainNumbers, shownOn } from './reading.js';
 
 const alongPath = (c, { die }, at) =>
@@ -16,7 +18,7 @@ export const point = {
   make(o, row) {
     const { word, die, T, v } = row,
       like = `${v} p on g at 1`,
-      c = hostFrom(o, row, { of: ['graph', 'curve', 'plane', 'space', 'path'], like }, 'on', 'to', 'of');
+      c = hostFrom(o, row, { of: ['graph', 'curve', 'plane', 'space', 'path', 'numberline'], like }, 'on', 'to', 'of');
     if (word('"at"') !== 'at') die(`Write it like: ${like}`);
     if (c.type === 'plane') {
       const [n, k] = numbersFrom(T, row.i);
@@ -29,7 +31,10 @@ export const point = {
     } else if (c.type === 'path') {
       o.at = alongPath(c, row, amountFrom(row));
       o.color = 'red';
-    } else o.at = shownOn(c, row)(+word('a number'));
+    } else {
+      o.at = shownOn(c, row)(+word('a number'));
+      if (c.type === 'numberline') o.color = 'red';
+    }
   },
   turn(o, w, row) {
     const { T, die, b } = row,
@@ -71,6 +76,11 @@ export const point = {
         g.beginPath();
         g.arc(o.x, o.y, 15 * Math.min(1, part * 2), 0, 7);
         return g.fill();
+      }
+      if (things.get(o.b.of).b.type === 'numberline') {
+        const line = now.host(o);
+        g.globalAlpha = al;
+        return drawMark(tools, line, o.x, lerp(o.a.at, o.b.at, p), Math.max(places(o.a.at), places(o.b.at)), part);
       }
       const { host, before, after } = holder(o, things);
       plots.point(o, host, before, after, part, al, p);

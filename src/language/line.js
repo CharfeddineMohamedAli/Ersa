@@ -8,6 +8,11 @@ import { THINGS } from '../things/index.js';
 import { SHAPES } from '../things/shapes.js';
 import { unroll } from './repeat.js';
 
+/** A mistake that only happens because an earlier line has one. */
+export class Follows extends Error {
+  follows = true;
+}
+
 export function lineReader(stage, { equation, spot, has, resize }) {
   return function readLine(film, row) {
     const { st, sheets, say, defs, add } = film;
@@ -27,9 +32,13 @@ export function lineReader(stage, { equation, spot, has, resize }) {
       return w;
     };
 
+    const follow = () => {
+      throw new Follows();
+    };
     const known = (w, s = st) =>
       (w?.q !== undefined && die(`Use the name of the thing here, not "${w.q}" in quotes.`)) ||
       s.get(w) ||
+      (film.failed.has(w) && follow()) ||
       die(`Nothing is named "${w}" yet.${near(w, s.keys()) || ' Make it on an earlier line.'}`);
 
     const position = () => {
@@ -106,7 +115,7 @@ export function lineReader(stage, { equation, spot, has, resize }) {
 
     const useData = o => THINGS[o.type].data(o, row);
 
-    const isData = k => T[k] === 'from' && sheets.has(T[k + 1]);
+    const isData = k => T[k] === 'from' && (sheets.has(T[k + 1]) || (film.failed.has(T[k + 1]) && follow()));
 
     const checkPart = (o, c) => {
       if (c.type !== 'text')
@@ -117,7 +126,7 @@ export function lineReader(stage, { equation, spot, has, resize }) {
     };
 
     const checkSize = (z, o) => {
-      const [low, high] = o.spot ? [0.05, st.get(o.of).x1 * 2] : [0.1, 5];
+      const [low, high] = o.spot ? [0.05, st.get(o.of).x1 - st.get(o.of).x0] : [0.1, 5];
       if (!(z >= low && z <= high)) die(`Size must be from ${low} to ${high}.`);
     };
 
@@ -129,7 +138,11 @@ export function lineReader(stage, { equation, spot, has, resize }) {
         spot.push(+T[row.i++].replace(/[()]/g, ''));
       if (spot.length < 2) die(`Say where it goes in the space, like: at 1 2 to stand on the floor, or at 1 2 3`);
       spot.forEach((n, k) => {
-        const [low, high] = k < 2 ? [c.x0, c.x1] : [c.z0, c.z1];
+        const [low, high] = [
+          [c.x0, c.x1],
+          [c.y0, c.y1],
+          [c.z0, c.z1],
+        ][k];
         if (!(n >= low && n <= high)) die(`${'xyz'[k]} goes from ${low} to ${high} in this space.`);
       });
       return spot;
@@ -155,7 +168,7 @@ export function lineReader(stage, { equation, spot, has, resize }) {
       } catch (e) {
         if (!e.at) throw e;
         add(from + e.at, e.message);
-        throw new Error(`${name} can't be made until line ${from + e.at} is fixed.`);
+        return follow();
       }
     };
     return Object.assign(row, {

@@ -8,6 +8,14 @@ function setMark(o, v) {
   o.dec = places(v);
 }
 
+/** A dot on the line at x, with its number above it. */
+export function drawMark({ g, fitText }, { y, h }, x, v, decimals, part = 1) {
+  g.beginPath();
+  g.arc(x, y + h * 0.08, 17 * Math.min(1, part * 2), 0, 7);
+  g.fill();
+  if (part > 0.5) fitText(num(v, decimals), x, y - h * 0.25, Math.max(36, h * 0.2) * 1.2, 200);
+}
+
 export const numberline = {
   words: ['mark'],
   size: () => [960, 170],
@@ -65,13 +73,9 @@ export const numberline = {
         fitText(num(k * step, d), x, y + o.h * 0.3, fs, ((half * 2 * step) / span) * 0.9);
       }
       if (b.mark !== undefined && part > 0.98) {
-        const v = lerp(a.mark ?? b.mark, b.mark, p),
-          x = X(v);
+        const v = lerp(a.mark ?? b.mark, b.mark, p);
         g.fillStyle = col;
-        g.beginPath();
-        g.arc(x, y, 17, 0, 7);
-        g.fill();
-        fitText(num(v, Math.max(a.dec || 0, b.dec || 0)), x, y - o.h * 0.33, fs * 1.2, 200);
+        drawMark({ g, fitText }, { y: 0, h: o.h }, X(v), v, Math.max(a.dec || 0, b.dec || 0));
       }
     },
 };

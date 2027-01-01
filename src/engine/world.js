@@ -7,11 +7,17 @@ const REACH = 0.68,
 
 /** Turns graph numbers (x, y and z, with z up) into the unit space that the painter uses. */
 export const toUnit = (space, [x, y, z]) => {
-  const half = (space.z1 - space.z0) / 2;
-  return [(x / space.x1) * REACH, ((z - space.z0 - half) / half) * REACH * TALL, (-y / space.x1) * REACH];
+  const along = (v, low, high) => (v - (low + high) / 2) / ((high - low) / 2);
+  return [
+    along(x, space.x0, space.x1) * REACH,
+    along(z, space.z0, space.z1) * REACH * TALL,
+    -along(y, space.y0, space.y1) * REACH,
+  ];
 };
+/** Where the three axes meet: at zero, or as close to it as the space goes. */
+export const origin = space => ['x', 'y', 'z'].map(k => Math.max(space[`${k}0`], Math.min(space[`${k}1`], 0)));
 /** How long 1 on the x axis is in unit space. */
-export const unitOf = space => REACH / space.x1;
+export const unitOf = space => REACH / ((space.x1 - space.x0) / 2);
 /** Turns a list of [axis, angle] into one matrix. The axes are those of the space, so x stays x. */
 export const turning = list =>
   list.reduce(
@@ -171,12 +177,12 @@ export function builder() {
     /* f(x, y) over the floor of the space, colored by height, up to "part" of the way across */
     surface(space, f, rgb, part) {
       const n = 40,
-        r = space.x1,
+        x = i => space.x0 + (i / n) * (space.x1 - space.x0),
+        y = j => space.y0 + (j / n) * (space.y1 - space.y0),
         values = [];
-      for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) values.push(f((i / n) * 2 * r - r, (j / n) * 2 * r - r));
+      for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) values.push(f(x(i), y(j)));
       const value = (i, j) => values[Math.max(0, Math.min(n, i)) * (n + 1) + Math.max(0, Math.min(n, j))];
-      const place = (i, j) =>
-        toUnit(space, [(i / n) * 2 * r - r, (j / n) * 2 * r - r, Math.max(space.z0, Math.min(space.z1, value(i, j)))]);
+      const place = (i, j) => toUnit(space, [x(i), y(j), Math.max(space.z0, Math.min(space.z1, value(i, j)))]);
       const facing = (i, j) => {
         const [a, b, c, d] = [
           place(Math.max(0, i - 1), j),
@@ -219,18 +225,24 @@ export function builder() {
 
 /** The three axes and a faint floor, growing out from the middle. */
 export function axes(build, space, part, tones) {
-  const r = space.x1,
-    floor = Math.max(space.z0, Math.min(space.z1, 0)),
-    step = r > 6 ? Math.ceil(r / 5) : 1,
+  const [ox, oy, floor] = origin(space),
+    { x0, x1, y0, y1, z0, z1 } = space,
     line = tones[0],
     faint = tones[1],
-    at = (x, y, z) => toUnit(space, [x, y, z]);
-  for (let k = -Math.floor(r / step) * step; k <= r; k += step) {
-    build.tube([at(k, -r * part, floor), at(k, r * part, floor)], 0.0022, faint, 4);
-    build.tube([at(-r * part, k, floor), at(r * part, k, floor)], 0.0022, faint, 4);
-  }
-  build.arrow(at(-r * part, 0, floor), at(r * 1.12 * part, 0, floor), 0.0055, line);
-  build.arrow(at(0, -r * part, floor), at(0, r * 1.12 * part, floor), 0.0055, line);
-  const rise = (space.z1 - space.z0) * 0.06;
-  build.arrow(at(0, 0, floor + (space.z0 - floor) * part), at(0, 0, floor + (space.z1 + rise - floor) * part), 0.0055, line);
+    at = (x, y, z) => toUnit(space, [x, y, z]),
+    /* from where the axes meet toward one end */
+    to = (from, end) => from + (end - from) * part,
+    grid = (low, high) => {
+      const half = (high - low) / 2,
+        step = half > 6 ? Math.ceil(half / 5) : half < 1 ? half / 2 : 1,
+        out = [];
+      for (let k = Math.ceil(low / step - 1e-9); k * step <= high + 1e-9; k++) out.push(k * step);
+      return out;
+    };
+  for (const x of grid(x0, x1)) build.tube([at(x, to(oy, y0), floor), at(x, to(oy, y1), floor)], 0.0022, faint, 4);
+  for (const y of grid(y0, y1)) build.tube([at(to(ox, x0), y, floor), at(to(ox, x1), y, floor)], 0.0022, faint, 4);
+  /* each axis goes a little further than its numbers */
+  build.arrow(at(to(ox, x0), oy, floor), at(to(ox, x1 + (x1 - x0) * 0.06), oy, floor), 0.0055, line);
+  build.arrow(at(ox, to(oy, y0), floor), at(ox, to(oy, y1 + (y1 - y0) * 0.06), floor), 0.0055, line);
+  build.arrow(at(ox, oy, to(floor, z0)), at(ox, oy, to(floor, z1 + (z1 - z0) * 0.06)), 0.0055, line);
 }

@@ -1,5 +1,5 @@
 /* How a script repeats lines, and chooses with "if". */
-import { formula } from '../engine/formula.js';
+import { FUNCTIONS, formula, ownFunction, why } from '../engine/formula.js';
 import { asksData, holds, isQuestion, readTable, withData } from './data.js';
 import { VERBS } from './words.js';
 
@@ -23,18 +23,19 @@ const tidy = v => String(+v.toFixed(4));
 export function unroll(
   lines,
   report,
-  { names: known = [], values: given = [], rows: open = {}, sheets = new Map(), files } = {},
+  { names: known = [], values: given = [], rows: open = {}, sheets = new Map(), files, own = new Map(), failed = new Set() } = {},
 ) {
   const out = [];
   const text = v => (typeof v === 'number' ? tidy(v) : v.replaceAll('"', "'"));
   const fill = (line, at, { names, values, rows }) =>
     line.replace(/([\^_]?)\{([^{}]*)\}/g, (all, before, sum) => {
       const data = sheets.size && asksData(sum, sheets);
-      if (!data && !names.some(n => new RegExp(`(^|[^a-z])${n}([^a-z]|$)`, 'i').test(sum))) return all;
+      const calls = [...own.keys()].some(n => new RegExp(`(^|[^a-z])${n}\\s*\\(`, 'i').test(sum)) && !line.includes('\\');
+      if (!data && !calls && !names.some(n => new RegExp(`(^|[^a-z])${n}([^a-z]|$)`, 'i').test(sum))) return all;
       let v;
       try {
         v = data ? withData(sum, { sheets, rows }) : sum;
-        if (typeof v === 'string' && !(data && isQuestion(sum))) v = formula(v, names)(...values);
+        if (typeof v === 'string' && !(data && isQuestion(sum))) v = formula(v, names, own)(...values);
       } catch (e) {
         if (data) report(at, e?.message ?? `Can't work out {${sum}}.`);
         return all;
@@ -88,8 +89,10 @@ export function unroll(
         const m = DATA.exec(line),
           found = m && files && Object.keys(files).find(q => q.toLowerCase() === m[2].trim().toLowerCase());
         if (!m) report(at, 'Write it like: data d "sales.csv". Or write data d, with the rows on the lines below and then end.');
-        else if (!found) report(at, `There is no data file called "${m[2]}". Add the file first.`);
-        else addSheet(m[1], files[found], at);
+        else if (!found) {
+          failed.add(m[1].toLowerCase());
+          report(at, `There is no data file called "${m[2]}". Add the file first.`);
+        } else addSheet(m[1], files[found], at);
       } else if (/^define\s/i.test(line)) {
         const block = closing(i);
         if (!block) return report(at, 'This define has no "end".');
@@ -97,19 +100,38 @@ export function unroll(
           line,
           at,
           body: lines.slice(i + 1, block.end),
-          known: { names: [...names], values: [...values], rows: { ...rows }, sheets },
+          known: { names: [...names], values: [...values], rows: { ...rows }, sheets, own },
         });
         i = block.end;
+      } else if (/^let\s+[a-z]+\s*\(/i.test(line)) {
+        const m = /^let\s+([a-z]+)\s*\(([^()]*)\)\s*=\s*(.+)$/i.exec(line),
+          name = m?.[1].toLowerCase(),
+          inputs = m?.[2]
+            .toLowerCase()
+            .split(',')
+            .map(q => q.trim());
+        if (!m || inputs.some((q, k) => !/^[a-z]$/.test(q) || q === 'e' || inputs.indexOf(q) !== k))
+          report(at, 'Write it like: let f(x) = x^2 + 1. Then use f(x) in the formulas below.');
+        else if ([...FUNCTIONS, 'e', 'pi', 'x', 'y', 'z', 't'].includes(name))
+          report(at, `"${name}" already means something in a formula. Pick another name.`);
+        else if (own.has(name) || names.includes(name)) report(at, `The name "${name}" is already used.`);
+        else
+          try {
+            ownFunction(name, inputs, fill(m[3], at, world).replace(/^"(.*)"$/, '$1'), own, names, values);
+          } catch (e) {
+            report(at, `Can't read the formula "${m[3]}".${why(e)}`);
+          }
       } else if (/^let\s/i.test(line)) {
         const m = /^let\s+([a-z]+)\s*=\s*(.+)$/i.exec(line),
           name = m?.[1].toLowerCase();
         let v = NaN;
         try {
           v = withData(fill(m[2], at, world), { sheets, rows });
-          if (typeof v === 'string') v = formula(v, names)(...values);
+          if (typeof v === 'string') v = formula(v, names, own)(...values);
         } catch {}
         if (!m || !Number.isFinite(v)) report(at, 'Write it like: let r = 3. Then use {r} or {r * 2} in the lines below.');
         else if (name === 'e' || name === 'pi') report(at, `"${name}" already has a value. Pick another name.`);
+        else if (own.has(name)) report(at, `The name "${name}" is already used.`);
         else {
           const k = names.lastIndexOf(name);
           if (k < 0) (names.push(name), values.push(v));
@@ -144,7 +166,7 @@ export function unroll(
         const count = q => {
           try {
             const v = withData(fill(q, at, world), { sheets, rows });
-            return typeof v === 'number' ? v : formula(v, names)(...values);
+            return typeof v === 'number' ? v : formula(v, names, own)(...values);
           } catch {
             return NaN;
           }
@@ -182,7 +204,7 @@ export function unroll(
         i = block.end;
       } else if (END.test(line)) report(at, 'There is nothing to close with this "end".');
       else if (ELSE.test(line)) report(at, 'This else has no "if" above it.');
-      else out.push({ line: names.length || sheets.size ? fill(line, at, world) : line, at });
+      else out.push({ line: names.length || sheets.size || own.size ? fill(line, at, world) : line, at });
     }
   };
   const addSheet = (name, body, at) => {
@@ -191,6 +213,7 @@ export function unroll(
     try {
       sheets.set(name, readTable(body));
     } catch (e) {
+      failed.add(name);
       report(at, e.message);
     }
   };

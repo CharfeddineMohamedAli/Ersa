@@ -1,17 +1,18 @@
 /* The 3D space, everything that stands in it, and its surfaces. */
 import { evenly, middleOf } from '../engine/corners.js';
-import { formula } from '../engine/formula.js';
+import { formula, why } from '../engine/formula.js';
 import { extent, paintModel } from '../engine/models.js';
 import { bodyOf, hostOf, onStage, seat, turnsNow } from '../engine/places.js';
 import { lerp, num, places, within } from '../engine/tools.js';
 import { CORNER, DISTANCE, FINISHES, turner } from '../engine/view3d.js';
-import { axes, builder, project, toUnit, unitOf } from '../engine/world.js';
+import { axes, builder, project, origin, toUnit, unitOf } from '../engine/world.js';
 import { bothWays, finishFrom, heightFrom, hostFrom, rangeFrom, switchOn } from './reading.js';
 
-function setSurface(o, text) {
+function setSurface(o, text, own) {
   try {
-    o.fn = formula(text, ['x', 'y']);
-  } catch {
+    o.fn = formula(text, ['x', 'y'], own);
+  } catch (e) {
+    if (why(e)) throw new Error(`Can't read the formula "${text}".${why(e)}`);
     throw new Error(`Can't read the formula "${text}". Use x and y, like: surface f "x^2 - y^2" on w`);
   }
   o.src = text;
@@ -110,14 +111,15 @@ function pen({ g, stage, fitText }) {
           }
         } else if (b.type === 'field') {
           const peak = lerp(a.peak, b.peak, p),
-            r = space.x1 * 0.8;
+            [cx, cy] = [(space.x0 + space.x1) / 2, (space.y0 + space.y1) / 2],
+            [rx, ry] = [((space.x1 - space.x0) / 2) * 0.8, ((space.y1 - space.y0) / 2) * 0.8];
           for (const x of [-1, -0.5, 0, 0.5, 1])
             for (const y of [-1, -0.5, 0, 0.5, 1])
               for (const k of [0.15, 0.5, 0.85]) {
-                const q = [x * r, y * r, lerp(space.z0, space.z1, k)],
+                const q = [cx + x * rx, cy + y * ry, lerp(space.z0, space.z1, k)],
                   v = between(a.fn(...q), b.fn(...q)),
                   size = Math.hypot(...v),
-                  long = space.x1 * 0.32 * Math.max(0.3, Math.sqrt(Math.min(1, size / peak))) * part;
+                  long = rx * 0.4 * Math.max(0.3, Math.sqrt(Math.min(1, size / peak))) * part;
                 if (!Number.isFinite(size) || size < 1e-9) continue;
                 const half = v.map(c => (c / size) * long * 0.5);
                 build.arrow(at(q.map((c, i) => c - half[i])), at(q.map((c, i) => c + half[i])), 0.006, tint);
@@ -169,12 +171,12 @@ function pen({ g, stage, fitText }) {
       return kept.depth[at] > DISTANCE / (DISTANCE - turner(yaw, space.tilt)(u)[2]) + 0.012;
     };
     g.fillStyle = stage.skin.soft;
-    const floor = Math.max(space.z0, Math.min(space.z1, 0)),
-      r = space.x1 * 1.22;
+    const [ox, oy, floor] = origin(space),
+      [hx, hy] = [(space.x1 - space.x0) / 2, (space.y1 - space.y0) / 2];
     for (const [name, v] of [
-      ['x', [r, 0, floor]],
-      ['y', [0, r, floor]],
-      ['z', [0, 0, space.z1 + (space.z1 - space.z0) * 0.12]],
+      ['x', [space.x1 + hx * 0.22, oy, floor]],
+      ['y', [ox, space.y1 + hy * 0.22, floor]],
+      ['z', [ox, oy, space.z1 + (space.z1 - space.z0) * 0.12]],
     ]) {
       if (covered(v)) continue;
       const [x, y] = onStage(space, v);
@@ -183,7 +185,7 @@ function pen({ g, stage, fitText }) {
     if (o.b.numbers) {
       g.fillStyle = stage.skin.dim;
       const size = Math.max(20, space.h * 0.036),
-        off = space.x1 * 0.09,
+        [fx, fy] = [hx * 0.09, hy * 0.09],
         write = (n, v) => {
           if (covered(v)) return;
           const [x, y] = onStage(space, v);
@@ -197,11 +199,9 @@ function pen({ g, stage, fitText }) {
           for (let k = Math.ceil(from / step - 1e-9); k * step <= to + 1e-9; k++) if (k) out.push(+(k * step).toFixed(6));
           return out;
         };
-      for (const n of ticks(space.x0, space.x1, 6)) {
-        write(n, [n, -off, floor]);
-        write(n, [-off, n, floor]);
-      }
-      for (const n of ticks(space.z0, space.z1, 6)) if (Math.abs(n - floor) > 1e-6) write(n, [-off, off, n]);
+      for (const n of ticks(space.x0, space.x1, 6)) write(n, [n, oy - fy, floor]);
+      for (const n of ticks(space.y0, space.y1, 6)) write(n, [ox - fx, n, floor]);
+      for (const n of ticks(space.z0, space.z1, 6)) if (Math.abs(n - floor) > 1e-6) write(n, [ox - fx, oy + fy, n]);
     }
   }
   return (o, { things, host, step, scale, sharp }) => {
@@ -216,19 +216,22 @@ export const space = {
   rotates: true,
   words: ['numbers', 'plain'],
   size: () => [640, 640],
-  make: o => void Object.assign(o, { x0: -3, x1: 3, z0: null, z1: null }),
+  make: o => void Object.assign(o, { x0: -3, x1: 3 }),
   word(o, w, row) {
     if (w === 'numbers') return switchOn(o, row, 'numbers');
     if (w === 'plain') return switchOn(o, row, 'bare');
-    if (w !== 'z') return rangeFrom(o, w, row);
-    [o.z0, o.z1] = heightFrom('z', '-1 to 5', row);
+    if (!['x', 'y', 'z'].includes(w)) return rangeFrom(o, w, row);
+    (row.axes ??= {})[w] = heightFrom(w, '-1 to 5', row);
     return true;
   },
-  finish(o, { die }) {
+  /* "from -3 to 3" is for every direction, and "x 0 to 4" for one */
+  finish(o, { die, axes = {} }) {
     bothWays(o);
-    if (!(o.x0 < 0 && o.x1 === -o.x0 && o.x1 <= 50))
-      die('A space can go up to 50, like: from -3 to 3. Set the height with: z -1 to 5');
-    if (o.z0 === null) Object.assign(o, { z0: o.x0, z1: o.x1 });
+    const all = [o.x0, o.x1];
+    for (const k of ['x', 'y', 'z']) [o[`${k}0`], o[`${k}1`]] = axes[k] ?? all;
+    const halves = ['x', 'y', 'z'].map(k => (o[`${k}1`] - o[`${k}0`]) / 2);
+    if (!(all[0] < 0 && halves[0] <= 50 && halves[1] <= 50))
+      die('A space can go up to 50, like: from -3 to 3. Or set each direction: x 0 to 4, y -2 to 2, z 0 to 5');
   },
   pen,
 };
@@ -241,12 +244,12 @@ export const surface = {
       like = 'surface f "x^2 - y^2" on w';
     if (!w?.q) row.die(`A surface needs a formula in quotes, like: ${like}`);
     hostFrom(o, row, { of: ['space'], like }, 'on');
-    setSurface(o, w.q);
+    setSurface(o, w.q, row.film.own);
   },
   word: finishFrom,
-  turn(o, w) {
+  turn(o, w, row) {
     if (w?.q === undefined) return false;
-    setSurface(o, w.q);
+    setSurface(o, w.q, row.film.own);
     return true;
   },
 };

@@ -3,8 +3,8 @@ import { lerp, num, places } from '../engine/tools.js';
 import { dataFrom, sheetFrom } from './reading.js';
 
 function setBars(o, text) {
-  const L = text.split(',').map(q => q.trim().match(/^(.*\S)\s+(-?\d+(?:\.\d+)?)(%?)$/));
-  if (L.some(m => !m)) throw new Error('Write each bar as a name and a number, like: "Mon 3, Tue 5"');
+  const L = text.split(',').map(q => q.trim().match(/^(.*?\S)(?:\s*[:=]\s*|\s+)(-?\d+(?:\.\d+)?)(%?)$/));
+  if (L.some(m => !m)) throw new Error('Write each bar as a name and a number, like: "Mon 3, Tue 5" or "Class 1: 3, Class 2: 5"');
   fillBars(o, L);
 }
 /* each bar is [anything, name, number, unit] */

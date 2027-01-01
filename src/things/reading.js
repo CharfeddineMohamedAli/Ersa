@@ -72,9 +72,9 @@ export function heightFrom(letter, like, row) {
   const { T, word, die } = row;
   row.i++;
   if (T[row.i] === 'from') row.i++;
-  const low = +word('a number');
+  const low = amountFrom(row);
   if (word('"to"') !== 'to') die(`Write it like: ${letter} ${like}`);
-  const high = +word('a number');
+  const high = amountFrom(row);
   if (!(high > low)) die(`The ${letter} range must go from a smaller to a larger number.`);
   return [low, high];
 }
@@ -115,6 +115,13 @@ export function dataFrom(o, row) {
   row.i++;
   row.useData(o);
   return true;
+}
+
+/** Reads "without names", or "without name". */
+export function unnamed(o, w, row) {
+  if (w !== 'without' || !/^names?$/.test(row.T[row.i + 1])) return false;
+  row.i++;
+  return switchOn(o, row, 'unnamed');
 }
 
 /** Makes a range the same in every direction, so "from -1 to 5" becomes -5 to 5. */

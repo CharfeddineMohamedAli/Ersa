@@ -1,21 +1,22 @@
 /* A path that a formula describes, on a plane, a graph or in a space. */
-import { formula } from '../engine/formula.js';
+import { formula, parts, why } from '../engine/formula.js';
 import { clipTo } from '../engine/pens.js';
 import { hostOf, onStage } from '../engine/places.js';
 import { lerp } from '../engine/tools.js';
 import { amountFrom, hostFrom } from './reading.js';
 
 /* a path is written as two or three formulas of t, one for each direction */
-function setPath(o, text, size) {
-  const parts = text.split(',');
-  if (parts.length !== size)
+function setPath(o, text, size, own) {
+  const list = parts(text);
+  if (list.length !== size)
     throw new Error(
       `This path needs ${size} formulas of t, like: "${size === 3 ? 'cos(t), sin(t), t / 4' : '2cos(t), 2sin(t)'}"`,
     );
   let f;
   try {
-    f = parts.map(q => formula(q, ['t']));
-  } catch {
+    f = list.map(q => formula(q, ['t'], own));
+  } catch (e) {
+    if (why(e)) throw new Error(`Can't read the path "${text}".${why(e)}`);
     throw new Error(`Can't read the path "${text}". Use t, like: "${size === 3 ? 'cos(t), sin(t), t / 4' : '2cos(t), 2sin(t)'}"`);
   }
   o.src = text;
@@ -30,7 +31,7 @@ export const path = {
       like = 'path h "2cos(t), 2sin(t)" on p';
     if (!w?.q) die(`A path needs formulas in quotes, like: ${like}`);
     const c = hostFrom(o, row, { of: ['space', 'plane', 'graph'], like }, 'on');
-    setPath(o, w.q, c.type === 'space' ? 3 : 2);
+    setPath(o, w.q, c.type === 'space' ? 3 : 2, row.film.own);
     Object.assign(o, { from: 0, till: Math.PI * 2 });
     if (T[row.i] !== 'from') return;
     row.i++;
@@ -41,7 +42,7 @@ export const path = {
   },
   turn(o, w, row) {
     if (w?.q === undefined) return false;
-    setPath(o, w.q, hostOf(row.b, o).type === 'space' ? 3 : 2);
+    setPath(o, w.q, hostOf(row.b, o).type === 'space' ? 3 : 2, row.film.own);
     return true;
   },
   pen:

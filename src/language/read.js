@@ -1,10 +1,10 @@
 /* Reads a script and builds the film: what is there before and after every step, and when it happens. */
-import { LOOKS } from '../data/looks.js';
+import { COL, LOOKS } from '../data/looks.js';
 import { EASES } from '../engine/ease.js';
 import { backs, boxOf, clash, is3D, isLine, sticksOut } from '../engine/places.js';
 import { near } from '../engine/tools.js';
 import { actionsOf } from './act.js';
-import { lineReader } from './line.js';
+import { Follows, lineReader } from './line.js';
 import { make } from './make.js';
 import { inTurn, natural } from './natural.js';
 import { unroll } from './repeat.js';
@@ -73,6 +73,9 @@ export function readerOf(stage, tools) {
       defs,
       sheets,
       groups,
+      /* functions that the script made, and names whose own line has a mistake */
+      own: new Map(),
+      failed: new Set(),
       add,
       say,
     };
@@ -98,6 +101,7 @@ export function readerOf(stage, tools) {
             taken: w => film.st.has(w) || groups.has(w) || sheets.has(w),
             made: w => defs.has(w),
             it: film.recent,
+            failed: film.failed,
           });
           if (instead) return instead.forEach((q, k) => run(q, L, fresh && !k, { ...extra, plain: true }));
         }
@@ -197,6 +201,7 @@ export function readerOf(stage, tools) {
           }
         }
         if (TYPES.includes(row.v) || defs.has(row.v)) return make(film, row);
+        if (film.failed.has(row.v) && !VERBS.includes(row.v)) throw new Follows();
         if (!VERBS.includes(row.v)) die(`Unknown word "${row.v}".${near(row.v, [...TYPES, ...VERBS])}`);
         if (row.v === 'say') {
           const w = T[row.i++],
@@ -347,10 +352,24 @@ export function readerOf(stage, tools) {
           steps.push(joined);
           film.t = joined.t0 + joined.dur + joined.hold;
         }
-        add(L, e.message);
+        /* what goes wrong only because of an earlier mistake isn't said again */
+        if (!e.follows) add(L, e.message);
+        const [kind, name] = line
+          .toLowerCase()
+          .replace(/^with\s+/, '')
+          .split(/[\s,]+/);
+        if (!VERBS.includes(kind))
+          for (const w of [kind, name]) if (w && !film.st.has(w) && !RESERVED.includes(w)) film.failed.add(w);
+        if (kind === 'define' || kind === 'group') film.failed.add(name);
+        if (TYPES.includes(kind) && (!name || COL[name] || RESERVED.includes(name))) film.failed.add(kind);
       }
     };
-    const script = unroll(src.replace(/[“”„]/g, '"').split('\n'), add, { sheets, files: stage.data });
+    const script = unroll(src.replace(/[“”„]/g, '"').split('\n'), add, {
+      sheets,
+      files: stage.data,
+      own: film.own,
+      failed: film.failed,
+    });
     /* showing a thing one line before it is made works too: the two lines change places */
     script.forEach((q, i) => {
       const [type, name] = q.line.toLowerCase().split(/\s+/),

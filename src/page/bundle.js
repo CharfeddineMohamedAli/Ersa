@@ -2,7 +2,7 @@
 /* import { a, b as c } from './file.js';   import './file.js';   export { a } from './file.js'; */
 const IMPORT = /^import (?:\{([^}]*)\} from )?'(\.[^']+)';\n/gm,
   PASSED = /^export \{([^}]*)\} from '(\.[^']+)';\n/gm,
-  OWN = /^export (?:const|let|(?:async )?function) ([\w$]+)/gm,
+  OWN = /^export (?:const|let|class|(?:async )?function) ([\w$]+)/gm,
   LIST = /^export (?:const|let) [^;]*?;\n/gms;
 const at = (from, path) => new URL(path, `file:///${from}`).pathname.slice(1),
   names = text =>
@@ -57,7 +57,7 @@ export async function bundle(start, read) {
         list ? `const { ${names(list.replace(/ as /g, ': ')).join(', ')} } = ${called(at(path, from))};\n` : '',
       )
       .replace(PASSED, '')
-      .replace(/^export (?=const|let|async|function)/gm, '');
+      .replace(/^export (?=const|let|class|async|function)/gm, '');
     if (/^\s*(export|import) /m.test(body)) throw new Error(`An import or export was left in ${path}.`);
     for (const [, list, from] of code.matchAll(IMPORT))
       for (const q of names(list ?? '')) {

@@ -1,5 +1,6 @@
 /* The whole language on one page. Give this to any AI, followed by a topic. */
 import { ICONS } from '../data/icons.js';
+import { FUNCTIONS } from '../engine/formula.js';
 import { MOLECULES } from '../things/molecules.js';
 
 export const GUIDE = `Write a scene script. One instruction per line. The engine does the layout, so you rarely need exact places. Use only the words below.
@@ -19,7 +20,7 @@ brace b under e "2x"                        (points at one part of an equation o
 box b around e "x^2"                        (without the part, it goes around the whole thing; turn b into "2x" moves it to another part)
 graph g "x^2 - 1" from -3 to 3      (add numbers to label the axes; add y -2 to 6 to set the height)
 curve k "x + 1" on g                (another curve on the same axes)
-point p on g at 1   tangent t on g at 1             (at an x value; g can also be a curve)
+point p on g at 1   tangent t on g at 1             (at an x value; g can also be a curve; a point can also be on a numberline)
 area a under g from 0 to 2          area a under g from 0 to 2 in 8 bars
 plane p from -4 to 4                (a grid that matrices can change; add numbers to label the axes, or plain to hide the grid)
 vector v 2 1 on p
@@ -30,14 +31,14 @@ point c on p at 2 1                 (a point on a plane; turn c into 3 0 moves i
 line l from 0 0 to 3 4 on p         (add length to write how long it is)
 angle a at 0 0 from 3 0 to 0 4 on p (add degrees to write its size)
 path h "2cos(t), 2sin(t)" on p from 0 to 2pi        (a curve through x and y; works on a graph, a plane or a space)
-space w from -3 to 3                (a 3D graph; add z -1 to 5 to set the height, numbers to label the axes, or plain to hide them)
+space w from -3 to 3                (a 3D graph; or set each direction: space w x 0 to 4, y -2 to 2, z 0 to 5; add numbers to label the axes, or plain to hide them)
 surface f "x^2 - y^2" on w          path h "cos(t), sin(t), t / 4" on w from 0 to 4pi
 point p on w at 1 2 0               vector v 1 2 2 on w              (three numbers in a space)
 cube k on w at 1 2                  (any 3D shape or model; two numbers: it stands on the floor)
 sphere s on w at 0 0 2, size 1.5    (three numbers: exactly there; size is measured on the x axis)
 point p on h at 0                   (a point on a path, at a value of t)
-bars b "Mon 3, Tue 5, Wed 8"        (2 to 8 bars, a name and a number each, % allowed)
-numberline n from 0 to 10 mark 3    (mark is optional)
+bars b "Mon 3, Tue 5, Wed 8"        (2 to 8 bars, a name and a number each, % allowed; or with a colon: "Class 1: 5, Class 2: 8")
+numberline n from 0 to 10 mark 3    (mark is optional; for more marks: point p on n at 5, then turn p into 8)
 icon i "sun"        (one of: ${Object.keys(ICONS).join(', ')})
 image p "photo.png" (only a file that the person says they have)
 model m "car.glb"   (GLB, STL or OBJ, only a file that the person says they have; "donut" and "rocket" are built in)
@@ -96,7 +97,7 @@ spin k              spin k 2        (one turn, or two; works on shapes, icons, i
 cut c into 24 slices                (circles only, an even number from 6 to 60)
 split w             join w              (a molecule comes apart into its atoms, and goes back together)
 turn g to "Brazil"   (turns the globe until that country is in front; spin g turns it all the way around)
-color g "Brazil" green                (colors a country on the globe and writes its name)
+color g "Brazil" green                (colors a country on the globe and writes its name; add without name to leave the name out)
 turn m into "2H2O"  (a reaction: every atom goes to its new molecule; both sides need the same atoms)
 say "One short sentence."   (narration: spoken and captioned while the next lines play)
 rearrange c         (lays the slices out as a near-rectangle)
@@ -151,6 +152,11 @@ Inside define, places and sizes are shares of the object's own box, x from the l
 Parts can be flat shapes, line from 10% 10% to 90% 10%, text "Hi", icon "sun", and repeat.
 With cube, sphere, cylinder, cone or pyramid it becomes a 3D model. Use numbers with z up: cube body at 0 0 1, size 1 1 2
 let r = 3           (then {r} or {r * 2} in the lines below it)
+let f(x) = x^2 + 1  (your own function; then f(x), 2f(x - 1) and so on work in every formula below it, and {f(3)} is its value)
+
+IN A FORMULA
++ - * / ^ ( ) pi e, and ${FUNCTIONS.join(' ')}
+log has base 10 and ln is the natural one. Angles are in radians. min(x, 2), max(x, 2) and mod(x, 3) take two numbers.
 
 INSIDE A SPACE
 move k to 1 -2      move s to 0 0 1             move s along h   (h is a path in the same space)

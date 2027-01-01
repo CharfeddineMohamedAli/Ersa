@@ -1,6 +1,7 @@
 /* The Earth with its real countries, seen from any side. */
 import { COUNTRIES } from '../data/countries.js';
 import { blend, lerp, near, within } from '../engine/tools.js';
+import { unnamed } from './reading.js';
 
 const RAD = Math.PI / 180,
   /* other names for the same countries */
@@ -170,12 +171,13 @@ function pen({ g, fitText, stage }) {
     g.lineWidth = Math.max(1.5, r * 0.012);
     g.stroke();
     /* the names of the countries that have a color */
-    const names = [...new Set([...Object.keys(a.lit ?? {}), ...Object.keys(b.lit ?? {})])],
+    const names = [...new Set([a, b].flatMap(q => Object.keys(q.lit ?? {}).filter(w => !q.silent?.[w])))],
       done = [];
     for (const name of names) {
       const q = world().find(w => w.name === name),
         [x, y, z] = see(q.at),
-        k = lerp(a.lit?.[name] ? 1 : 0, b.lit?.[name] ? 1 : 0, p) * within((z - 0.12) / 0.2) * within((r - 60) / 40),
+        told = q => (q.lit?.[name] && !q.silent?.[name] ? 1 : 0),
+        k = lerp(told(a), told(b), p) * within((z - 0.12) / 0.2) * within((r - 60) / 40),
         size = Math.max(22, r * 0.13);
       /* next to a neighbor that has a name too, it goes to its own side */
       const close = done.find(w => Math.abs(w.lon - q.lon) < 20 && Math.abs(w.lat - q.lat) < 18),
@@ -214,6 +216,7 @@ export const globe = {
   size: () => [460, 460],
   /* it starts with Africa and Europe in front */
   make: o => void Object.assign(o, { yaw: 0.25, tilt: 0.35 }),
+  word: unnamed,
   turn(o, w, row) {
     if (!w?.q) row.die(`Say which country to turn to, like: turn ${o.id} to "Brazil"`);
     const { lon, lat } = country(w.q),
@@ -224,8 +227,10 @@ export const globe = {
     row.dur = 1.8;
     return true;
   },
-  tint(o, part, color) {
-    o.lit = { ...o.lit, [country(part).name]: color };
+  tint(o, part, color, row) {
+    const { name } = country(part);
+    o.lit = { ...o.lit, [name]: color };
+    o.silent = { ...o.silent, [name]: !!(row.unnamed || o.unnamed) };
     return true;
   },
   pen,

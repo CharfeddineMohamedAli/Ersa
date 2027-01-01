@@ -267,6 +267,10 @@ export function actionsOf(stage, { layout, view }) {
     color(film, row) {
       const { T, die, known, b } = row;
 
+      if (T.at(-2) === 'without' && /^names?$/.test(T.at(-1))) {
+        T.length -= 2;
+        row.unnamed = true;
+      }
       const all = T.slice(row.i).filter(w => w !== 'and' && w !== 'to'),
         ids = all.filter(w => w.q === undefined),
         part = all.find(w => w.q !== undefined)?.q;
@@ -274,6 +278,8 @@ export function actionsOf(stage, { layout, view }) {
       const c = ids.pop();
       if (!COL[c]) die(`End with a color, like: color c red.${typeof c === 'string' ? near(c, Object.keys(COL)) : ''}`);
       if (!ids.length) die('Say what to color.');
+      if (row.unnamed && (part === undefined || known(ids[0], b).type !== 'globe'))
+        die('Only a country on a globe has a name to leave out, like: color g "Brazil" green without name');
       for (const w of ids) {
         const o = known(w, b);
         if (part === undefined) Object.assign(o, { color: c, painted: true });

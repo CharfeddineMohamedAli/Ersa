@@ -1,19 +1,23 @@
 /* Vector fields: arrows that show a direction everywhere, and lines that flow along them. */
-import { formula } from '../engine/formula.js';
+import { formula, parts, why } from '../engine/formula.js';
 import { clipTo } from '../engine/pens.js';
 import { onStage } from '../engine/places.js';
 import { lerp, within } from '../engine/tools.js';
 import { hostFrom } from './reading.js';
 
-function setField(o, text, size, range) {
+/* how far from the middle it goes */
+const far = c => (c.type === 'space' ? Math.max(...[c.x0, c.x1, c.y0, c.y1].map(Math.abs)) : c.x1);
+
+function setField(o, text, size, range, own) {
   const letters = ['x', 'y', 'z'].slice(0, size),
     like = size === 3 ? '"-y, x, 1"' : '"-y, x"',
-    parts = text.split(',');
-  if (parts.length !== size) throw new Error(`This field needs ${size} formulas, like: ${like}`);
+    list = parts(text);
+  if (list.length !== size) throw new Error(`This field needs ${size} formulas, like: ${like}`);
   let f;
   try {
-    f = parts.map(q => formula(q, letters));
-  } catch {
+    f = list.map(q => formula(q, letters, own));
+  } catch (e) {
+    if (why(e)) throw new Error(`Can't read the field "${text}".${why(e)}`);
     throw new Error(`Can't read the field "${text}". Use ${letters.join(', ')}, like: ${like}`);
   }
   o.src = text;
@@ -70,12 +74,12 @@ const both = of => ({
       like = `${v} f "-y, x" on p`;
     if (!w?.q) die(`A ${v} needs its formulas in quotes, like: ${like}`);
     const c = hostFrom(o, row, { of, like }, 'on');
-    setField(o, w.q, c.type === 'space' ? 3 : 2, c.x1);
+    setField(o, w.q, c.type === 'space' ? 3 : 2, far(c), row.film.own);
   },
   turn(o, w, row) {
     const c = row.b.get(o.of);
     if (!w?.q) row.die(`Write it like: turn ${o.id} into "x, -y"`);
-    setField(o, w.q, c.type === 'space' ? 3 : 2, c.x1);
+    setField(o, w.q, c.type === 'space' ? 3 : 2, far(c), row.film.own);
     row.dur = 1.8;
     return true;
   },

@@ -38,6 +38,11 @@ export const hostOf = (st, o) => {
   while (host?.type === 'curve' || host?.type === 'path') host = st.get(host.of);
   return host;
 };
+/* a surface is where its height is, in the middle of the floor */
+const middleOfSurface = (o, space) => {
+  const [x, y] = [(space.x0 + space.x1) / 2, (space.y0 + space.y1) / 2];
+  return [x, y, o.fn(x, y)];
+};
 /* the numbers that say where a point, vector, path or surface is, in its own graph, plane or space */
 export const where = (o, owner) =>
   o.pts
@@ -49,12 +54,14 @@ export const where = (o, owner) =>
         : o.type === 'path'
           ? o.pos(o.till)
           : o.type === 'surface'
-            ? [0, 0, o.fn(0, 0)]
+            ? middleOfSurface(o, owner)
             : owner.type === 'path'
               ? owner.pos(o.at)
               : owner.type === 'space'
                 ? o.xyz
-                : [o.at, owner.fn(o.at)];
+                : owner.type === 'numberline'
+                  ? [o.at]
+                  : [o.at, owner.fn(o.at)];
 export const fromUnit = (host, u) => {
   const [x, y] = project(u, (host.yaw || 0) + CORNER.yaw, host.tilt ?? CORNER.tilt, host.h);
   return [host.x + x, host.y + y];
@@ -66,6 +73,8 @@ export const onStage = (host, v) => {
     const unit = host.w / (host.x1 - host.x0);
     return [host.x + (host.m[0] * v[0] + host.m[1] * v[1]) * unit, host.y - (host.m[2] * v[0] + host.m[3] * v[1]) * unit];
   }
+  if (host.type === 'numberline')
+    return [host.x + ((v[0] - host.x0) / (host.x1 - host.x0) - 0.5) * (host.w - 60), host.y + host.h * 0.08];
   const d = inner(host, host.numbers);
   return [
     d.x - d.w / 2 + ((v[0] - host.x0) / (host.x1 - host.x0)) * d.w,

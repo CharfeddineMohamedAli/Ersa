@@ -159,6 +159,14 @@ export function layoutOf(stage, { spot, equation }) {
         }
         return;
       }
+      if (ON_GRAPH.includes(o.type) && hostOf(st, o).type === 'numberline') {
+        const c = hostOf(st, o);
+        place(c);
+        /* its number is above it, and those of the line below, so a label goes around both */
+        const [x, y] = onStage(c, [o.at]);
+        Object.assign(o, { x, y: y - 5, w: 40, h: Math.max(150, c.h * 0.88) });
+        return;
+      }
       if (ON_GRAPH.includes(o.type)) {
         const c = hostOf(st, o),
           f = o.type === 'curve' ? o.fn : st.get(o.of).fn;
