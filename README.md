@@ -2,7 +2,7 @@
 
 **A small language (a DSL) for animated explainers. Write a few readable lines in your browser, and they become a video.**
 
-### [▶ Try it now](https://drosofray.github.io/Ersa/) · [Learn it step by step](https://drosofray.github.io/Ersa/learn/) · [Every command](https://drosofray.github.io/Ersa/reference/)
+### [▶ Try it now](https://drosofray.github.io/Ersa/) · [Learn it step by step](https://drosofray.github.io/Ersa/learn/) · [Documentation](https://drosofray.github.io/Ersa/reference/)
 
 ![A short animation: twelve pendulums that start together and end in chaos, a rocket flying over a 3D surface, an equation being solved, and three robots turning](docs/demo.gif)
 

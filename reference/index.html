@@ -82,12 +82,25 @@
           { className: 'card', id: command.id },
           make('h3', {}, make('a', { href: `#${command.id}`, textContent: command.word })),
           make('p', { className: 'text', textContent: command.text }),
+          ...(command.add
+            ? [
+                make(
+                  'dl',
+                  {},
+                  ...command.add.flatMap(([what, does]) => [
+                    make('dt', { textContent: what }),
+                    make('dd', { textContent: does }),
+                  ]),
+                ),
+              ]
+            : []),
           ...(canvas ? [canvas, script, problems, buttons] : []),
         );
         cards.append(card);
         list.push({
           card,
-          words: ` ${command.word} ${(command.for ?? []).join(' ')} ${command.also} ${command.text}`.toLowerCase(),
+          words:
+            ` ${command.word} ${(command.for ?? []).join(' ')} ${command.also} ${command.text} ${(command.add ?? []).flat().join(' ')}`.toLowerCase(),
         });
       }
 

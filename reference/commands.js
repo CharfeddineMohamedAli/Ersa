@@ -1,5 +1,5 @@
 /* The commands on the "Every command" page. Every script is tested in wide, tall and square.
-   "also" holds the other words people search for, and "for" the words of the language that the entry explains. */
+   "add" holds what else can go on the line, "also" the other words people search for, and "for" the words of the language that the entry explains. */
 export const COMMANDS = [
   {
     part: 'Start here',
@@ -30,6 +30,10 @@ with move b to bottom`,
     id: 'circle',
     word: 'circle, square, rectangle, triangle',
     text: 'Makes a flat shape. The word after it is the name you use for it later.',
+    add: [
+      ['filled', 'in full color'],
+      ['a color, size 0.1 to 5, a place', 'these work on everything'],
+    ],
     also: 'shape round box ellipse make create',
     script: `circle c left, size 0.7
 triangle t, size 0.7
@@ -41,6 +45,10 @@ draw c and t and s`,
     id: 'polygon',
     word: 'polygon',
     text: 'Makes a shape with as many equal sides as you say.',
+    add: [
+      ['"0 0, 3 0, 0 4" on p', 'its corners, on a plane, a graph or a space'],
+      ['filled', 'in full color'],
+    ],
     also: 'pentagon hexagon octagon sides',
     script: `polygon h 6
 draw h
@@ -64,6 +72,10 @@ show a`,
     id: 'number',
     word: 'number',
     text: 'Shows a number that counts up or down when you change it.',
+    add: [
+      ['"%"', 'a unit, in quotes'],
+      ['turn n into 75', 'counts to a new number'],
+    ],
     also: 'counter count percent',
     script: `number n 0 "%", size 2
 show n
@@ -91,6 +103,10 @@ turn i into "moon"`,
     id: 'arrow',
     word: 'arrow, line',
     text: 'Joins two things. An arrow has a point at the end and a line does not. Both follow the things they join.',
+    add: [
+      ['from 0 0 to 3 4 on p', 'a line between two places on a plane'],
+      ['length', 'writes how long that line is'],
+    ],
     also: 'connect join link pointer',
     script: `circle a left, size 0.5
 square b right, size 0.5
@@ -116,6 +132,10 @@ show t`,
     id: 'table',
     word: 'table',
     text: 'Makes a table. A comma starts a new cell and a semicolon starts a new row.',
+    add: [
+      ['from d', 'takes the rows of some data'],
+      ['top 5, rows 1 to 8', 'only some of the rows'],
+    ],
     also: 'rows columns grid cells',
     script: `table t "Planet, Moons; Earth, 1; Mars, 2", size 1.5
 draw t`,
@@ -346,6 +366,12 @@ show t`,
     id: 'graph',
     word: 'graph',
     text: 'Draws a function. Add numbers to label the axes.',
+    add: [
+      ['from -3 to 3', 'where x starts and ends'],
+      ['y -2 to 6', 'the lowest and highest y'],
+      ['numbers', 'labels the axes'],
+      ['from d month sales', 'a line through your data. Add points for separate points'],
+    ],
     also: 'function plot axis axes parabola sine sin cos line',
     script: `graph g "x^2" from -3 to 3, numbers
 draw g
@@ -356,6 +382,7 @@ turn g into "x^2 - 4"`,
     id: 'curve',
     word: 'curve',
     text: 'Adds another function to a graph you already have.',
+    add: [['from d month costs', 'another column of your data']],
     also: 'second function compare plot intersection',
     script: `graph g "x^2" from -3 to 3, numbers
 curve k "x + 2" on g
@@ -367,6 +394,12 @@ draw k`,
     id: 'point',
     word: 'point',
     text: 'Puts a dot on a graph. Turn it into another x value and it slides along the curve.',
+    add: [
+      ['on g, k, h, n, p or w', 'a graph, a curve, a path, a number line, a plane or a space'],
+      ['at 2', 'one number on a graph, curve, path or number line'],
+      ['at 2 1', 'two numbers on a plane'],
+      ['at 1 2 0', 'three numbers in a space'],
+    ],
     also: 'dot slide along value',
     script: `graph g "sin(x)" from 0 to 6, numbers
 point p on g at 0
@@ -379,6 +412,7 @@ turn p into 6 for 3`,
     id: 'tangent',
     word: 'tangent',
     text: 'Draws the line that touches a curve at one place. It shows the slope, and it can slide.',
+    add: [['on g at 1', 'on a graph or a curve, at an x value']],
     also: 'slope derivative steep gradient calculus',
     script: `graph g "x^2" from -3 to 3, numbers
 tangent t on g at -2
@@ -391,6 +425,10 @@ turn t into 2 for 3`,
     id: 'area',
     word: 'area, cut',
     text: 'Fills the space under a curve. In bars, it shows how an integral adds up.',
+    add: [
+      ['from 0 to 2', 'where it starts and ends'],
+      ['in 8 bars', 'as 1 to 200 bars'],
+    ],
     also: 'integral calculus under riemann sum',
     script: `graph g "x^2" from 0 to 3, numbers
 area a under g from 0 to 3 in 6 bars
@@ -403,27 +441,42 @@ cut a into 30 bars`,
     part: 'Counting and charts',
     id: 'bars',
     word: 'bars',
-    text: 'A bar chart. Give each bar a name and a number, then turn it into new numbers.',
+    text: 'A bar chart. Give each bar a name and a number, then turn it into new numbers. Names can have numbers in them too.',
+    add: [
+      ['"Mon 3, Tue 5"', '2 to 8 bars. A colon works too'],
+      ['"Ana 40%"', 'percentages'],
+      ['from d month sales', 'takes two columns of your data'],
+    ],
     also: 'bar chart compare statistics data percent',
-    script: `bars b "Mon 3, Tue 5, Wed 8"
+    script: `bars b "Class 1: 3, Class 2: 5, Class 3: 8"
 draw b
-turn b into "Mon 6, Tue 2, Wed 9"`,
+turn b into "Class 1: 6, Class 2: 2, Class 3: 9"`,
     for: ['bars'],
   },
   {
     id: 'numberline',
     word: 'numberline',
-    text: 'A line with numbers and a mark that jumps. Good for adding and for negative numbers.',
+    text: 'A line with numbers. Put points on it, as many as you like, and turn a point into another number to move it.',
+    add: [
+      ['from -5 to 5', 'where it starts and ends'],
+      ['mark 3', 'a single mark. Turn the number line itself to move it'],
+    ],
     also: 'number line add subtract negative',
-    script: `numberline n from -5 to 5 mark -2
+    script: `numberline n from -5 to 5
+point p on n at -2
 draw n
-turn n into 3`,
+draw p
+turn p into 3`,
     for: ['numberline'],
   },
   {
     id: 'dots',
     word: 'dots',
     text: 'Dots in rows. Good for counting and multiplying.',
+    add: [
+      ['12', 'that many dots'],
+      ['3 by 4', 'rows by columns, up to 100 dots'],
+    ],
     also: 'multiply times count array rows',
     script: `dots d 3 by 4
 draw d
@@ -461,6 +514,11 @@ draw b`,
     id: 'plane',
     word: 'plane, vector, apply',
     text: 'A grid with arrows on it. Apply uses a matrix to turn or stretch everything on the grid.',
+    add: [
+      ['from -4 to 4', 'how far it goes'],
+      ['numbers', 'labels the axes'],
+      ['plain', 'hides the grid'],
+    ],
     also: 'matrix linear algebra grid transformation coordinates',
     script: `plane p from -4 to 4
 vector v 2 1 on p
@@ -552,7 +610,8 @@ turn m into "2H2O"`,
     part: 'The world',
     id: 'globe',
     word: 'globe',
-    text: 'Shows the Earth with its real countries. Turn it to a country to bring that country to the front, and color a country to point it out with its name. The borders come from Natural Earth, a free map. They are simplified, and some borders in the world are disputed.',
+    text: 'Shows the Earth with its real countries. Turn it to a country to bring that country to the front, and color a country to point it out with its name. Add "without name" to leave the name out. The borders come from Natural Earth, a free map. They are simplified, and some borders in the world are disputed.',
+    add: [['without names', 'leaves out every name']],
     also: 'earth world map country countries geography planet continent',
     script: `globe g
 draw g
@@ -560,7 +619,7 @@ turn g to "Brazil"
 color g "Brazil" green
 wait 1
 turn g to "Japan"
-color g "Japan" red`,
+color g "Japan" red without name`,
     for: ['globe'],
   },
   {
@@ -568,6 +627,10 @@ color g "Japan" red`,
     id: 'solids',
     word: 'cube, sphere, cylinder, cone, pyramid',
     text: 'Makes a 3D shape. Spin it, or add shiny or glowing to the line.',
+    add: [
+      ['shiny, glowing', 'how it takes the light'],
+      ['on w at 1 2', 'stands in a space'],
+    ],
     also: 'solid three dimensions ball box donut',
     script: `cube k left, size 0.8
 sphere s right, size 0.8, shiny
@@ -579,10 +642,16 @@ with spin s`,
   {
     id: 'space',
     word: 'space, surface',
-    text: 'A graph with three directions. A surface gives a height to every x and y.',
+    text: 'A graph with three directions. A surface gives a height to every x and y. "from -3 to 3" is for all three directions, and you can also set each one.',
+    add: [
+      ['from -3 to 3', 'the same for every direction'],
+      ['x 0 to 6, y -2 to 2, z 0 to 5', 'each direction on its own'],
+      ['numbers', 'labels the axes'],
+      ['plain', 'hides them'],
+    ],
     also: '3d graph function hill mountain saddle',
-    script: `space w from -3 to 3
-surface f "sin(x) * cos(y)" on w
+    script: `space w x 0 to 6, y -2 to 2, z -1 to 3, numbers
+surface f "sin(x) + y^2 / 2" on w
 draw w
 draw f
 orbit w`,
@@ -717,6 +786,28 @@ text q "Height: {a}" at top
 show q
 draw g`,
     for: ['let'],
+  },
+  {
+    id: 'functions',
+    word: 'let f(x) = ..., and every math function',
+    text: 'Makes your own function. Use it in any formula below it. In {curly braces}, its value goes into words, places and sizes.',
+    add: [
+      ['f(x, y)', 'a function can take more than one number'],
+      [
+        'sin cos tan sec csc cot',
+        'angles are in radians. asin, acos and atan go back, and sinh, cosh and tanh work too. arcsin, arccos and arctan are the same as asin, acos and atan',
+      ],
+      ['sqrt cbrt abs exp ln log', 'ln is the natural logarithm, and log has base 10'],
+      ['floor ceil round sign', 'for whole numbers and signs'],
+      ['min(x, 2) max(x, 2) mod(x, 3)', 'the smaller one, the larger one, and what is left after dividing'],
+      ['pi e', 'the two famous numbers'],
+    ],
+    also: 'function formula define secant cosecant cotangent sine cosine tangent logarithm root maths math trigonometry',
+    script: `let f(x) = x^2 / 2 - 1
+graph g "f(x)" from -3 to 3, numbers
+curve k "f(x - 1) + 1" on g
+draw g
+draw k`,
   },
   {
     id: 'define',
