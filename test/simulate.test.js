@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { check } from '../src/index.js';
 import { createEngine } from '../src/engine.js';
+import { mixFrom } from '../src/things/balls.js';
 import { simulate } from '../src/things/simulate.js';
 
 const messages = script => check(script).problems.map(p => `${p.line}: ${p.message}`);
@@ -46,7 +47,8 @@ test('friction makes swings smaller', () => {
 
 test('balls stay in their box, apart, and keep their energy', () => {
   for (const count of [2, 8, 40]) {
-    const { at, radius: r } = simulate('balls', { count }),
+    const { at, radii } = simulate('balls', { count }),
+      r = radii[0],
       energy = s => s.reduce((sum, v, i) => sum + (i % 4 > 1 ? v * v : 0), 0);
     near(energy(at(10)) / energy(at(0)), 1, 1e-6, `${count} balls`);
     for (const t of [1, 5, 10]) {
@@ -86,7 +88,80 @@ test('the same script gives the same movement', () => {
 
 test('explains mistakes', () => {
   assert.match(messages('circle c\ndraw c\nrun c')[0], /doesn't move by itself/);
-  assert.match(messages('balls b 90\ndraw b')[0], /1 to 40 balls/);
+  assert.match(messages('balls b 90\ndraw b')[0], /1 to 60 balls/);
   assert.match(messages('pendulum p length 9\ndraw p')[0], /0.2 to 2.5/);
   assert.match(messages('planets p falling\ndraw p')[0], /doesn't fit planets/);
+});
+
+test('planets on an ellipse follow the first and second law of Kepler', () => {
+  for (const ellipse of [0.2, 0.5, 0.85]) {
+    const { at, orbits } = simulate('planets', { count: 1, ellipse }),
+      { r, e, turn } = orbits[0],
+      round = (2 * Math.PI) / turn;
+    /* the way to both focus points together is always the same */
+    for (let k = 0; k < 20; k++) {
+      const [x, y] = at((k / 20) * round)[0];
+      near(Math.hypot(x, y) + Math.hypot(x + 2 * r * e, y), 2 * r, 1e-6);
+    }
+    /* equal areas in equal times */
+    const swept = from => {
+      let sum = 0;
+      for (let k = 0; k < 2000; k++) {
+        const [a, b] = [k, k + 1].map(q => at(from + ((q / 2000) * round) / 12)[0]);
+        sum += (a[0] * b[1] - a[1] * b[0]) / 2;
+      }
+      return sum;
+    };
+    const whole = Math.PI * r * r * Math.sqrt(1 - e * e);
+    for (let k = 0; k < 12; k++) near(swept((k / 12) * round) / whole, 1 / 12, 1e-5);
+  }
+});
+
+test('a mix of balls starts where it says, and keeps its energy', () => {
+  const mix = mixFrom('8 big red left, 20 small fast blue right'),
+    { at, radii, colors } = simulate('balls', { mix }),
+    energy = s => radii.reduce((sum, r, i) => sum + r * r * (s[i * 4 + 2] ** 2 + s[i * 4 + 3] ** 2), 0),
+    first = at(0);
+  assert.equal(radii.length, 28);
+  radii.forEach((r, i) => {
+    const x = first[i * 4];
+    assert.ok(colors[i] === 'red' ? x + r <= 281 : x - r >= 279);
+    for (let j = 0; j < i; j++) assert.ok(Math.hypot(x - first[j * 4], first[i * 4 + 1] - first[j * 4 + 1]) > r + radii[j]);
+  });
+  near(radii[0] / radii.at(-1), 1.6 / 0.6, 1e-9);
+  near(energy(at(12)) / energy(first), 1, 1e-6);
+  /* and after a while they have mixed */
+  const later = at(12);
+  assert.ok(colors.some((c, i) => c === 'red' && later[i * 4] > 300));
+  /* as many as there can be, all in one half */
+  assert.equal(simulate('balls', { mix: mixFrom('60 big red left') }).radii.length, 60);
+});
+
+test('springs in a chain keep their energy', () => {
+  const { at, n } = simulate('spring', { count: 3 }),
+    energy = s => {
+      let sum = 0;
+      for (let i = 0; i < n; i++) sum += s[i + n] ** 2 / 2 + (16 * (s[i] - (i ? s[i - 1] : 0)) ** 2) / 2;
+      return sum;
+    };
+  near(energy(at(20)) / energy(at(0)), 1, 0.001);
+  assert.ok(simulate('spring', { sideways: true }).size[0] > simulate('spring', { sideways: true }).size[1]);
+});
+
+test('the new words work in a script', () => {
+  for (const line of [
+    'planets k 1 ellipse 0.6 areas',
+    'planets k 3, ellipse',
+    'planets k areas',
+    'spring k 3 sideways, slowing',
+    'spring k double horizontal',
+    'balls k "10 big red left, 10 small blue right"',
+    'balls k "30 slow blue left, 30 fast red right", falling, size 1.1',
+  ])
+    assert.deepEqual(messages(`${line}\ndraw k\nrun k for 3`), [], line);
+  assert.match(messages('planets k 3 areas\ndraw k')[0], /one planet/);
+  assert.match(messages('planets k ellipse 2\ndraw k')[0], /0.05/);
+  assert.match(messages('balls k "10 rde left"\ndraw k')[0], /Did you mean "red"/);
+  assert.match(messages('balls k "50 red, 50 blue"\ndraw k')[0], /1 to 60/);
+  assert.match(messages('spring k areas\ndraw k')[0], /doesn't fit spring/);
 });

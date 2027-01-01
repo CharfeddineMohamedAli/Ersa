@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { TYPES } from '../src/language/words.js';
 import { THINGS } from '../src/things/index.js';
 
-const DOES = ['make', 'word', 'finish', 'turn', 'data', 'tint', 'cut', 'size', 'pen'],
+const DOES = ['make', 'word', 'finish', 'turn', 'data', 'tint', 'cut', 'size', 'simulate', 'pen'],
   HABITS = ['ink', 'glow', 'fits', 'spins', 'rotates', 'words', 'loose'],
   list = readFileSync(new URL('../src/things/index.js', import.meta.url), 'utf8');
 

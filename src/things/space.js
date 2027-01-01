@@ -5,7 +5,7 @@ import { extent, paintModel } from '../engine/models.js';
 import { bodyOf, hostOf, onStage, seat, turnsNow } from '../engine/places.js';
 import { lerp, num, places, within } from '../engine/tools.js';
 import { CORNER, DISTANCE, FINISHES, turner } from '../engine/view3d.js';
-import { axes, builder, project, origin, toUnit, unitOf } from '../engine/world.js';
+import { axes, builder, origin, project, toUnit, unitOf } from '../engine/world.js';
 import { bothWays, finishFrom, heightFrom, hostFrom, rangeFrom, switchOn } from './reading.js';
 
 function setSurface(o, text, own) {

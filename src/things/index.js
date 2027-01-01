@@ -8,6 +8,7 @@
  *   tint(o, part, color, row)   colors one part of it
  *   cut(o, row)       cuts it into pieces
  *   size(o)           its width and height at size 1
+ *   simulate(how)     works out how a small world moves
  *   pen(tools)        gives the function that draws it: (o, now) => ...
  * All of them can be left out. And these are its habits:
  *   ink     the color it starts with. "next" takes a new one every time
