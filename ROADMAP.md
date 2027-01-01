@@ -23,6 +23,7 @@ Ersa aims to cover what most explainer videos need, with scripts an AI gets righ
 - Five looks for the whole video, and a storyboard that shows it as one picture
 - Simulations with real physics: pendulums, springs, bouncing balls and planets
 - Narration with captions, tall, wide and square video, and export with or without a browser
+- Saving an animation as one web page that plays without the internet
 
 ## Next
 

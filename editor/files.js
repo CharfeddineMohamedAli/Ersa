@@ -1,6 +1,6 @@
 /* Files that people add: audio, images, 3D models and data. */
 import { readModel, readTable } from '../src/index.js';
-import { $, live, hear, pictures, engine, models, tables } from './page.js';
+import { $, live, hear, pictures, engine, files as added, models, tables } from './page.js';
 import { halt, paint } from './playback.js';
 import { dropVideo } from './video.js';
 import { readAudio } from './sound.js';
@@ -14,6 +14,7 @@ $('afile').onchange = async e => {
   dropVideo();
   try {
     await readAudio(f);
+    added.audio = f;
     $('noaudio').hidden = false;
     const d = live.track.duration;
     hear(
@@ -33,7 +34,9 @@ $('ifile').onchange = async e => {
     picture.src = url;
     try {
       await picture.decode();
-      pictures[f.name.replace(/"/g, '')] = picture;
+      const name = f.name.replace(/"/g, '');
+      pictures[name] = picture;
+      added.images[name] = f;
     } catch {
       bad.push(f.name);
       URL.revokeObjectURL(url);
@@ -56,7 +59,9 @@ $('mfile').onchange = async e => {
   for (const f of files) {
     try {
       if (f.size > 60e6) throw new Error(`"${f.name}" is too large. The limit is 60 MB.`);
-      models[f.name.replace(/"/g, '')] = readModel(f.name, await f.arrayBuffer());
+      const name = f.name.replace(/"/g, '');
+      models[name] = readModel(f.name, await f.arrayBuffer());
+      added.models[name] = f;
     } catch (x) {
       bad.push(x.message);
     }
@@ -96,6 +101,7 @@ $('noaudio').onclick = () => {
   halt();
   dropVideo();
   live.track = null;
+  added.audio = null;
   $('noaudio').hidden = true;
   hear('Audio removed.');
   paint();

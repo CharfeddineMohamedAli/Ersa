@@ -10,7 +10,7 @@ Every picture here was made with Ersa. The [scripts are short](docs/examples/vid
 
 **If you like it, a ⭐ helps other people find it.** If something doesn't work, [tell us](https://github.com/drosofray/Ersa/issues), because that helps even more.
 
-- **For teachers, students and creators.** Pick a topic, change a word, then save a video or share a link that anyone can open and change. It works on a phone too.
+- **For teachers, students and creators.** Pick a topic, change a word, then save a video or a web page, or share a link that anyone can open and change. It works on a phone too.
 - **You write what happens, not where things go.** Layout, spacing and timing are automatic.
 - **One script fits every screen:** wide, tall or square.
 - **Mistakes don't stop you.** A line it can't read is skipped, with a note that says how to fix it.
@@ -195,12 +195,27 @@ ersa frame my-video.scene -o look.png --at 4.5
 
 Add `--audio voice.mp3` for sound. Images, 3D models and data files are read from the script's own folder, and files outside it are refused. Run it with `--help` to see every option.
 
+## Put an animation in your slides
+
+**Save as web page** in the editor gives you one HTML file with the animation, its pictures and a player inside. It plays in any browser without the internet, so you can send it to a class or keep it on a USB stick. The command line makes the same file:
+
+```sh
+ersa page my-video.scene -o my-video.html
+```
+
+HTML slides, such as reveal.js, can show it with `<iframe src="my-video.html" allowfullscreen></iframe>`. PowerPoint and Google Slides can't play web pages, so use a video there. Some phones, such as iPhones, only preview HTML files without playing them. Share a link with those.
+
+The page can't load anything from outside or send anything out.
+
+## Use it from Node
+
 The same functions work from code:
 
 ```js
-import { renderVideo } from 'ersa-motion/node';
+import { renderPage, renderVideo } from 'ersa-motion/node';
 
 await renderVideo({ script, out: 'video.mp4', format: 'square', folder: './pictures' });
+const html = await renderPage({ script, folder: './pictures' });
 ```
 
 ## Use it in a page
@@ -285,6 +300,7 @@ To work on Ersa itself, [CONTRIBUTING.md](CONTRIBUTING.md) says how to start.
 | `src/engine/equation.js`  | Sets equations and moves their parts                                                                                 |
 | `src/engine/player.js`    | Plays a script on a canvas                                                                                           |
 | `src/engine/check.js`     | Checks a script without a canvas                                                                                     |
+| `src/page/`               | The web page that carries an animation: how it is made, and the player inside it                                     |
 | `src/data/`               | Colors, icons, countries, examples and topics                                                                        |
 | `node/ai.js`              | Talks to Ollama and the AI services                                                                                  |
 | `node/server.js`          | The editor's local server                                                                                            |

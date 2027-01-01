@@ -8,6 +8,7 @@ const HELP = `Usage
   ersa editor                                    open the editor on this computer
   ersa check <script>                     find problems in a script, in every format
   ersa video <script> -o video.mp4        make a video, without a browser
+  ersa page <script> -o page.html         make one web page that plays the script without the internet
   ersa frame <script> -o frame.png        draw one moment as a picture
   ersa storyboard <script> -o board.png   draw the whole video as one picture, moment by moment
   ersa write "<topic>" -o new.scene        have an AI write a script and fix its mistakes
@@ -17,7 +18,7 @@ const HELP = `Usage
 Options
   --format wide|tall|square    the shape of the video (default: wide)
   --quality standard|high      high makes a 1080p video
-  --audio <file>               add a sound file to the video
+  --audio <file>               add a sound file to the video or the page
   --fps <number>               frames per second (default: 30)
   --at <seconds>               the moment to draw with "frame" (default: the end)
   --count <number>             how many moments "storyboard" shows (default: 12)
@@ -66,7 +67,7 @@ if (o.help || !command) console.log(HELP);
 else if (command === 'guide') console.log(GUIDE);
 else if (command === 'editor') await import('../scripts/serve.js');
 else if (command === 'ai' || command === 'write') await useAI().catch(e => fail(e.message));
-else if (!['check', 'video', 'frame', 'storyboard'].includes(command) || !file || extra.length) fail(HELP);
+else if (!['check', 'video', 'page', 'frame', 'storyboard'].includes(command) || !file || extra.length) fail(HELP);
 else {
   if (o.format && !Object.hasOwn(FORMATS, o.format)) fail(`Unknown format. Use ${Object.keys(FORMATS).join(', ')}.`);
   if (!['standard', 'high'].includes(o.quality)) fail('Quality must be standard or high.');
@@ -87,7 +88,7 @@ else {
 
 async function run({ script, folder, captions }) {
   /* images decide the layout, so load the script's files first */
-  const { loadFiles, renderFrame, renderStoryboard, renderVideo } = await import('../node/render.js');
+  const { loadFiles, renderFrame, renderPage, renderStoryboard, renderVideo } = await import('../node/render.js');
   const files = await loadFiles(script, folder);
   const formats = o.format ? [o.format] : command === 'check' ? Object.keys(FORMATS) : ['wide'];
   let count = 0;
@@ -104,10 +105,14 @@ async function run({ script, folder, captions }) {
     return;
   }
   if (count && !o.force) return fail(`${found}. Fix them, or add --force to go on anyway.`);
-  const out = o.out ?? `${command}.${command === 'video' ? 'mp4' : 'png'}`;
+  const out = o.out ?? `${command}.${{ video: 'mp4', page: 'html' }[command] ?? 'png'}`;
   if (existsSync(out) && !o.force) return fail(`${out} already exists. Add --force to replace it.`);
   const shared = { script, folder, captions, format: formats[0], quality: o.quality, fonts: o.fonts };
 
+  if (command === 'page') {
+    writeFileSync(out, await renderPage({ script, folder, captions, format: formats[0], audio: o.audio }));
+    return console.log(`Saved ${out}`);
+  }
   if (command === 'frame') {
     const time = o.at === undefined ? undefined : Number(o.at);
     if (Number.isNaN(time)) return fail('--at needs a number of seconds.');

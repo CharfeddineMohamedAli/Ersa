@@ -3,9 +3,9 @@ import { createEngine, drawStoryboard } from '../src/index.js';
 import { cv, live, $, note, pictures, models, tables } from './page.js';
 import { cutAudio, audioOut, startAudio } from './sound.js';
 import { paint, halt } from './playback.js';
+import { canSave, ready, save, whyNot } from './save.js';
 
-let video = null,
-  saver = null;
+let video = null;
 const pick = a => (self.MediaRecorder && cv.captureStream ? a.find(m => MediaRecorder.isTypeSupported(m)) : null);
 const mute = pick(['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm']),
   loud = pick([
@@ -99,7 +99,7 @@ document.addEventListener('visibilitychange', () => {
 $('save').onclick = async () => {
   if (!video) return;
   try {
-    await saver.save({ filename: 'animation.' + (kind.includes('mp4') ? 'mp4' : 'webm'), data: video });
+    await save('animation.' + (kind.includes('mp4') ? 'mp4' : 'webm'), video);
     note('Video saved. If you like Ersa, ');
     $('note').append(
       Object.assign(document.createElement('a'), {
@@ -111,13 +111,7 @@ $('save').onclick = async () => {
       '. It helps other people find it.',
     );
   } catch (e) {
-    note(
-      {
-        declined: 'Not saved. Tap Save video to try again.',
-        rate_limited: 'A save is already open. Wait a moment, then try again.',
-        host_unavailable: "This app can't save files. Open this page in a browser to save the video.",
-      }[e?.code] || "The video couldn't be saved here. Try opening this page in a browser.",
-    );
+    note(whyNot(e, 'video'));
   }
 };
 $('board').onclick = async () => {
@@ -140,28 +134,14 @@ $('board').onclick = async () => {
     });
   const data = await new Promise(done => page.toBlob(done, 'image/png'));
   try {
-    await saver.save({ filename: 'storyboard.png', data });
+    await save('storyboard.png', data);
     note('Storyboard saved.');
   } catch {
     note("The storyboard wasn't saved. Try again, or open this page in a browser.");
   }
 };
-/* outside a Claude artifact, save with an ordinary download link */
-const download = {
-  save: async ({ filename, data }) => {
-    const a = document.createElement('a'),
-      url = URL.createObjectURL(data);
-    a.href = url;
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  },
-};
 (async () => {
-  try {
-    saver = window.claude ? await window.claude.use('downloads') : download;
-  } catch {}
-  $('out').hidden = !saver;
+  await ready;
   $('make').hidden = !kind;
-  if (saver && !kind) note("This browser can't record video. Try a recent version of Chrome or Safari.");
+  if (canSave() && !kind) note("This browser can't record video. Try a recent version of Chrome or Safari.");
 })();

@@ -10,6 +10,10 @@ export interface Player {
   readonly duration: number;
   readonly playing: boolean;
   readonly problems: Problem[];
+  /** What the script says, and when. */
+  readonly captions: { text: string; start: number; end: number }[];
+  /** The name of the look, such as "dark". */
+  readonly look: string;
   play(): void;
   pause(): void;
   seek(seconds: number): void;

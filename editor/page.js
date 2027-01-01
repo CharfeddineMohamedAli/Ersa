@@ -35,6 +35,8 @@ export const live = {
 export const pictures = {},
   models = {},
   tables = {};
+/* the same files as they came, for a web page that carries them */
+export const files = { images: {}, models: {}, audio: null };
 engine.setImages(pictures);
 engine.setModels(models);
 engine.setData(tables);

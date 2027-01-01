@@ -93,6 +93,13 @@ export function createPlayer(
     get problems() {
       return film.probs.map(p => ({ line: p.line, message: p.msg }));
     },
+    /** What the script says, and when: [{ text, start, end }]. */
+    get captions() {
+      return film.cues.map(q => ({ text: q.text, start: q.t0, end: q.end }));
+    },
+    get look() {
+      return film.look ?? 'dark';
+    },
     play() {
       if (playing || !film.total) return;
       if (time >= film.total) time = 0;

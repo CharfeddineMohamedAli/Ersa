@@ -242,8 +242,15 @@ main {
 #share-row {
   margin-top: 14px;
 }
-#share-row button {
+#share-row > button {
   flex: 1 1 130px;
+}
+#out {
+  flex: 2 1 290px;
+}
+#out button {
+  flex: 1 1 auto;
+  white-space: nowrap;
 }
 #shared,
 #note,

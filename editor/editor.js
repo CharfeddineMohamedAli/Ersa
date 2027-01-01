@@ -9,6 +9,7 @@ import { scriptFromLink } from './share.js';
 import { known, keep, scriptOf, open, subjects } from './topics.js';
 import './files.js';
 import './ask.js';
+import './web-page.js';
 
 $('guide').textContent = GUIDE;
 $('play').onclick = () => {

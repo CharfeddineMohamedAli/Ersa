@@ -3,8 +3,12 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { readFile, realpath } from 'node:fs/promises';
-import { extname, isAbsolute, relative, resolve } from 'node:path';
+import { basename, extname, isAbsolute, relative, resolve } from 'node:path';
 import { drawStoryboard, createEngine, FORMATS, readModel } from '../src/index.js';
+import { bundle } from '../src/page/bundle.js';
+import { fileNames, VIEWER, webPage } from '../src/page/page.js';
+
+export { fileNames };
 
 const EVEN = n => Math.round(n / 2) * 2;
 
@@ -14,20 +18,6 @@ async function loadCanvas() {
   } catch {
     throw new Error('Drawing without a browser needs one package. Run: npm install @napi-rs/canvas');
   }
-}
-
-/** The files that a script uses, for one kind of line: "image", "model" or "data". */
-export function fileNames(script, kind) {
-  const names = [];
-  const things = new Set();
-  for (const line of script.replace(/[“”„]/g, '"').split('\n')) {
-    const made = new RegExp(`^\\s*${kind}\\s+(\\S+)\\s+"([^"]+)"`, 'i').exec(line);
-    const turned = /^\s*turn\s+(\S+)\s+into\s+"([^"]+)"/i.exec(line);
-    if (made) things.add(made[1].toLowerCase());
-    const found = made ?? (turned && things.has(turned[1].toLowerCase()) ? turned : null);
-    if (found) names.push(found[2].trim());
-  }
-  return [...new Set(names)];
 }
 
 /* only files inside the script's folder are allowed, because scripts may come from other people */
@@ -76,6 +66,26 @@ async function open({ script, format = 'wide', quality = 'standard', captions = 
   const film = engine.compile(script);
   if (!film.steps.length && !film.cues.length) throw new Error('This script has nothing to show.');
   return { canvas, width, height, film, draw: time => engine.render(film, time, { width }) };
+}
+
+/** Makes one HTML file that plays the script without the internet. Options: script, format, captions, folder, title, audio, voice. */
+export async function renderPage({ script, folder = '.', audio, ...options }) {
+  const bytes = (_, data) => data,
+    root = new URL('../', import.meta.url);
+  if (audio && !existsSync(audio)) throw new Error(`Can't find the audio file ${audio}`);
+  return webPage({
+    ...options,
+    script,
+    code: await bundle(VIEWER, path => readFile(new URL(path, root), 'utf8')),
+    images: await readFiles(fileNames(script, 'image'), folder, bytes),
+    models: await readFiles(
+      fileNames(script, 'model').filter(name => /\.\w+$/.test(name)),
+      folder,
+      bytes,
+    ),
+    data: await readFiles(fileNames(script, 'data'), folder, (_, data) => new TextDecoder().decode(data)),
+    audio: audio && { name: basename(audio), data: await readFile(audio) },
+  });
 }
 
 /** Draws one moment as PNG data. */

@@ -1,4 +1,5 @@
 /* The voice reads the captions aloud. It plays live only, since the page never receives this sound. */
+import { languageOf } from '../src/page/language.js';
 import { live, $, hear } from './page.js';
 
 let tts = null,
@@ -10,7 +11,6 @@ export const hush = () => {
     if (had) tts.stop().catch(() => {});
   } else self.speechSynthesis?.cancel();
 };
-const guess = t => (/[ãõ]|\b(não|uma|são|os|é)\b/i.test(t) ? 'pt-PT' : /[ñ¿¡]|\b(los|una|el|es)\b/i.test(t) ? 'es-ES' : 'en-US');
 /* the button next to Play, when the script has something to say */
 export const voiced = () => {
   $('voice').hidden = !live.film?.cues.length;
@@ -47,7 +47,7 @@ function speak(cue) {
     );
   else {
     const u = new SpeechSynthesisUtterance(cue.text);
-    u.lang = lang || guess(cue.text);
+    u.lang = lang || languageOf(cue.text);
     u.onstart = () => {
       me.started = true;
     };
