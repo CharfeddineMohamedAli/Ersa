@@ -708,31 +708,50 @@ run p for 6`,
   {
     id: 'spring',
     word: 'spring',
-    text: 'A weight on a spring. Add slowing and it comes to rest.',
-    also: 'oscillation bounce physics friction',
-    script: `spring s, slowing
+    text: 'A weight on a spring, or a chain of them.',
+    also: 'oscillation bounce physics friction chain coupled horizontal',
+    script: `spring s 3 sideways
 draw s
 run s for 6`,
+    add: [
+      ['3', 'a chain of 3 springs and weights, up to 5'],
+      ['double', 'the same as 2'],
+      ['sideways', 'on a floor instead of hanging, and horizontal means the same'],
+      ['slowing', 'friction, so it comes to rest'],
+    ],
     for: ['spring'],
   },
   {
     id: 'balls',
     word: 'balls',
-    text: 'Balls that bounce off each other in a box, like a gas. Add falling for gravity.',
-    also: 'gas particles atoms collision bounce physics',
-    script: `balls b 8
+    text: 'Balls that bounce off each other in a box, like a gas. For a mix, write each group in quotes: how many, and then its color, size, speed and side.',
+    also: 'gas particles atoms collision bounce physics diffusion mix',
+    script: `balls b "8 big red left, 20 small blue right"
 draw b
-run b for 6`,
+run b for 8`,
+    add: [
+      ['8', 'how many, when they are all the same, up to 60'],
+      ['falling', 'gravity'],
+      ['"10 red, 10 blue"', 'a mix of groups, with a comma between them'],
+      ['tiny, small, big', 'the size of a group. A big ball is also heavier'],
+      ['slow, fast', 'the speed of a group'],
+      ['left, right, top, bottom, middle', 'where a group starts'],
+    ],
     for: ['balls'],
   },
   {
     id: 'planets',
     word: 'planets',
     text: 'Planets around a sun. The ones farther away are slower. Distances are not to scale.',
-    also: 'solar system orbit sun gravity astronomy',
-    script: `planets k 4
+    also: 'solar system orbit sun gravity astronomy kepler ellipse law areas',
+    script: `planets k 1 ellipse 0.6 areas
 draw k
 run k for 8`,
+    add: [
+      ['4', 'how many, up to 8'],
+      ['ellipse 0.6', 'the shape of the path, from 0.05 (almost a circle) to 0.85 (very long)'],
+      ['areas', 'for one planet: a new shade after each equal time, and all of them have the same area'],
+    ],
     for: ['planets'],
   },
   {

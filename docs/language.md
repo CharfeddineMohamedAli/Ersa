@@ -135,9 +135,12 @@ end
 
 THINGS THAT MOVE BY THEMSELVES (real physics)
 pendulum p, length 1, angle 40      (length in metres, up to 2.5; add slowing for friction, or double for a chaotic one)
-spring s                            (a weight on a spring; add slowing for friction)
+spring s                            (a weight on a spring; add slowing for friction, sideways to lay it on a floor)
+spring s 3                          (a chain of 3 springs and weights, up to 5)
 balls b 8                           (they bounce off each other in a box; add falling for gravity)
+balls b "10 big red left, 20 small blue right"   (a mix: how many, color, tiny small big, slow fast, and where they start: left right top bottom middle)
 planets k 4                         (around a sun; the farther ones are slower, distances are not to scale)
+planets k 1 ellipse 0.6 areas       (an ellipse from 0.05 to 0.85; areas shades equal times of one planet, to show Kepler's second law)
 run p for 6         (after drawing it: the time that passes, in seconds; it stands still until you run it; run p and s runs both)
 
 YOUR OWN OBJECTS (when no shape or icon fits)

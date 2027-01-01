@@ -30,7 +30,9 @@ run a and b for 8`,
       },
       { title: 'Why do things fall?', example: 'Gravity' },
       { title: 'What is a gas?', example: 'Bouncing balls' },
+      { title: 'Two gases mix', example: 'Two gases mix' },
       { title: 'Planets around a sun', example: 'Planets' },
+      { title: 'Why is a planet faster near the sun?', example: 'Equal areas' },
       {
         title: 'A weight on a spring',
         script: `# Take "slowing" away, and it never stops

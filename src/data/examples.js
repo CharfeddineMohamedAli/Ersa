@@ -379,6 +379,35 @@ planets k 5, size 1.3
 show q
 draw k
 run k for 12`,
+  'Equal areas': `# Kepler's second law. Change 0.6 to make the path rounder or longer
+look night
+text q "A planet moves on an ellipse" at top
+planets k 1 ellipse 0.6 areas, size 1.3
+show q
+draw k
+
+say "Near the sun, the planet is fast. Far away, it is slow."
+run k for 8
+turn q into "Equal areas in equal times"
+say "Each shade took the same time, and has the same area."
+run k for 8`,
+  'Two gases mix': `# Change the numbers, colors, sizes and sides
+look night
+text q "Red on the left, blue on the right" at top
+balls b "15 red left, 30 small blue right", size 1.3
+show q
+draw b
+
+say "Nobody tells the balls where to go."
+run b for 10
+turn q into "They mix all by themselves"
+run b for 8`,
+  'Chain of springs': `look night
+text q "Three weights on three springs" at top
+spring s 3 sideways, size 1.3
+show q
+draw s
+run s for 10`,
   Chaos: `look night
 text q "Almost the same start" at top
 pendulum a double, angle 120, blue

@@ -120,7 +120,7 @@ draw p and b
 run p and b for 6
 ```
 
-Pendulums, double pendulums, springs, balls and planets follow the laws of physics. A video looks the same every time you make it.
+Pendulums, chains of springs, balls of any mix of sizes and colors, and planets on ellipses follow the laws of physics. A video looks the same every time you make it.
 
 ## Make your own objects
 

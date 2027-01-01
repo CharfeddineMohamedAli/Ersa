@@ -308,6 +308,7 @@ zoom out`,
     text: [
       'A pendulum, a spring, balls and planets know the laws of physics. You draw one, and then "run" lets time pass for as many seconds as you say.',
       'Add "slowing" for friction, or "falling" to give balls some gravity.',
+      'Write "planets k 1 ellipse 0.6 areas" to see that a planet passes over equal areas in equal times.',
     ],
     script: `pendulum p, length 1, angle 50, blue
 spring s, orange, slowing
